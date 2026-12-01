@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+import JsBarcode from 'jsbarcode'
 import { blob } from './api.js'
 import { fmtId, personName } from './ui.js'
 import { isEC, ecText } from './ethcal.js'
@@ -9,6 +10,33 @@ export const SPIRITUAL_RANK = RANKS
 const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const day = d => (d ? (isEC() ? ecText(d, false) : new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) : '—')
 const toDataUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b) })
+
+const AGE = d => { if (!d) return '—'; const t = new Date(d + 'T00:00:00'); return Math.max(0, Math.floor((Date.now() - t.getTime()) / 31557600000)) }
+
+/** Fine overlapping rings (a "guilloche" rosette) in light blue: makes the card hard to copy and gives it its look. */
+function guilloche() {
+  let r = ''
+  for (let k = 0; k < 30; k++) r += `<ellipse cx="520" cy="290" rx="190" ry="64" transform="rotate(${k * 6} 520 290)"/>`
+  let l = ''
+  for (let k = 0; k < 9; k++) l += `<path d="M${40 + k * 4} 0 C ${90 + k * 4} 130 ${-10 + k * 4} 260 ${40 + k * 4} 540"/>`
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 856 540" preserveAspectRatio="none">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9f0fd"/><stop offset=".55" stop-color="#bfe2f7"/><stop offset="1" stop-color="#d4edfb"/></linearGradient></defs>
+  <rect width="856" height="540" fill="url(#g)"/>
+  <g fill="none" stroke="#4f9fd6" stroke-width="1.1" opacity=".33">${r}</g>
+  <g fill="none" stroke="#6bb6e6" stroke-width="1" opacity=".4">${l}</g>
+  <path d="M30 120 C 60 200 10 280 40 400" fill="none" stroke="#5bb0e6" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round" opacity=".6"/></svg>`
+  return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}")`
+}
+
+/** Code 128 barcode of the 12-digit ID, as inline SVG markup. */
+function barcode(value) {
+  try {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    JsBarcode(svg, String(value), { format: 'CODE128', displayValue: false, margin: 0, height: 40, width: 2, background: 'transparent', lineColor: '#234861' })
+    svg.setAttribute('preserveAspectRatio', 'none'); svg.removeAttribute('width'); svg.removeAttribute('height'); svg.style.cssText = 'width:100%;height:100%;display:block'
+    return svg.outerHTML
+  } catch { return '' }
+}
 
 /** The link inside the QR code: scanning it opens the employee's file in this app (after sign-in). */
 export const profileLink = e => `${location.origin}/?emp=${e.employeeId}`
@@ -29,70 +57,77 @@ export async function printIdCard(e) {
   const sex = e.gender === 'MALE' ? 'Male · ወንድ' : e.gender === 'FEMALE' ? 'Female · ሴት' : '—'
   const rank = RANKS[e.spiritualRank] || ''
   const expired = e.idExpired
+  const bars = barcode(e.employeeId)
+  const bg = guilloche()
+  const footerBits = [e.phone ? 'Tel: ' + e.phone : '', e.email || ''].filter(Boolean).join('   ·   ') || e.churchName || ''
   w.document.open()
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(e.fullName)} – ID</title><style>
   @page{size:85.6mm 54mm;margin:0}
   *{box-sizing:border-box}
-  :root{--pur:#231a33;--pur2:#3a2a5c;--grn:#1e5a2e;--grn2:#143d1f;--gold:#d4a937;--gold2:#f0d27a;--ink:#231a33;--mute:#6b6678;--paper:#fbf9f2}
-  body{margin:0;font-family:"Noto Sans Ethiopic","Nyala",system-ui,sans-serif;background:#e7eadb;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:14mm;padding:12mm 0}
-  .card{flex:none;width:85.6mm;height:54mm;break-inside:avoid;border-radius:3.2mm;background:var(--paper);position:relative;overflow:hidden;box-shadow:0 2px 14px #0003;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  /* fine diagonal guilloche-style texture + emblem watermark so the card is hard to copy */
-  .card::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,#1e5a2e0d 0 .25mm,transparent .25mm 1.1mm),repeating-linear-gradient(45deg,#d4a9370f 0 .25mm,transparent .25mm 1.1mm)}
-  .wm{position:absolute;right:-6mm;top:11mm;width:40mm;opacity:.08;filter:grayscale(.2)}
-  .head{position:relative;height:12.6mm;background:linear-gradient(105deg,var(--pur) 0,var(--pur2) 58%,var(--grn) 100%);color:#fff;display:flex;align-items:center;gap:2.2mm;padding:0 2.6mm;border-bottom:.55mm solid var(--gold)}
-  .head img{width:9.6mm;height:9.6mm;object-fit:contain;background:#fff;border-radius:50%;padding:.3mm;box-shadow:0 0 0 .35mm var(--gold)}
-  .head .t{flex:1;line-height:1.2}
-  .head .t b{display:block;font-size:2.7mm;font-weight:800;letter-spacing:.01em}
-  .head .t span{display:block;font-size:1.95mm;color:#f3ecd2}
-  .head .tag{flex:none;text-align:right;font-size:1.75mm;line-height:1.25;color:var(--gold2);font-weight:700}
-  .body{position:relative;display:flex;gap:3mm;padding:2.6mm 2.8mm 0}
-  .photo{position:relative;width:21.5mm;height:27mm;flex:none;border-radius:1.4mm;background:#eef1e6;overflow:hidden;display:grid;place-items:center;color:#8a9;font-size:7mm;box-shadow:0 0 0 .3mm #fff,0 0 0 .75mm var(--gold)}
+  :root{--navy:#234861;--ink:#1d3a50;--soft:#4f6f86}
+  body{margin:0;font-family:Calibri,"Segoe UI","Noto Sans Ethiopic","Nyala",Arial,sans-serif;background:#dfe6ea;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:14mm;padding:12mm 0}
+  .card{flex:none;width:85.6mm;height:54mm;break-inside:avoid;border-radius:3.4mm;position:relative;overflow:hidden;background:${bg} center/100% 100% no-repeat;box-shadow:0 2px 14px #0003;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .head{position:absolute;left:0;right:0;top:0;height:13.2mm;background:var(--navy);color:#fff;display:flex;align-items:center;gap:2mm;padding:0 3mm 0 3.2mm}
+  .head .logo{width:10.2mm;height:10.2mm;object-fit:contain;flex:none;margin-top:1.4mm;background:#fff;border-radius:50%;padding:.4mm;box-shadow:0 0 0 .3mm #d4a937}
+  .head .t{flex:1;text-align:center;font-weight:800;font-size:2.55mm;line-height:1.3;letter-spacing:.03em;padding-top:1.6mm}
+  .slot{position:absolute;left:50%;top:1mm;width:11.5mm;height:2.1mm;margin-left:-5.75mm;border-radius:1.1mm;background:#fff;box-shadow:inset 0 .2mm .4mm #0004}
+  .idno{position:absolute;right:7mm;top:14.2mm;font-size:2.6mm;font-weight:700;letter-spacing:.02em}
+  .idno span{font-weight:500}
+  .photo{position:absolute;left:4.2mm;top:15.4mm;width:22.5mm;height:26.5mm;border-radius:1.6mm;background:#e9f4fb;overflow:hidden;display:grid;place-items:center;font-size:8mm;color:#8fb3c9;box-shadow:0 0 0 .35mm #fff}
   .photo img{width:100%;height:100%;object-fit:cover}
-  .f{flex:1;min-width:0;line-height:1.2}
-  .lbl{font-size:1.5mm;color:var(--mute);margin-top:1mm;letter-spacing:.02em}
-  .v{font-size:2.5mm;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .name{font-size:3.7mm;font-weight:800;color:var(--grn);white-space:normal;line-height:1.1;margin-top:.2mm}
-  .row{display:flex;gap:2.4mm}.row>div{min-width:0}
-  .foot{position:absolute;left:0;right:0;bottom:0;height:6.6mm;background:linear-gradient(90deg,var(--grn2),var(--grn));color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 2.8mm;border-top:.4mm solid var(--gold)}
-  .foot .no{font:800 3.7mm ui-monospace,Menlo,Consolas,monospace;letter-spacing:.35mm;color:var(--gold2)}
-  .foot .ex{font-size:1.9mm;font-weight:700;text-align:right;line-height:1.15}
-  .foot .ex small{display:block;font-size:1.45mm;font-weight:500;opacity:.8}
-  .exp{color:#ffb4a8}
-  .back .body{padding-top:2.4mm}
-  .qr{width:23mm;height:23mm;flex:none;background:#fff;padding:1mm;border-radius:1.2mm;box-shadow:0 0 0 .3mm #fff,0 0 0 .7mm var(--gold)}
-  .small{position:relative;margin:1.6mm 2.8mm 0;font-size:1.75mm;color:#4a4458;line-height:1.35}
-  .sig{position:absolute;right:2.8mm;bottom:8.4mm;width:26mm;border-top:.25mm solid #9a94a8;font-size:1.4mm;color:var(--mute);text-align:center;padding-top:.3mm}
+  .ttl{position:absolute;left:33mm;top:18.2mm;font-size:3.3mm;font-weight:800;color:#163246;border-bottom:.35mm solid var(--navy);line-height:1.1;padding-bottom:.2mm}
+  .g{position:absolute;left:33mm;right:9.5mm;top:23.4mm;display:grid;grid-template-columns:23mm 8mm 1fr;column-gap:1.4mm;row-gap:.9mm}
+  .g .c2{grid-column:span 2}
+  .l{font-size:2.1mm;font-weight:800;color:var(--navy);letter-spacing:.01em;line-height:1.1}
+  .v{font-size:2.35mm;line-height:1.15;color:#1d3a50;word-break:break-word}
+  .v.n{font-weight:600}
+  .bad{color:#b42318;font-weight:700}
+  .sig{position:absolute;left:5mm;top:43.6mm;font-size:2.25mm;font-weight:800;color:var(--navy);display:flex;align-items:flex-end;gap:1.4mm}
+  .sig i{display:block;width:17mm;border-bottom:.25mm solid var(--soft);height:2.4mm}
+  .bc{position:absolute;left:79.6mm;top:18.6mm;width:22.5mm;height:4.8mm;transform-origin:0 0;transform:translateX(4.8mm) rotate(90deg)}
+  .foot{position:absolute;left:0;right:0;bottom:0;height:5mm;background:#ffffffa8;display:flex;align-items:center;justify-content:center;font-size:2.2mm;color:var(--ink);white-space:nowrap;overflow:hidden;padding:0 3mm}
+  /* back */
+  .back .band{position:absolute;left:0;right:0;top:4.8mm;height:8.8mm;background:#020c12}
+  .back .no{position:absolute;left:0;right:0;top:15.6mm;text-align:center;font-size:2.7mm;letter-spacing:.7mm;color:var(--ink)}
+  .back .ins{position:absolute;left:23.5mm;width:39.5mm;top:21mm;text-align:center;font-size:2mm;line-height:1.45}
+  .back .ins b{display:block;font-size:2.6mm;margin-bottom:.4mm;color:#163246}
+  .back .qr{position:absolute;left:5mm;top:31mm;width:16.5mm;height:16.5mm;background:#fff;padding:.9mm;border-radius:.8mm}
+  .back .r{position:absolute;left:64.5mm;top:15.8mm;width:20mm;font-size:2.2mm;line-height:1.3}
+  .back .r b{display:block;font-size:2.15mm;color:#163246;margin-top:1.8mm}.back .r b:first-child{margin-top:0}
+  .back .mini{position:absolute;left:69.5mm;top:31.8mm;width:12.6mm;height:15mm;border-radius:1mm;overflow:hidden;background:#e9f4fb;display:grid;place-items:center;color:#8fb3c9}
+  .back .mini img{width:100%;height:100%;object-fit:cover}
+  .back .wm{position:absolute;left:50%;top:36mm;width:11mm;margin-left:-5.5mm;opacity:.35}
+  .back .org{position:absolute;left:0;right:0;bottom:1.8mm;text-align:center;font-size:2.35mm;letter-spacing:1.05mm;color:var(--ink)}
   .hint{font:12px system-ui;color:#456}
   @media print{body{background:#fff;padding:0;gap:0;display:block}.card{box-shadow:none;border-radius:0;page-break-after:always;break-after:page}.card.back{page-break-after:auto;break-after:auto}.hint{display:none}}
   </style></head><body>
   <div class="card front">
-    <img class="wm" src="${cross}" alt="">
-    <div class="head"><img src="${cross}" alt=""><div class="t"><b>የኢትዮጵያ ኦርቶዶክስ ተዋሕዶ ቤተ ክርስቲያን</b><span>Ethiopian Orthodox Tewahedo Church</span><span>አዲስ አበባ ሀገረ ስብከት · Addis Ababa Diocese</span></div><div class="tag">የሠራተኛ<br>መታወቂያ<br>STAFF ID</div></div>
-    <div class="body">
-      <div class="photo">${photo ? `<img src="${photo}" alt="">` : '👤'}</div>
-      <div class="f">
-        <div class="lbl" style="margin-top:0">Full name · ሙሉ ስም</div><div class="v name">${esc(personName(e))}</div>
-        <div class="lbl">Mother’s name · የእናት ስም</div><div class="v">${esc(e.motherName || '—')}</div>
-        <div class="row"><div><div class="lbl">Sex · ፆታ</div><div class="v">${esc(sex)}</div></div><div><div class="lbl">Date of birth · የትውልድ ቀን</div><div class="v">${esc(day(e.birthDate))}</div></div></div>
-        <div class="lbl">Church · ቤተ ክርስቲያን</div><div class="v">${esc(e.churchName)}</div>
-      </div>
+    <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">ADDIS ABABA HAGURE SIBKET EMPLOYEE<br>IDENTIFICATION CARD</div></div>
+    <div class="slot"></div>
+    <div class="idno">ID NO : <span>${esc(fmtId(e.employeeId))}</span></div>
+    <div class="photo">${photo ? `<img src="${photo}" alt="">` : '👤'}</div>
+    <div class="ttl">EMPLOYEE INFORMATION</div>
+    <div class="g">
+      <div><div class="l">FULL NAME :</div><div class="v n">${esc(personName(e))}</div></div>
+      <div><div class="l">AGE:</div><div class="v">${esc(AGE(e.birthDate))}</div></div>
+      <div><div class="l">SEX:</div><div class="v">${e.gender === 'MALE' ? 'M' : e.gender === 'FEMALE' ? 'F' : '—'}</div></div>
+      <div><div class="l">CHURCH:</div><div class="v">${esc(e.churchName || '—')}</div></div>
+      <div class="c2"><div class="l">JOB TITLE :</div><div class="v">${esc(e.position || e.profession || rank || '—')}</div></div>
+      <div><div class="l">ID ISSUE :</div><div class="v">${esc(day(e.idIssuedOn))}</div></div>
+      <div class="c2"><div class="l">ID EXP :</div><div class="v ${expired ? 'bad' : ''}">${esc(day(e.idExpiresOn))}</div></div>
     </div>
-    <div class="foot"><span class="no">${esc(fmtId(e.employeeId))}</span><span class="ex ${expired ? 'exp' : ''}"><small>Valid until · የሚያበቃው</small>${esc(day(e.idExpiresOn))}</span></div>
+    <div class="sig">SIGN : <i></i></div>
+    <div class="bc">${bars}</div>
+    <div class="foot">${esc(footerBits)}</div>
   </div>
   <div class="card back">
-    <img class="wm" src="${cross}" alt="">
-    <div class="head" style="height:9.4mm"><img src="${cross}" alt="" style="width:7.2mm;height:7.2mm"><div class="t"><b>የሠራተኛ መታወቂያ ካርድ</b><span>Employee identification card · Addis Ababa Diocese</span></div></div>
-    <div class="body">
-      <img class="qr" src="${qr}" alt="QR">
-      <div class="f">
-        <div class="lbl" style="margin-top:0">Christian name · የክርስትና ስም</div><div class="v">${esc(e.christianName || '—')}</div>
-        <div class="lbl">Father confessor · የንስሐ አባት</div><div class="v">${esc(e.fatherConfessor || '—')}</div>
-        <div class="lbl">Service · አገልግሎት</div><div class="v">${esc([rank, e.profession, e.position].filter(Boolean).join(' · ') || '—')}</div>
-        <div class="lbl">Issued · የተሰጠበት</div><div class="v">${esc(day(e.idIssuedOn))}</div>
-      </div>
-    </div>
-    <div class="small">Scan the code to open the holder’s file. This card belongs to the Addis Ababa Diocese; if found, please return it to the nearest church office.</div>
-    <div class="foot"><span class="no">${esc(fmtId(e.employeeId))}</span><span class="ex ${expired ? 'exp' : ''}"><small>Valid until · የሚያበቃው</small>${esc(day(e.idExpiresOn))}</span></div>
+    <div class="band"></div>
+    <div class="no">ID &nbsp; ${esc(fmtId(e.employeeId))}</div>
+    <div class="ins"><b>INSTRUCTION:</b>Property of the Addis Ababa Diocese. Non-transferable. Must be worn visibly when on duty and returned when service ends. If found, please return to the nearest church office.</div>
+    <img class="qr" src="${qr}" alt="QR">
+    <div class="r"><b>PERSONAL TEL:</b>${esc(e.phone || '—')}<b>CHRISTIAN NAME:</b>${esc(e.christianName || '—')}</div>
+    <div class="mini">${photo ? `<img src="${photo}" alt="">` : '👤'}</div>
+    <div class="org">ADDIS ABABA HAGURE SIBKET</div>
   </div>
   <div class="hint">Print on card stock at 100% size, front and back.</div>
   </body></html>`)
