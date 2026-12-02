@@ -2,7 +2,7 @@ import Skeleton, { Waiting } from '../components/Skeleton.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
 import DateFilter from '../components/DateFilter.jsx'
 import { periodOf, periodQuery } from '../components/PeriodFilter.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { askConfirm } from '../dialog.js'
 import { api, upload, download } from '../api.js'
 import { t } from '../i18n.js'
@@ -126,28 +126,68 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
   )
 }
 
-/** The message with the case number (text and/or email): staff can see what was sent and send it again. */
-function SmsRow({ c, me, setErr }) {
+/** Send the case number to the person: who gets it and where, two big buttons, and what has been sent so far. */
+function SendCard({ c, me, fix, setErr }) {
   const [items, setItems] = useState(null)
   const [busy, setBusy] = useState('')
   const [ok, setOk] = useState('')
+  const [all, setAll] = useState(false)
   const load = () => api(`/cases/${c.id}/sms`).then(setItems).catch(() => setItems([]))
   useEffect(() => { load() }, [c.id])
   if (!isStaff(me.role)) return null
-  const again = async ch => {
+  const people = c.complainants
+  const phones = people.filter(p => p.phone), mails = people.filter(p => p.email)
+  const canFix = canFixCase(me, c)
+  const send = async ch => {
     setBusy(ch); setOk(''); setErr('')
     try { await api(`/cases/${c.id}/sms?channel=${ch}`, { method: 'POST' }); setOk(ch === 'EMAIL' ? t('Email sent.') : t('Text message sent.')); await load() } catch (x) { setErr(x.message) } finally { setBusy('') }
   }
+  const addContact = p => { fix.setOpenId(p.id); setTimeout(() => document.getElementById('person-' + p.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60) }
+  const STATE = { SENT: ['ok', '✅', 'Sent'], LOGGED: ['warn', '📝', 'Prepared only (sending is not switched on)'], FAILED: ['bad', '⚠️', 'Not sent'] }
   const last = items && items[0]
-  const mail = last && last.channel === 'EMAIL'
   return (
-    <div className="smsrow">
-      <span>{mail ? '✉️' : '📱'} {last ? (last.status === 'FAILED' ? (mail ? t('The last email could not be sent.') : t('The last text could not be sent.')) : last.status === 'LOGGED' ? (mail ? t('Email prepared (email sending is not switched on yet).') : t('Text prepared (SMS sending is not switched on yet).')) : (mail ? t('Case number sent by email.') : t('Case number sent by text.'))) : t('Nothing sent to the person yet.')}</span>
-      <button className="btn ghost sm" disabled={!!busy} onClick={() => again('SMS')}>{busy === 'SMS' ? t('Sending…') : '📱 ' + t('Send by text')}</button>
-      <button className="btn ghost sm" disabled={!!busy} onClick={() => again('EMAIL')}>{busy === 'EMAIL' ? t('Sending…') : '✉️ ' + t('Send by email')}</button>
-      {ok && <small className="ok">{ok}</small>}
-      <small className="hint" style={{ flexBasis: '100%' }}>{t('If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.')}</small>
-    </div>
+    <section className="card sendcard" aria-label={t('Send the case number')}>
+      <div className="sendhead">
+        <span className="sendico" aria-hidden="true">📨</span>
+        <div><h2>{t('Send the case number')}</h2><small>{t('The person receives their case number, and any appointment, by text or email.')}</small></div>
+      </div>
+
+      <div className="sendto">
+        {people.map(p => (
+          <div className="sendwho" key={p.id}>
+            <b>{personName(p)}</b>
+            <span className={'ctag' + (p.phone ? '' : ' none')}>📱 {p.phone || t('no phone number')}</span>
+            {p.email ? <span className="ctag">✉️ {p.email}</span>
+              : <button type="button" className="ctag add" disabled={!canFix} onClick={() => addContact(p)}>➕ {t('Add email')}</button>}
+          </div>
+        ))}
+      </div>
+
+      <div className="sendbtns">
+        <button type="button" className="sendbtn" disabled={!!busy || !phones.length} onClick={() => send('SMS')}>
+          <span aria-hidden="true">📱</span><b>{busy === 'SMS' ? t('Sending…') : t('Send text message')}</b>
+          <small>{phones.length ? t('to {x}', { x: phones.map(p => p.phone).join(', ') }) : t('No phone number on this case')}</small>
+        </button>
+        <button type="button" className="sendbtn" disabled={!!busy || !mails.length} onClick={() => send('EMAIL')}>
+          <span aria-hidden="true">✉️</span><b>{busy === 'EMAIL' ? t('Sending…') : t('Send email')}</b>
+          <small>{mails.length ? t('to {x}', { x: mails.map(p => p.email).join(', ') }) : t('Add an email first')}</small>
+        </button>
+      </div>
+      {ok && <div className="sendok">✅ {ok}</div>}
+
+      <div className="sendlog">
+        {!items ? null : items.length === 0 ? <small>{t('Nothing has been sent to the person yet.')}</small> : <>
+          <div className="sendlast">
+            {(() => { const [k, ic, lab] = STATE[last.status] || STATE.SENT; return <span className={'sstate ' + k}>{ic} {t(lab)}</span> })()}
+            <span>{last.channel === 'EMAIL' ? '✉️' : '📱'} {last.phone}</span><small>{ago(last.createdAt)}</small>
+            {last.status === 'FAILED' && last.error && <small className="serr">{last.error}</small>}
+          </div>
+          {items.length > 1 && <button type="button" className="linkbtn" onClick={() => setAll(!all)}>{all ? t('Hide earlier messages') : t('Show all {n} messages', { n: items.length })}</button>}
+          {all && <ul className="sendall">{items.map((m, k) => { const [cls, ic] = STATE[m.status] || STATE.SENT; return <li key={k}><span className={'sstate ' + cls}>{ic}</span> {m.channel === 'EMAIL' ? '✉️' : '📱'} {m.phone} <small>{ago(m.createdAt)}</small></li> })}</ul>}
+        </>}
+      </div>
+      <small className="hint">{t('If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.')}</small>
+    </section>
   )
 }
 
@@ -188,6 +228,8 @@ function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
     extraPhones: (p.extraPhones || []).join(', '), employeeId: p.employeeId || '', sebekaGubayeNo: p.sebekaGubayeNo || '', involvement: p.involvement || '',
   })
   const [busy, setBusy] = useState(false)
+  const mailRef = useRef(null)
+  useEffect(() => { if (!p.email) mailRef.current?.focus() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const set = k => e => setF({ ...f, [k]: e.target.value })
   const save = async e => {
     e.preventDefault(); setErr(''); setBusy(true)
@@ -208,7 +250,7 @@ function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
       </div>
       <div className="grid">
         <div><label>{t('Phone')}</label><input value={f.phone} onChange={set('phone')} inputMode="tel" maxLength={40} /></div>
-        <div><label>{t('Email')}</label><input type="email" value={f.email} onChange={set('email')} maxLength={120} /></div>
+        <div><label>{t('Email')}</label><input type="email" ref={mailRef} value={f.email} onChange={set('email')} maxLength={120} /></div>
       </div>
       <div><label>{t('Other phone numbers (separate with a comma)')}</label><input value={f.extraPhones} onChange={set('extraPhones')} /></div>
       <div className="grid">
@@ -230,10 +272,13 @@ function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
 }
 
 function PersonRow({ p, fix }) {
-  const [edit, setEdit] = useState(false)
+  const [localEdit, setLocalEdit] = useState(false)
+  const controlled = !!(fix && fix.setOpenId)
+  const edit = controlled ? fix.openId === p.id : localEdit
+  const setEdit = v => (controlled ? fix.setOpenId(v ? p.id : null) : setLocalEdit(v))
   const can = fix && canFixCase(fix.me, fix.c)
   return (
-    <div className="prow" style={edit ? { flexWrap: 'wrap' } : undefined}>
+    <div className="prow" id={'person-' + p.id} style={edit ? { flexWrap: 'wrap' } : undefined}>
       <div className="avatar">{initial(p.fullName)}</div>
       <div className="grow">
         <b>{personName(p)}</b>
@@ -242,7 +287,7 @@ function PersonRow({ p, fix }) {
         {p.complaintsAgainst > 1 && <small className="warn">⚠️ {t('{n} cases are about this person', { n: p.complaintsAgainst })}</small>}
         {p.totalCases > 1 && p.complaintsAgainst <= 1 && <small>{t('In {n} cases on record', { n: p.totalCases })}</small>}
       </div>
-      {can && !edit && <button type="button" className="btn ghost sm" onClick={() => setEdit(true)}>✏️ {t('Correct')}</button>}
+      {can && !edit && <button type="button" className="btn ghost sm fixbtn" onClick={() => setEdit(true)}>✏️ {t('Correct details')}</button>}
       {can && edit && <div style={{ flexBasis: '100%' }}><FixPerson c={fix.c} p={p} me={fix.me} churches={fix.churches} onChange={fix.onChange} setErr={fix.setErr} onClose={() => setEdit(false)} /></div>}
     </div>
   )
@@ -679,7 +724,8 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const [churches, setChurches] = useState([])
   const [tab, setTab] = useState('overview')
   const desk = isStaff(me.role) && me.role !== 'DEPARTMENT'
-  const fixCtx = { c, me, churches, onChange: setC, setErr }
+  const [openFix, setOpenFix] = useState(null)
+  const fixCtx = { c, me, churches, onChange: setC, setErr, openId: openFix, setOpenId: setOpenFix }
 
   useEffect(() => { setTab('overview') }, [id])
   useEffect(() => { setC(null); setFatal(''); api('/cases/' + id).then(setC).catch(e => setFatal(e.message)) }, [id])
@@ -717,7 +763,6 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
       <ReviewBanner c={c} me={me} onChange={setC} setErr={setErr} />
       {c.kind === 'CHARITY' && <div className="charitybar">🤝 <b>{t('Charity request')}</b> {t('This is a request for help, not an issue. Decide whether and how the church helps, and write it when you finish.')}</div>}
       {c.subCitySolved && <div className="charitybar solved">🏙️ <b>{t('Already solved by the sub-city')}</b> {t('Shared with the diocese for your information.')}</div>}
-      {c.reviewStatus !== 'PENDING' && <SmsRow c={c} me={me} setErr={setErr} />}
       <div className={'hero-card ' + st.cls}>
         <div className="grow">
           <small className="onhero">Case code</small>
@@ -735,6 +780,8 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
           {desk && comingBack && <button className="btn gold sm" onClick={arrived}>🚪 Person is here</button>}
         </div>
       </div>
+
+      {c.reviewStatus !== 'PENDING' && <SendCard c={c} me={me} fix={fixCtx} setErr={setErr} />}
 
       <div className="tabs ctabs" role="tablist">
         {tabs.map(([k, icon, label, n]) => <button key={k} role="tab" aria-selected={tab === k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{icon} {t(label)}{n ? <em>{n}</em> : null}</button>)}

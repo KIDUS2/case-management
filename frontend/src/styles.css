@@ -1148,3 +1148,27 @@ h1{font-size:1.65rem}
 input,select,textarea,button{font-family:inherit}
 
 .fixform{margin-top:10px;padding:14px;border:1px solid var(--line,#d9e1e8);border-radius:12px;background:var(--soft,#f4f7fa)}.fixform label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}.fixform input,.fixform select,.fixform textarea{width:100%}.fixform .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+
+/* ---- Send the case number card ---- */
+.sendcard{border-left:6px solid var(--gold)}
+.sendhead{display:flex;gap:14px;align-items:center;margin-bottom:12px}.sendhead h2{margin:0;font-size:1.15rem}
+.sendico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:1.5rem;background:var(--gold-soft)}
+.sendto{display:grid;gap:8px;margin-bottom:14px}
+.sendwho{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.sendwho>b{flex:1 1 100%}
+.ctag{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:.86rem;font-weight:600;border:0;font-family:inherit}
+.ctag.none{color:var(--mute);font-weight:500}
+.ctag.add{background:transparent;color:var(--pri);border:1.5px dashed var(--pri2);cursor:pointer}.ctag.add:hover:not(:disabled){background:var(--soft)}.ctag.add:disabled{opacity:.5;cursor:not-allowed}
+.sendbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.sendbtn{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"i t" "i s";column-gap:12px;align-items:center;text-align:left;padding:14px 16px;border-radius:16px;border:2px solid var(--pri2);background:var(--card);color:var(--ink);font:inherit;cursor:pointer;min-height:68px}
+.sendbtn>span{grid-area:i;font-size:1.7rem}.sendbtn>b{grid-area:t;font-size:1.02rem;color:var(--pri)}.sendbtn>small{grid-area:s;word-break:break-all}
+.sendbtn:hover:not(:disabled){background:var(--soft)}.sendbtn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.sendbtn:disabled{border-style:dashed;border-color:var(--line);opacity:.65;cursor:not-allowed}.sendbtn:disabled>b{color:var(--mute)}
+.sendok{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--soft);color:var(--ok);font-weight:700}
+.sendlog{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sendlast{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}.sendlast small{display:inline}.serr{flex-basis:100%;color:var(--bad)!important}
+.sstate{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:.82rem;background:var(--soft)}
+.sstate.ok{color:var(--ok)}.sstate.warn{color:var(--warn);background:var(--gold-soft)}.sstate.bad{color:var(--bad);background:#b23a2a18}
+.linkbtn{margin-top:8px;background:none;border:0;padding:0;color:var(--pri);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+.sendall{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;font-size:.9rem}.sendall small{display:inline;margin-left:6px}
+.fixbtn{border:1.5px solid var(--pri2);font-weight:700}
+.sendcard .hint{margin-top:12px}
