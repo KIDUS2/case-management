@@ -60,37 +60,54 @@ public class SmsService {
     @Transactional
     public int sendCaseNumber(ChurchCase c, String actor) { return sendCaseNumber(c, actor, null); }
 
-    /** channel: SMS, EMAIL or BOTH; null means the administrator's setting. Whatever the person has on file is used. */
+    /** channel: AUTO (email first, text as backup), SMS, EMAIL or BOTH; null means the administrator's setting. Whatever the person has on file is used. */
     @Transactional
     public int sendCaseNumber(ChurchCase c, String actor, String channel) {
-        String ch = channel == null ? settings.get(AppointmentService.NOTIFY_CHANNEL, "SMS") : channel;
-        boolean bySms = !"EMAIL".equals(ch), byMail = !"SMS".equals(ch);
+        String ch = channel == null ? settings.get(AppointmentService.NOTIFY_CHANNEL, "AUTO") : channel;
         List<Appointment> appts = appointments.findByCaseIdAndStatus(c.getId(), AppointmentStatus.BOOKED);
         String text = compose(c.getCode(), appts);
-        Map<String, Person> phones = new LinkedHashMap<>();
-        Map<String, Person> mails = new LinkedHashMap<>();
+        // One entry per complainant: their mobile number (if valid) and email address (if valid).
+        Map<String, String[]> people = new LinkedHashMap<>();
         for (CaseParty p : c.getParties()) {
             if (p.getRole() != PartyRole.COMPLAINANT) continue;
             Person who = p.getPerson();
             String phone = Phones.toInternational(who.getPhone());
-            if (phone != null) phones.putIfAbsent(phone, who);
-            String mail = who.getEmail() == null ? "" : who.getEmail().trim();
-            if (mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) mails.putIfAbsent(mail.toLowerCase(Locale.ROOT), who);
+            String mail = who.getEmail() == null ? "" : who.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) mail = null;
+            if (phone == null && mail == null) continue;
+            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail });
         }
-        int sent = 0, wanted = 0;
-        if (bySms) { wanted += phones.size(); for (String phone : phones.keySet()) if (deliver(c.getId(), phone, text)) sent++; }
-        if (byMail) { wanted += mails.size(); for (String to : mails.keySet()) if (deliverEmail(c.getId(), to, text)) sent++; }
-        String how = bySms && byMail ? "text message / email" : byMail ? "email" : "text message";
+        int sent = 0, wanted = 0, byMailCount = 0, bySmsCount = 0;
+        for (String[] who : people.values()) {
+            String phone = who[0], mail = who[1];
+            wanted++;
+            boolean ok = false;
+            switch (ch) {
+                case "SMS" -> { if (phone != null) { ok = deliver(c.getId(), phone, text); if (ok) bySmsCount++; } }
+                case "EMAIL" -> { if (mail != null) { ok = deliverEmail(c.getId(), mail, text); if (ok) byMailCount++; } }
+                case "BOTH" -> {
+                    boolean a = phone != null && deliver(c.getId(), phone, text);
+                    boolean b = mail != null && deliverEmail(c.getId(), mail, text);
+                    if (a) bySmsCount++; if (b) byMailCount++; ok = a || b;
+                }
+                default -> { // AUTO: email first; text message when there is no email or the email could not be sent
+                    if (mail != null && deliverEmail(c.getId(), mail, text)) { ok = true; byMailCount++; }
+                    else if (phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
+                }
+            }
+            if (ok) sent++;
+        }
+        String how = byMailCount > 0 && bySmsCount > 0 ? "email and text message" : byMailCount > 0 ? "email" : "text message";
         if (wanted > 0)
             events.save(new CaseEvent(c.getId(), null, EventType.SMS,
-                    sent == wanted ? "Case number sent by " + how : "Case number could not be sent to everyone by " + how + " (" + sent + " of " + wanted + ")", actor));
+                    sent == wanted ? "Case number sent by " + how : "Case number could not be sent to everyone (" + sent + " of " + wanted + ")", actor));
         return sent;
     }
 
     /** Staff press "Send again" (by text, by email, or both). */
     @Transactional
     public int resend(Long caseId, String channel, AppUser actor) {
-        if (channel != null && !channel.matches("SMS|EMAIL|BOTH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown channel");
+        if (channel != null && !channel.matches("AUTO|SMS|EMAIL|BOTH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown channel");
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
         access.assertCanView(c, actor);
         int sent = sendCaseNumber(c, actor.getUsername(), channel);

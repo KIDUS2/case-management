@@ -143,7 +143,8 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
           <input data-f="phone" value={party.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" maxLength={40} required={!party.phoneExempt} placeholder="09…" /></div>
       </div>
       <div className="grid"><div><label>{t('Email (optional)')}</label>
-        <input type="email" data-f="email" value={party.email || ''} onChange={e => set({ email: e.target.value })} maxLength={120} placeholder="name@example.com" autoComplete="off" /></div></div>
+        <input type="email" data-f="email" value={party.email || ''} onChange={e => set({ email: e.target.value })} maxLength={120} placeholder="name@example.com" autoComplete="off" />
+        <small className="hint">{t('If given, the case number is sent here first. Without an email it is sent by text message.')}</small></div></div>
       {(party.extraPhones || []).map((ph, k) => (
         <div className="phrow" key={k}>
           <input value={ph} onChange={e => set({ extraPhones: party.extraPhones.map((x, j) => (j === k ? e.target.value : x)) })} inputMode="tel" maxLength={40} placeholder={t('Another phone number (optional)')} aria-label={t('Another phone number (optional)')} />
