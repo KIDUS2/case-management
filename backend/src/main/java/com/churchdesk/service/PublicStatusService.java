@@ -92,12 +92,13 @@ public class PublicStatusService {
         String otp = String.format("%06d", random.nextInt(1_000_000));
         jdbc.update("insert into status_otp (case_id, contact, code_hash, expires_at) values (?, ?, ?, ?)",
                 t.c.getId(), ct.key, encoder.encode(otp), Timestamp.from(Instant.now().plus(valid, ChronoUnit.MINUTES)));
-        String lang = settings.get(AppointmentService.SMS_LANGUAGE, "AM");
+        String lang = MessageLanguage.of(t.person, settings);
         String name = t.person.getFullName();
         String text = codeText(lang, name, otp, valid);
         try {
             if (t.email) {
-                email.send(t.to, codeSubject(lang), text, EmailTemplates.otp(lang, name, otp, valid, publicBase()));
+                email.send(t.to, codeSubject(lang), text, EmailTemplates.otp(lang, name, otp, valid, publicBase()),
+                        "EN".equals(lang) ? "Church Case Desk · Addis Ababa Diocese" : "የጉዳይ መከታተያ ዴስክ · የአዲስ አበባ ሀገረ ስብከት");
                 messages.save(new SmsMessage(t.c.getId(), "EMAIL", t.to, "Verification code (hidden)", "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
             } else {
                 gateway.send(t.to, text);
@@ -214,14 +215,14 @@ public class PublicStatusService {
     }
 
     private static String codeSubject(String lang) {
-        return switch (lang) { case "EN" -> "Your verification code"; case "BOTH" -> "የማረጋገጫ ኮድዎ · Your verification code"; default -> "የማረጋገጫ ኮድዎ"; };
+        return switch (lang) { case "EN" -> "Your verification code"; default -> "የማረጋገጫ ኮድዎ"; };
     }
 
     private static String codeText(String lang, String name, String otp, int minutes) {
         String who = name == null || name.isBlank() ? null : name.trim();
         String am = (who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣") + " የማረጋገጫ ኮድዎ " + otp + " ነው። ለ" + minutes + " ደቂቃ ብቻ ያገለግላል። ለማንም አይስጡ። — የአዲስ አበባ ሀገረ ስብከት";
         String en = (who == null ? "Dear customer," : "Dear " + who + ",") + " your verification code is " + otp + ". It is valid for " + minutes + " minutes. Do not share it with anyone. — Addis Ababa Diocese";
-        return switch (lang) { case "EN" -> en; case "BOTH" -> am + "\n\n" + en; default -> am; };
+        return "EN".equals(lang) ? en : am;
     }
 
     private void throttle(String who) {

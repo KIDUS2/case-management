@@ -42,7 +42,9 @@ public class EmailSender {
     public void send(String to, String subject, String text) throws Exception { send(to, subject, text, null); }
 
     /** A plain-text email, or (when html is given) a designed one that carries the plain text as its fallback. */
-    public void send(String to, String subject, String text, String html) throws Exception {
+    public void send(String to, String subject, String text, String html) throws Exception { send(to, subject, text, html, "Church Case Desk · Addis Ababa Diocese"); }
+
+    public void send(String to, String subject, String text, String html, String senderName) throws Exception {
         if (!"smtp".equals(mode())) { log.info("Email (not sent, log mode) to {}: {} / {}", to, subject, text); return; }
         String sender = !from.isBlank() ? from : username;
         JavaMailSender s = mail.getObject();
@@ -55,7 +57,7 @@ public class EmailSender {
         }
         MimeMessage mm = s.createMimeMessage();
         MimeMessageHelper h = new MimeMessageHelper(mm, true, "UTF-8");
-        if (!sender.isBlank()) h.setFrom(new InternetAddress(sender, "Church Case Desk · Addis Ababa Diocese", "UTF-8"));
+        if (!sender.isBlank()) h.setFrom(new InternetAddress(sender, senderName, "UTF-8"));
         h.setTo(to); h.setSubject(subject); h.setText(text, html);
         s.send(mm);
     }

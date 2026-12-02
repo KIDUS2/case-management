@@ -9,7 +9,7 @@ import { previewFile } from '../preview.js'
 import { personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
 
 const blankIssue = () => ({ category: 'HR', description: '', departmentId: '', returnOn: addDays(todayStr(), 7) })
-const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '' })
+const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
 
 function Chips({ options, value, onChange }) {
   return <div className="chips">{Object.entries(options).map(([k, v]) =>
@@ -144,7 +144,12 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       </div>
       <div className="grid"><div><label>{t('Email (optional)')}</label>
         <input type="email" data-f="email" value={party.email || ''} onChange={e => set({ email: e.target.value })} maxLength={120} placeholder="name@example.com" autoComplete="off" />
-        <small className="hint">{t('The case number can be sent to this email address.')}</small></div></div>
+        <small className="hint">{t('The case number can be sent to this email address.')}</small></div>
+        <div><label>{t('Send messages in')}</label>
+          <select value={party.messageLang || 'AM'} onChange={e => set({ messageLang: e.target.value })}>
+            <option value="AM">አማርኛ (Amharic)</option><option value="EN">English</option>
+          </select>
+          <small className="hint">{t('The whole message and email will be in this language.')}</small></div></div>
       {(party.extraPhones || []).map((ph, k) => (
         <div className="phrow" key={k}>
           <input value={ph} onChange={e => set({ extraPhones: party.extraPhones.map((x, j) => (j === k ? e.target.value : x)) })} inputMode="tel" maxLength={40} placeholder={t('Another phone number (optional)')} aria-label={t('Another phone number (optional)')} />
@@ -211,7 +216,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
     if (!p.phoneExempt && !p.phone.trim()) throw new Problem(t('{x}: please enter a phone number.', { x: label }), at('phone'))
     if (!p.fromSheet && !p.lastName.trim()) throw new Problem(t('{x}: please enter the last name.', { x: label }), at('last'))
     const named = p.fromSheet ? {} : { title: p.title || null, firstName: p.firstName.trim(), lastName: p.lastName.trim() }
-    return { ...named, fullName: p.fullName.trim(), churchId: church.id, phone: p.phone.trim(), email: (p.email || '').trim() || null, extraPhones: (p.extraPhones || []).map(x => x.trim()).filter(Boolean), phoneExempt: !!p.phoneExempt, workingStatus: p.workingStatus, employeeId: p.workingStatus === 'CHURCH_MEMBER' ? null : p.employeeId.trim() || null, sebekaGubayeNo: p.workingStatus === 'CHURCH_MEMBER' ? (p.sebekaGubayeNo || '').trim() || null : null }
+    return { ...named, fullName: p.fullName.trim(), churchId: church.id, phone: p.phone.trim(), email: (p.email || '').trim() || null, messageLang: p.messageLang || 'AM', extraPhones: (p.extraPhones || []).map(x => x.trim()).filter(Boolean), phoneExempt: !!p.phoneExempt, workingStatus: p.workingStatus, employeeId: p.workingStatus === 'CHURCH_MEMBER' ? null : p.employeeId.trim() || null, sebekaGubayeNo: p.workingStatus === 'CHURCH_MEMBER' ? (p.sebekaGubayeNo || '').trim() || null : null }
   }
 
   const submit = async e => {

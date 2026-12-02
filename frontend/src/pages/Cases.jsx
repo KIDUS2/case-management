@@ -157,7 +157,7 @@ function SendCard({ c, me, fix, setErr }) {
           <div className="sendwho" key={p.id}>
             <b>{personName(p)}</b>
             <span className={'ctag' + (p.phone ? '' : ' none')}>📱 {p.phone || t('no phone number')}</span>
-            {p.email ? <span className="ctag">✉️ {p.email}</span>
+            {p.email ? <span className="ctag">✉️ {p.email}{p.messageLang === 'EN' ? ' · EN' : ''}</span>
               : <button type="button" className="ctag add" disabled={!canFix} onClick={() => addContact(p)}>➕ {t('Add email')}</button>}
           </div>
         ))}
@@ -224,7 +224,7 @@ const canFixCase = (me, c) => me.role === 'ADMIN' || (['OFFICER', 'RECEPTION'].i
 
 function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
   const [f, setF] = useState({
-    fullName: p.fullName || '', churchId: p.churchId || '', workingStatus: p.workingStatus || '', phone: p.phone || '', email: p.email || '',
+    fullName: p.fullName || '', churchId: p.churchId || '', workingStatus: p.workingStatus || '', phone: p.phone || '', email: p.email || '', messageLang: p.messageLang || '',
     extraPhones: (p.extraPhones || []).join(', '), employeeId: p.employeeId || '', sebekaGubayeNo: p.sebekaGubayeNo || '', involvement: p.involvement || '',
   })
   const [busy, setBusy] = useState(false)
@@ -236,7 +236,7 @@ function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
     try {
       onChange(await api(`/cases/${c.id}/people/${p.id}`, { method: 'PUT', body: {
         fullName: f.fullName.trim(), churchId: Number(f.churchId), workingStatus: f.workingStatus || null, phone: f.phone.trim() || null,
-        email: f.email.trim() || null, extraPhones: f.extraPhones.split(/[,\n]/).map(x => x.trim()).filter(Boolean),
+        email: f.email.trim() || null, messageLang: f.messageLang || null, extraPhones: f.extraPhones.split(/[,\n]/).map(x => x.trim()).filter(Boolean),
         employeeId: f.employeeId.trim() || null, sebekaGubayeNo: f.sebekaGubayeNo.trim() || null, involvement: f.involvement.trim() || null } }))
       onClose()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
@@ -252,6 +252,10 @@ function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
         <div><label>{t('Phone')}</label><input value={f.phone} onChange={set('phone')} inputMode="tel" maxLength={40} /></div>
         <div><label>{t('Email')}</label><input type="email" ref={mailRef} value={f.email} onChange={set('email')} maxLength={120} /></div>
       </div>
+      <div><label>{t('Send messages in')}</label>
+        <select value={f.messageLang} onChange={set('messageLang')} style={{ maxWidth: 260 }}>
+          <option value="">{t('Default (Amharic)')}</option><option value="AM">አማርኛ (Amharic)</option><option value="EN">English</option>
+        </select></div>
       <div><label>{t('Other phone numbers (separate with a comma)')}</label><input value={f.extraPhones} onChange={set('extraPhones')} /></div>
       <div className="grid">
         <div><label>{t('Employee ID')}</label><input value={f.employeeId} onChange={set('employeeId')} maxLength={40} /></div>

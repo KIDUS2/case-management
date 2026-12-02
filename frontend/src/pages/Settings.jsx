@@ -88,9 +88,9 @@ function AppointmentSettings({ setErr, setOk }) {
       <input type="number" min={1} max={500} value={f.capacity} onChange={e => setF({ ...f, capacity: e.target.value })} required style={{ maxWidth: 140 }} />
       <label>{t('Days we give appointments')}</label>
       <div className="chips">{WEEK.map(([k, v]) => <button type="button" key={k} className={'chip' + (f.openDays.includes(k) ? ' on' : '')} onClick={() => toggle(k)}>{t(v)}</button>)}</div>
-      <label>{t('Language of the messages (text and email)')}</label>
-      <select value={f.smsLanguage || 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
-        <option value="AM">{t('Amharic only')}</option><option value="EN">{t('English only')}</option><option value="BOTH">{t('Amharic and English')}</option>
+      <label>{t('Default message language (when the customer did not choose)')}</label>
+      <select value={f.smsLanguage === 'EN' ? 'EN' : 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
+        <option value="AM">አማርኛ (Amharic)</option><option value="EN">English</option>
       </select>
       <label>{t('Web address of this app (put in the messages)')}</label>
       <input type="url" value={f.publicUrl || ''} onChange={e => setF({ ...f, publicUrl: e.target.value })} placeholder="https://church-case-desk.vercel.app" maxLength={200} />

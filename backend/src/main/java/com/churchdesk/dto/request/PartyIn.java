@@ -18,4 +18,6 @@ public record PartyIn(@NotBlank @Size(max = 160) String fullName,
                       Boolean phoneExempt,
                       @Size(max = 40) String sebekaGubayeNo,
                       /** Optional title code (Ato, Kesis ...) and the name split the way the form collects it. */
-                      @Size(max = 40) String title, @Size(max = 80) String firstName, @Size(max = 80) String lastName) {}
+                      @Size(max = 40) String title, @Size(max = 80) String firstName, @Size(max = 80) String lastName,
+                      /** AM or EN: the language of the messages this person receives. Empty keeps the default (Amharic). */
+                      @jakarta.validation.constraints.Pattern(regexp = "AM|EN|") String messageLang) {}

@@ -81,6 +81,8 @@ public class CorrectionService {
             List<String> extra = in.extraPhones().stream().map(String::trim).filter(x -> !x.isEmpty()).toList();
             if (change(changes, "other phones", String.join(", ", p.getExtraPhoneList()), String.join(", ", extra))) p.setExtraPhoneList(extra);
         }
+        if (in.messageLang() != null && !in.messageLang().isBlank()
+                && change(changes, "message language", p.getMessageLang() == null ? "default" : p.getMessageLang(), in.messageLang())) p.setMessageLang(in.messageLang());
         String typed = blank(in.employeeId());
         if (typed != null) {
             String n = EmployeeIds.normalize(typed);

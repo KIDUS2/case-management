@@ -24,11 +24,11 @@ final class EmailTemplates {
         b.append("<tr><td style=\"background:").append(INK).append(";padding:22px 28px;border-bottom:4px solid ").append(GOLD).append("\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
         if (baseUrl != null)
             b.append("<td style=\"padding-right:14px\"><img src=\"").append(esc(baseUrl)).append("/emblem.png\" width=\"52\" height=\"52\" alt=\"\" style=\"display:block;border-radius:26px;background:#ffffff\"></td>");
-        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">Church Case Desk</div>")
-         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">Addis Ababa Diocese · የአዲስ አበባ ሀገረ ስብከት</div></td></tr></table></td></tr>");
+        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">").append(am ? "የጉዳይ መከታተያ ዴስክ" : "Church Case Desk").append("</div>")
+         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">").append(am ? "የአዲስ አበባ ሀገረ ስብከት" : "Addis Ababa Diocese").append("</div></td></tr></table></td></tr>");
         // body
         b.append("<tr><td style=\"padding:28px 28px 8px\">");
-        boolean am = !"EN".equals(lang), en = !"AM".equals(lang);
+        boolean en = "EN".equals(lang), am = !en; // one language only
         String who = name == null || name.isBlank() ? null : esc(name.trim());
         if (am) b.append(p(18, true, who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣"))
                  .append(p(15, false, "ያስጀመሩት ጉዳይ ተመዝግቧል። እባክዎ የጉዳይ ቁጥርዎን ያስቀምጡ፦"));
@@ -61,7 +61,7 @@ final class EmailTemplates {
         b.append("</div></td></tr>");
         // footer
         b.append("<tr><td style=\"background:").append(SOFT).append(";padding:16px 28px;text-align:center;font-size:12px;color:").append(MUTE).append(";line-height:1.6\">")
-         .append("Addis Ababa Diocese · Church Case Desk<br>")
+         .append(am ? "የአዲስ አበባ ሀገረ ስብከት · የጉዳይ መከታተያ ዴስክ" : "Addis Ababa Diocese · Church Case Desk").append("<br>")
          .append(am && en ? "ይህ መልእክት በራስ-ሰር የተላከ ነው፤ እባክዎ አይመልሱ። · This message was sent automatically. Please do not reply."
                  : am ? "ይህ መልእክት በራስ-ሰር የተላከ ነው፤ እባክዎ አይመልሱ።" : "This message was sent automatically. Please do not reply.")
          .append("</td></tr></table></td></tr></table></body></html>");
@@ -70,7 +70,7 @@ final class EmailTemplates {
 
     /** The one-time code email: same look, the code in a big box and how long it works. */
     static String otp(String lang, String name, String otp, int minutes, String baseUrl) {
-        boolean am = !"EN".equals(lang), en = !"AM".equals(lang);
+        boolean en = "EN".equals(lang), am = !en; // one language only
         String who = name == null || name.isBlank() ? null : esc(name.trim());
         StringBuilder b = new StringBuilder(3000);
         b.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>")
@@ -80,8 +80,8 @@ final class EmailTemplates {
          .append("<tr><td style=\"background:").append(INK).append(";padding:22px 28px;border-bottom:4px solid ").append(GOLD).append("\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
         if (baseUrl != null)
             b.append("<td style=\"padding-right:14px\"><img src=\"").append(esc(baseUrl)).append("/emblem.png\" width=\"52\" height=\"52\" alt=\"\" style=\"display:block;border-radius:26px;background:#ffffff\"></td>");
-        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">Church Case Desk</div>")
-         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">Addis Ababa Diocese · የአዲስ አበባ ሀገረ ስብከት</div></td></tr></table></td></tr>")
+        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">").append(am ? "የጉዳይ መከታተያ ዴስክ" : "Church Case Desk").append("</div>")
+         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">").append(am ? "የአዲስ አበባ ሀገረ ስብከት" : "Addis Ababa Diocese").append("</div></td></tr></table></td></tr>")
          .append("<tr><td style=\"padding:28px 28px 8px\">");
         if (am) b.append(p(18, true, who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣")).append(p(15, false, "ጉዳይዎን ለማየት ይህን የማረጋገጫ ኮድ ያስገቡ፦"));
         if (am && en) b.append("<div style=\"height:6px\"></div>");
@@ -92,7 +92,7 @@ final class EmailTemplates {
         if (am) b.append("ኮዱ ለ").append(minutes).append(" ደቂቃ ብቻ ያገለግላል። ለማንም አይስጡ። ይህን ኮድ ካልጠየቁ መልእክቱን ችላ ይበሉ።<br>");
         if (en) b.append("This code is valid for ").append(minutes).append(" minutes. Do not share it with anyone. If you did not ask for it, ignore this message.");
         b.append("</div></td></tr><tr><td style=\"background:").append(SOFT).append(";padding:16px 28px;text-align:center;font-size:12px;color:").append(MUTE).append(";line-height:1.6\">")
-         .append("Addis Ababa Diocese · Church Case Desk</td></tr></table></td></tr></table></body></html>");
+         .append(am ? "የአዲስ አበባ ሀገረ ስብከት · የጉዳይ መከታተያ ዴስክ" : "Addis Ababa Diocese · Church Case Desk").append("</td></tr></table></td></tr></table></body></html>");
         return b.toString();
     }
 

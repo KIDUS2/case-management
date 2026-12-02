@@ -14,4 +14,5 @@ public record PartyFix(@NotBlank @Size(max = 160) String fullName,
                        @Size(max = 40) String employeeId,
                        @Size(max = 40) String sebekaGubayeNo,
                        @Size(max = 1000) String involvement,
-                       @Size(max = 40) String workingStatus) {}
+                       @Size(max = 40) String workingStatus,
+                       @jakarta.validation.constraints.Pattern(regexp = "AM|EN|") String messageLang) {}

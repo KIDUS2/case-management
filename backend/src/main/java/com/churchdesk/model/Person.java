@@ -36,6 +36,7 @@ public class Person {
     @Column(name = "hire_date") private java.time.LocalDate hireDate;
     @Column(name = "address") private String address;
     @Column(name = "email") private String email;
+    @Column(name = "message_lang", length = 2) private String messageLang;
     @Column(name = "notes") private String notes;
     @Column(name = "employee_id") private String employeeId;
     @Column(name = "church_ref") private String churchRef;
@@ -65,6 +66,8 @@ public class Person {
     public void setHireDate(java.time.LocalDate v) { hireDate = v; }
     public String getAddress() { return address; }
     public void setAddress(String v) { address = v; }
+    public String getMessageLang() { return messageLang; }
+    public void setMessageLang(String v) { messageLang = v; }
     public String getEmail() { return email; }
     public void setEmail(String v) { email = v; }
     public String getNotes() { return notes; }

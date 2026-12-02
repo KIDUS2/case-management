@@ -80,27 +80,28 @@ public class SmsService {
             String mail = who.getEmail() == null ? "" : who.getEmail().trim().toLowerCase(Locale.ROOT);
             if (!mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) mail = null;
             if (phone == null && mail == null) continue;
-            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail, who.getFullName() });
+            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail, who.getFullName(), MessageLanguage.of(who, settings) });
         }
         int sent = 0, wanted = 0, byMailCount = 0, bySmsCount = 0;
         for (String[] who : people.values()) {
             String phone = who[0], mail = who[1];
-            String text = compose(who[2], c.getCode(), appts); // the same words by text and by email, with the person's name
-            String html = EmailTemplates.caseNumber(settings.get(AppointmentService.SMS_LANGUAGE, "AM"), who[2], c.getCode(), appts, trackLink(), publicBase());
+            String lang = who[3];
+            String text = compose(lang, who[2], c.getCode(), appts); // the same words by text and by email, with the person's name
+            String html = EmailTemplates.caseNumber(lang, who[2], c.getCode(), appts, trackLink(), publicBase());
             wanted++;
             boolean ok = false;
             switch (ch) {
                 case "BOTH" -> {
                     boolean a = phone != null && deliver(c.getId(), phone, text);
-                    boolean b = mail != null && deliverEmail(c.getId(), mail, text, html);
+                    boolean b = mail != null && deliverEmail(c.getId(), mail, text, html, lang);
                     if (a) bySmsCount++; if (b) byMailCount++; ok = a || b;
                 }
                 case "SMS" -> {
                     if (phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
-                    else if (fallback && mail != null && deliverEmail(c.getId(), mail, text, html)) { ok = true; byMailCount++; }
+                    else if (fallback && mail != null && deliverEmail(c.getId(), mail, text, html, lang)) { ok = true; byMailCount++; }
                 }
                 default -> { // EMAIL first
-                    if (mail != null && deliverEmail(c.getId(), mail, text, html)) { ok = true; byMailCount++; }
+                    if (mail != null && deliverEmail(c.getId(), mail, text, html, lang)) { ok = true; byMailCount++; }
                     else if (fallback && phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
                 }
             }
@@ -159,9 +160,9 @@ public class SmsService {
         }
     }
 
-    private boolean deliverEmail(Long caseId, String to, String text, String html) {
+    private boolean deliverEmail(Long caseId, String to, String text, String html, String lang) {
         try {
-            email.send(to, subject(), text, html);
+            email.send(to, subject(lang), text, html, "EN".equals(lang) ? "Church Case Desk · Addis Ababa Diocese" : "የጉዳይ መከታተያ ዴስክ · የአዲስ አበባ ሀገረ ስብከት");
             messages.save(new SmsMessage(caseId, "EMAIL", to, text, "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
             return true;
         } catch (Exception e) {
@@ -190,38 +191,27 @@ public class SmsService {
         return base.isEmpty() ? null : base.replaceAll("/+$", "");
     }
 
-    /** The email subject, in the language the administrator chose. */
-    String subject() {
-        return switch (settings.get(AppointmentService.SMS_LANGUAGE, "AM")) {
-            case "EN" -> "Your case number";
-            case "BOTH" -> "የጉዳይ ቁጥርዎ · Your case number";
-            default -> "የጉዳይ ቁጥርዎ";
-        };
-    }
+    /** The email subject, in the person's language. */
+    String subject(String lang) { return "EN".equals(lang) ? "Your case number" : "የጉዳይ ቁጥርዎ"; }
 
     /**
      * The words of the message, the same by text and by email: it greets the person by name and gives the case number
-     * (and the appointment, if there is one), in the language the administrator chose. Amharic is the default.
+     * (and the appointment, if there is one), in ONE language: Amharic (the default) or English.
      */
-    String compose(String name, String code, List<Appointment> appts) {
-        String lang = settings.get(AppointmentService.SMS_LANGUAGE, "AM");
+    String compose(String lang, String name, String code, List<Appointment> appts) {
         String who = name == null || name.isBlank() ? null : name.trim();
-        StringBuilder en = new StringBuilder(who == null ? "Dear customer," : "Dear " + who + ",")
-                .append(" the case you started is registered. Your case number is ").append(code).append('.');
+        String link = trackLink();
+        if ("EN".equals(lang)) {
+            StringBuilder en = new StringBuilder(who == null ? "Dear customer," : "Dear " + who + ",")
+                    .append(" the case you started is registered. Your case number is ").append(code).append('.');
+            for (Appointment a : appts) en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot number ").append(a.getSpotNo()).append('.');
+            if (link != null) en.append(" Follow your case: ").append(link);
+            return en.append(" — Addis Ababa Diocese").toString();
+        }
         StringBuilder am = new StringBuilder(who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣")
                 .append(" ያስጀመሩት ጉዳይ ተመዝግቧል። የጉዳይ ቁጥርዎ ").append(code).append(" ነው።");
-        for (Appointment a : appts) {
-            en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot number ").append(a.getSpotNo()).append('.');
-            am.append(" እባክዎ በ").append(a.getDate()).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
-        }
-        String link = trackLink();
-        if (link != null) { en.append(" Follow your case: ").append(link); am.append(" ጉዳይዎን እዚህ ይከታተሉ፦ ").append(link); }
-        en.append(" — Addis Ababa Diocese");
-        am.append(" — የአዲስ አበባ ሀገረ ስብከት");
-        return switch (lang) {
-            case "EN" -> en.toString();
-            case "BOTH" -> am + "\n\n" + en;
-            default -> am.toString();
-        };
+        for (Appointment a : appts) am.append(" እባክዎ በ").append(a.getDate()).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
+        if (link != null) am.append(" ጉዳይዎን እዚህ ይከታተሉ፦ ").append(link);
+        return am.append(" — የአዲስ አበባ ሀገረ ስብከት").toString();
     }
 }
