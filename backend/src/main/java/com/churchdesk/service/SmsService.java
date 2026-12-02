@@ -86,20 +86,21 @@ public class SmsService {
         for (String[] who : people.values()) {
             String phone = who[0], mail = who[1];
             String text = compose(who[2], c.getCode(), appts); // the same words by text and by email, with the person's name
+            String html = EmailTemplates.caseNumber(settings.get(AppointmentService.SMS_LANGUAGE, "AM"), who[2], c.getCode(), appts, trackLink(), publicBase());
             wanted++;
             boolean ok = false;
             switch (ch) {
                 case "BOTH" -> {
                     boolean a = phone != null && deliver(c.getId(), phone, text);
-                    boolean b = mail != null && deliverEmail(c.getId(), mail, text);
+                    boolean b = mail != null && deliverEmail(c.getId(), mail, text, html);
                     if (a) bySmsCount++; if (b) byMailCount++; ok = a || b;
                 }
                 case "SMS" -> {
                     if (phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
-                    else if (fallback && mail != null && deliverEmail(c.getId(), mail, text)) { ok = true; byMailCount++; }
+                    else if (fallback && mail != null && deliverEmail(c.getId(), mail, text, html)) { ok = true; byMailCount++; }
                 }
                 default -> { // EMAIL first
-                    if (mail != null && deliverEmail(c.getId(), mail, text)) { ok = true; byMailCount++; }
+                    if (mail != null && deliverEmail(c.getId(), mail, text, html)) { ok = true; byMailCount++; }
                     else if (fallback && phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
                 }
             }
@@ -158,9 +159,9 @@ public class SmsService {
         }
     }
 
-    private boolean deliverEmail(Long caseId, String to, String text) {
+    private boolean deliverEmail(Long caseId, String to, String text, String html) {
         try {
-            email.send(to, subject(), text);
+            email.send(to, subject(), text, html);
             messages.save(new SmsMessage(caseId, "EMAIL", to, text, "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
             return true;
         } catch (Exception e) {
@@ -180,11 +181,13 @@ public class SmsService {
     }
 
     /** The page where the person follows their case: the address set by the administrator (or by the server), plus #track. */
-    String trackLink() {
+    String trackLink() { String base = publicBase(); return base == null ? null : base + "/#track"; }
+
+    /** The public address of the app without a trailing slash, or null when none is set. */
+    String publicBase() {
         String base = settings.get(AppointmentService.PUBLIC_URL, "").trim();
         if (base.isEmpty()) base = envPublicUrl == null ? "" : envPublicUrl.trim();
-        if (base.isEmpty()) return null;
-        return base.replaceAll("/+$", "") + "/#track";
+        return base.isEmpty() ? null : base.replaceAll("/+$", "");
     }
 
     /** The email subject, in the language the administrator chose. */
