@@ -77,7 +77,7 @@ function AppointmentSettings({ setErr, setOk }) {
   const toggle = d => setF({ ...f, openDays: f.openDays.includes(d) ? f.openDays.filter(x => x !== d) : [...f.openDays, d] })
   const save = async e => {
     e.preventDefault(); setErr(''); setOk(''); setBusy(true)
-    try { setF(await api('/appointments/settings', { method: 'PUT', body: { capacity: Number(f.capacity), openDays: f.openDays, smsLanguage: f.smsLanguage, notifyChannel: f.notifyChannel || 'EMAIL', notifyFallback: f.notifyFallback !== false } })); setOk(t('Saved')) }
+    try { setF(await api('/appointments/settings', { method: 'PUT', body: { capacity: Number(f.capacity), openDays: f.openDays, smsLanguage: f.smsLanguage, notifyChannel: f.notifyChannel || 'EMAIL', notifyFallback: f.notifyFallback !== false, publicUrl: (f.publicUrl || '').trim() } })); setOk(t('Saved')) }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return (
@@ -92,6 +92,9 @@ function AppointmentSettings({ setErr, setOk }) {
       <select value={f.smsLanguage || 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
         <option value="AM">{t('Amharic only')}</option><option value="EN">{t('English only')}</option><option value="BOTH">{t('Amharic and English')}</option>
       </select>
+      <label>{t('Web address of this app (put in the messages)')}</label>
+      <input type="url" value={f.publicUrl || ''} onChange={e => setF({ ...f, publicUrl: e.target.value })} placeholder="https://church-case-desk.vercel.app" maxLength={200} />
+      <small className="hint">{t('The messages then tell the person where to follow their case. Leave it empty to send no link.')}</small>
       <label>{t('Send the case number first by')}</label>
       <div className="chips">{[['EMAIL', '✉️ ' + t('Email')], ['SMS', '📱 ' + t('Text message')], ['BOTH', t('Text message and email')]].map(([k, v]) =>
         <button type="button" key={k} className={'chip' + ((f.notifyChannel || 'EMAIL') === k ? ' on' : '')} onClick={() => setF({ ...f, notifyChannel: k })}>{v}</button>)}</div>

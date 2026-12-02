@@ -2,6 +2,7 @@ package com.churchdesk.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,11 +48,13 @@ public class SmsService {
     private final SettingService settings;
     private final AccessService access;
     private final AuditService audit;
+    private final String envPublicUrl;
 
     public SmsService(SmsGateway gateway, EmailSender email, SmsMessageRepository messages, AppointmentRepository appointments,
-                      CaseEventRepository events, ChurchCaseRepository cases, SettingService settings, AccessService access, AuditService audit) {
+                      CaseEventRepository events, ChurchCaseRepository cases, SettingService settings, AccessService access, AuditService audit,
+                      @Value("${app.public-url:}") String envPublicUrl) {
         this.gateway = gateway; this.email = email; this.messages = messages; this.appointments = appointments; this.events = events;
-        this.cases = cases; this.settings = settings; this.access = access; this.audit = audit;
+        this.cases = cases; this.settings = settings; this.access = access; this.audit = audit; this.envPublicUrl = envPublicUrl;
     }
 
     public String mode() { return gateway.mode(); }
@@ -176,6 +179,14 @@ public class SmsService {
         return err.length() > 480 ? err.substring(0, 480) : err;
     }
 
+    /** The page where the person follows their case: the address set by the administrator (or by the server), plus #track. */
+    String trackLink() {
+        String base = settings.get(AppointmentService.PUBLIC_URL, "").trim();
+        if (base.isEmpty()) base = envPublicUrl == null ? "" : envPublicUrl.trim();
+        if (base.isEmpty()) return null;
+        return base.replaceAll("/+$", "") + "/#track";
+    }
+
     /** The email subject, in the language the administrator chose. */
     String subject() {
         return switch (settings.get(AppointmentService.SMS_LANGUAGE, "AM")) {
@@ -200,6 +211,8 @@ public class SmsService {
             en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot number ").append(a.getSpotNo()).append('.');
             am.append(" እባክዎ በ").append(a.getDate()).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
         }
+        String link = trackLink();
+        if (link != null) { en.append(" Follow your case: ").append(link); am.append(" ጉዳይዎን እዚህ ይከታተሉ፦ ").append(link); }
         en.append(" — Addis Ababa Diocese");
         am.append(" — የአዲስ አበባ ሀገረ ስብከት");
         return switch (lang) {

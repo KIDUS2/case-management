@@ -231,6 +231,8 @@ const AM = {
   'Show all {n} messages': 'ሁሉንም {n} መልእክቶች አሳይ',
   'Correct details': 'መረጃውን አስተካክል',
   'Language of the messages (text and email)': 'የመልእክቶቹ ቋንቋ (የጽሑፍ መልእክትና ኢሜይል)',
+  'Web address of this app (put in the messages)': 'የዚህ መተግበሪያ የድር አድራሻ (በመልእክቶቹ ውስጥ ይገባል)',
+  'The messages then tell the person where to follow their case. Leave it empty to send no link.': 'መልእክቶቹ ሰውየው ጉዳዩን የሚከታተልበትን ቦታ ይነግራሉ። አገናኝ ላለመላክ ባዶ ይተዉት።',
   'Text message and email': 'የጽሑፍ መልእክት እና ኢሜይል',
   'Each person gets it on the phone number or email address they gave. Staff can also send it again by either way from the case.': 'እያንዳንዱ ሰው በሰጠው ስልክ ወይም ኢሜይል ይደርሰዋል። ሠራተኞች ከጉዳዩ ገጽ በሁለቱም መንገድ እንደገና መላክ ይችላሉ።',
   'Emails are sent through the mail server.': 'ኢሜይሎች በኢሜይል አገልጋዩ በኩል ይላካሉ።',

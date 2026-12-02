@@ -34,6 +34,7 @@ public class AppointmentService {
     static final String SMS_LANGUAGE = "sms.language";
     static final String NOTIFY_CHANNEL = "notify.channel";
     static final String NOTIFY_FALLBACK = "notify.fallback";
+    static final String PUBLIC_URL = "app.public_url";
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
 
     private final AppointmentRepository repo;
@@ -87,7 +88,7 @@ public class AppointmentService {
     public AppointmentSettingsDto currentSettings(String smsMode, String emailMode) {
         Set<String> open = openDays();
         return new AppointmentSettingsDto(capacity(), WEEK.stream().filter(open::contains).toList(),
-                settings.get(SMS_LANGUAGE, "AM"), smsMode, notifyChannel(), notifyFallback(), emailMode);
+                settings.get(SMS_LANGUAGE, "AM"), smsMode, notifyChannel(), notifyFallback(), emailMode, settings.get(PUBLIC_URL, ""));
     }
 
     @Transactional
@@ -99,6 +100,7 @@ public class AppointmentService {
         if (r.smsLanguage() != null) settings.put(SMS_LANGUAGE, r.smsLanguage());
         if (r.notifyChannel() != null) settings.put(NOTIFY_CHANNEL, r.notifyChannel());
         if (r.notifyFallback() != null) settings.put(NOTIFY_FALLBACK, String.valueOf(r.notifyFallback()));
+        if (r.publicUrl() != null) settings.put(PUBLIC_URL, r.publicUrl().trim());
     }
 
     // ---- booking ----
