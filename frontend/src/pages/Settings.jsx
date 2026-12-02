@@ -88,9 +88,9 @@ function AppointmentSettings({ setErr, setOk }) {
       <input type="number" min={1} max={500} value={f.capacity} onChange={e => setF({ ...f, capacity: e.target.value })} required style={{ maxWidth: 140 }} />
       <label>{t('Days we give appointments')}</label>
       <div className="chips">{WEEK.map(([k, v]) => <button type="button" key={k} className={'chip' + (f.openDays.includes(k) ? ' on' : '')} onClick={() => toggle(k)}>{t(v)}</button>)}</div>
-      <label>{t('Language of the text message')}</label>
-      <select value={f.smsLanguage} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
-        <option value="BOTH">{t('Amharic and English')}</option><option value="AM">{t('Amharic only')}</option><option value="EN">{t('English only')}</option>
+      <label>{t('Language of the messages (text and email)')}</label>
+      <select value={f.smsLanguage || 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
+        <option value="AM">{t('Amharic only')}</option><option value="EN">{t('English only')}</option><option value="BOTH">{t('Amharic and English')}</option>
       </select>
       <label>{t('Send the case number first by')}</label>
       <div className="chips">{[['EMAIL', '✉️ ' + t('Email')], ['SMS', '📱 ' + t('Text message')], ['BOTH', t('Text message and email')]].map(([k, v]) =>

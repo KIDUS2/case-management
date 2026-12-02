@@ -68,7 +68,6 @@ public class SmsService {
         String ch = channel != null ? channel : settings.get(AppointmentService.NOTIFY_CHANNEL, "EMAIL");
         boolean fallback = channel == null && !"false".equals(settings.get(AppointmentService.NOTIFY_FALLBACK, "true"));
         List<Appointment> appts = appointments.findByCaseIdAndStatus(c.getId(), AppointmentStatus.BOOKED);
-        String text = compose(c.getCode(), appts);
         // One entry per complainant: their mobile number (if valid) and email address (if valid).
         Map<String, String[]> people = new LinkedHashMap<>();
         for (CaseParty p : c.getParties()) {
@@ -78,11 +77,12 @@ public class SmsService {
             String mail = who.getEmail() == null ? "" : who.getEmail().trim().toLowerCase(Locale.ROOT);
             if (!mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) mail = null;
             if (phone == null && mail == null) continue;
-            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail });
+            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail, who.getFullName() });
         }
         int sent = 0, wanted = 0, byMailCount = 0, bySmsCount = 0;
         for (String[] who : people.values()) {
             String phone = who[0], mail = who[1];
+            String text = compose(who[2], c.getCode(), appts); // the same words by text and by email, with the person's name
             wanted++;
             boolean ok = false;
             switch (ch) {
@@ -157,7 +157,7 @@ public class SmsService {
 
     private boolean deliverEmail(Long caseId, String to, String text) {
         try {
-            email.send(to, "Your case number", text);
+            email.send(to, subject(), text);
             messages.save(new SmsMessage(caseId, "EMAIL", to, text, "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
             return true;
         } catch (Exception e) {
@@ -176,19 +176,36 @@ public class SmsService {
         return err.length() > 480 ? err.substring(0, 480) : err;
     }
 
-    /** The words of the text, in the language the administrator chose (English, Amharic, or both). */
-    String compose(String code, List<Appointment> appts) {
-        String lang = settings.get(AppointmentService.SMS_LANGUAGE, "BOTH");
-        StringBuilder en = new StringBuilder("Church Case Desk: your case number is ").append(code).append('.');
-        StringBuilder am = new StringBuilder("የጉዳይ ቁጥርዎ ").append(code).append(" ነው።");
+    /** The email subject, in the language the administrator chose. */
+    String subject() {
+        return switch (settings.get(AppointmentService.SMS_LANGUAGE, "AM")) {
+            case "EN" -> "Your case number";
+            case "BOTH" -> "የጉዳይ ቁጥርዎ · Your case number";
+            default -> "የጉዳይ ቁጥርዎ";
+        };
+    }
+
+    /**
+     * The words of the message, the same by text and by email: it greets the person by name and gives the case number
+     * (and the appointment, if there is one), in the language the administrator chose. Amharic is the default.
+     */
+    String compose(String name, String code, List<Appointment> appts) {
+        String lang = settings.get(AppointmentService.SMS_LANGUAGE, "AM");
+        String who = name == null || name.isBlank() ? null : name.trim();
+        StringBuilder en = new StringBuilder(who == null ? "Dear customer," : "Dear " + who + ",")
+                .append(" the case you started is registered. Your case number is ").append(code).append('.');
+        StringBuilder am = new StringBuilder(who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣")
+                .append(" ያስጀመሩት ጉዳይ ተመዝግቧል። የጉዳይ ቁጥርዎ ").append(code).append(" ነው።");
         for (Appointment a : appts) {
-            en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot ").append(a.getSpotNo()).append('.');
-            am.append(" ቀጠሮ፦ ").append(a.getDate()).append("፣ ቁጥር ").append(a.getSpotNo()).append("።");
+            en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot number ").append(a.getSpotNo()).append('.');
+            am.append(" እባክዎ በ").append(a.getDate()).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
         }
+        en.append(" — Addis Ababa Diocese");
+        am.append(" — የአዲስ አበባ ሀገረ ስብከት");
         return switch (lang) {
             case "EN" -> en.toString();
-            case "AM" -> am.toString();
-            default -> am + "\n" + en;
+            case "BOTH" -> am + "\n\n" + en;
+            default -> am.toString();
         };
     }
 }

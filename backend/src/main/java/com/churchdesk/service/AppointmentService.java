@@ -87,7 +87,7 @@ public class AppointmentService {
     public AppointmentSettingsDto currentSettings(String smsMode, String emailMode) {
         Set<String> open = openDays();
         return new AppointmentSettingsDto(capacity(), WEEK.stream().filter(open::contains).toList(),
-                settings.get(SMS_LANGUAGE, "BOTH"), smsMode, notifyChannel(), notifyFallback(), emailMode);
+                settings.get(SMS_LANGUAGE, "AM"), smsMode, notifyChannel(), notifyFallback(), emailMode);
     }
 
     @Transactional
