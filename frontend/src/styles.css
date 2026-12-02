@@ -1177,3 +1177,10 @@ input,select,textarea,button{font-family:inherit}
 .otpin{font-family:Consolas,"Courier New",monospace;font-size:1.9rem;letter-spacing:.5em;text-align:center;font-weight:700}
 .otplinks{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:14px}.otplinks .linkbtn:disabled{color:var(--mute);text-decoration:none;cursor:default}
 .tclock{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;padding:10px 14px;border-radius:14px;background:var(--gold-soft);color:var(--ink);font-weight:600}.tclock b{font-variant-numeric:tabular-nums}
+
+.tfacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 0}.tfacts div{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.tfacts .wide{grid-column:1/-1}.tfacts dt{font-size:.8rem;color:var(--mute)}.tfacts dd{margin:2px 0 0;font-weight:600}
+.thist{list-style:none;margin:0;padding:0 0 0 6px;border-left:2px solid var(--line)}.thist li{display:flex;gap:12px;align-items:flex-start;padding:8px 0 8px 14px;position:relative}
+.thist li>span{font-size:1.1rem}.thist b{display:block;font-weight:600}.thist small{color:var(--mute)}
+.tnote{margin:18px 0 0;font-size:.88rem;color:var(--mute);text-align:center}
+@media(max-width:520px){.tfacts{grid-template-columns:1fr}}

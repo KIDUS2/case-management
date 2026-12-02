@@ -195,8 +195,26 @@ public class PublicStatusService {
         int resolved = (int) c.getIssues().stream().filter(i -> i.getStatus().name().equals("RESOLVED")).count();
         Appointment next = appointments.findByCaseIdAndStatus(c.getId(), AppointmentStatus.BOOKED).stream()
                 .filter(a -> !a.getDate().isBefore(com.churchdesk.util.Times.today())).min((a, b) -> a.getDate().compareTo(b.getDate())).orElse(null);
+        // the history, in plain words only: what happened and when. Staff notes, names and files are never shown.
+        List<PublicCaseStatus.Step> steps = new java.util.ArrayList<>();
+        steps.add(new PublicCaseStatus.Step("REGISTERED", c.getCreatedAt()));
+        Instant updated = c.getCreatedAt();
+        for (var e : events.findByCaseIdOrderByCreatedAtDescIdDesc(c.getId()).reversed()) {
+            String kind = switch (e.getType()) {
+                case REFERRED, SUBCITY_REFERRAL -> "REFERRED";
+                case COURT -> "COURT";
+                case INVESTIGATION -> "REVIEW";
+                case RESOLVED -> "RESOLVED";
+                case APPOINTMENT -> "APPOINTMENT";
+                default -> null;
+            };
+            if (kind == null) continue;
+            steps.add(new PublicCaseStatus.Step(kind, e.getCreatedAt()));
+            if (e.getCreatedAt().isAfter(updated)) updated = e.getCreatedAt();
+        }
         return new PublicCaseStatus(c.getCode(), c.getStatus().name(), c.getIssues().size(), resolved,
-                next == null ? null : next.getDate(), next == null ? null : next.getSpotNo(), lines, c.getReviewStatus() == ReviewStatus.PENDING);
+                next == null ? null : next.getDate(), next == null ? null : next.getSpotNo(), lines, c.getReviewStatus() == ReviewStatus.PENDING,
+                c.getCreatedAt(), updated, steps);
     }
 
     private static String clean(String rawCode) { return rawCode == null ? "" : rawCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT); }

@@ -15,6 +15,13 @@ const HEAD = {
 }
 const LINE = { REFERRED: ['🏢', 'With a department'], COURT: ['⚖️', 'In court'], RESOLVED: ['✅', 'Finished'], OPEN: ['📝', 'Being looked at'] }
 
+const STEP = {
+  REGISTERED: ['📨', 'Your case was registered'], REFERRED: ['🏢', 'Your case was sent to a department'], COURT: ['⚖️', 'Your case moved to the court process'],
+  REVIEW: ['🔎', 'A committee is looking into your case'], RESOLVED: ['✅', 'A part of your case was finished'], APPOINTMENT: ['📅', 'An appointment was set for you'],
+}
+const NEXT = { PENDING: 'Next: the diocese reads your case.', OPEN: 'Next: your case is sent to the right department.', REFERRED: 'Next: the department works on it and finishes it.', COURT: 'Next: the court process continues. This can take time.', RESOLVED: '' }
+const when = iso => fmtDay(String(iso).slice(0, 10))
+
 function Result({ c }) {
   const h = HEAD[c.awaitingReview ? 'PENDING' : c.status] || HEAD.OPEN
   return (
@@ -31,6 +38,11 @@ function Result({ c }) {
       {c.appointmentDate && (
         <div className="tappt"><span>📅</span><div><small>{t('Please come to the diocese office')}</small><b>{fmtDay(c.appointmentDate)}</b><small>{t('Your turn number: {n}', { n: c.appointmentSpot })}</small></div></div>
       )}
+      <dl className="tfacts">
+        {c.registeredAt && <div><dt>{t('Registered')}</dt><dd>{when(c.registeredAt)}</dd></div>}
+        {c.updatedAt && <div><dt>{t('Last update')}</dt><dd>{when(c.updatedAt)}</dd></div>}
+        {NEXT[c.awaitingReview ? 'PENDING' : c.status] && <div className="wide"><dt>{t('What happens next')}</dt><dd>{t(NEXT[c.awaitingReview ? 'PENDING' : c.status]).replace(/^(Next|ቀጣይ)[:፦]\s*/, '')}</dd></div>}
+      </dl>
       {c.lines.length > 0 && !c.awaitingReview && (
         <section>
           <h3>{t('{a} of {b} finished', { a: c.resolved, b: c.issues })}</h3>
@@ -39,6 +51,15 @@ function Result({ c }) {
           </ul>
         </section>
       )}
+      {(c.timeline || []).length > 0 && (
+        <section>
+          <h3>{t('What has happened so far')}</h3>
+          <ol className="thist">
+            {c.timeline.map((s, i) => { const [icon, label] = STEP[s.kind] || ['•', s.kind]; return <li key={i}><span aria-hidden="true">{icon}</span><div><b>{t(label)}</b><small>{when(s.at)}</small></div></li> })}
+          </ol>
+        </section>
+      )}
+      <p className="tnote">{t('Questions? Visit the diocese office with your case number.')}</p>
     </article>
   )
 }
