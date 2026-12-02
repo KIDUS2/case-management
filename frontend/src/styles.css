@@ -1146,3 +1146,5 @@ h1{font-size:1.65rem}
 .kpi b,.tile b,.dnum,td,.codechip{font-variant-numeric:tabular-nums}
 .kpi b,.tile b,.avatar,.num,.empty,.bhead b,.brand .bt{font-weight:650}
 input,select,textarea,button{font-family:inherit}
+
+.fixform{margin-top:10px;padding:14px;border:1px solid var(--line,#d9e1e8);border-radius:12px;background:var(--soft,#f4f7fa)}.fixform label{display:block;margin:10px 0 4px;font-weight:600;font-size:13px}.fixform input,.fixform select,.fixform textarea{width:100%}.fixform .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}

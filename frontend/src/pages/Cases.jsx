@@ -179,18 +179,96 @@ function ReviewBanner({ c, me, onChange, setErr }) {
     </div>)
 }
 
-function PersonRow({ p }) {
+/** Who may fix a typing mistake: the administrator any time; officers and reception until the case is finished. */
+const canFixCase = (me, c) => me.role === 'ADMIN' || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED')
+
+function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
+  const [f, setF] = useState({
+    fullName: p.fullName || '', churchId: p.churchId || '', workingStatus: p.workingStatus || '', phone: p.phone || '', email: p.email || '',
+    extraPhones: (p.extraPhones || []).join(', '), employeeId: p.employeeId || '', sebekaGubayeNo: p.sebekaGubayeNo || '', involvement: p.involvement || '',
+  })
+  const [busy, setBusy] = useState(false)
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  const save = async e => {
+    e.preventDefault(); setErr(''); setBusy(true)
+    try {
+      onChange(await api(`/cases/${c.id}/people/${p.id}`, { method: 'PUT', body: {
+        fullName: f.fullName.trim(), churchId: Number(f.churchId), workingStatus: f.workingStatus || null, phone: f.phone.trim() || null,
+        email: f.email.trim() || null, extraPhones: f.extraPhones.split(/[,\n]/).map(x => x.trim()).filter(Boolean),
+        employeeId: f.employeeId.trim() || null, sebekaGubayeNo: f.sebekaGubayeNo.trim() || null, involvement: f.involvement.trim() || null } }))
+      onClose()
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
   return (
-    <div className="prow">
+    <form className="fixform" onSubmit={save}>
+      <div className="grid">
+        <div><label>{t('Full name')}</label><input value={f.fullName} onChange={set('fullName')} maxLength={160} required /></div>
+        <div><label>{t('Church')}</label>
+          <select value={f.churchId} onChange={set('churchId')} required>{churches.map(ch => <option key={ch.id} value={ch.id}>{ch.name}</option>)}</select></div>
+      </div>
+      <div className="grid">
+        <div><label>{t('Phone')}</label><input value={f.phone} onChange={set('phone')} inputMode="tel" maxLength={40} /></div>
+        <div><label>{t('Email')}</label><input type="email" value={f.email} onChange={set('email')} maxLength={120} /></div>
+      </div>
+      <div><label>{t('Other phone numbers (separate with a comma)')}</label><input value={f.extraPhones} onChange={set('extraPhones')} /></div>
+      <div className="grid">
+        <div><label>{t('Employee ID')}</label><input value={f.employeeId} onChange={set('employeeId')} maxLength={40} /></div>
+        <div><label>{t('Sebeka Gubaye number')}</label><input value={f.sebekaGubayeNo} onChange={set('sebekaGubayeNo')} maxLength={40} /></div>
+      </div>
+      <div className="grid">
+        <div><label>{t('Working status')}</label>
+          <select value={f.workingStatus} onChange={set('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+        <div><label>{t('Role in this case')}</label><input value={f.involvement} onChange={set('involvement')} maxLength={1000} /></div>
+      </div>
+      <small className="hint">{t('This person’s details are shared by all their cases. Every correction is written in the case history.')}</small>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button className="btn" disabled={busy}>{busy ? t('Saving…') : t('Save correction')}</button>
+        <button type="button" className="btn ghost" onClick={onClose}>{t('Cancel')}</button>
+      </div>
+    </form>
+  )
+}
+
+function PersonRow({ p, fix }) {
+  const [edit, setEdit] = useState(false)
+  const can = fix && canFixCase(fix.me, fix.c)
+  return (
+    <div className="prow" style={edit ? { flexWrap: 'wrap' } : undefined}>
       <div className="avatar">{initial(p.fullName)}</div>
       <div className="grow">
         <b>{personName(p)}</b>
-        <small>{p.employeeId ? '🪪 ' + fmtId(p.employeeId) + ' · ' : ''}⛪ {p.churchName} · {WORKING[p.workingStatus]}{p.phone ? ' · ' + p.phone : ''}</small>
+        <small>{p.employeeId ? '🪪 ' + fmtId(p.employeeId) + ' · ' : ''}⛪ {p.churchName} · {WORKING[p.workingStatus]}{p.phone ? ' · ' + p.phone : ''}{p.email ? ' · ✉️ ' + p.email : ''}</small>
         {p.involvement && <small className="about">📌 {p.involvement}</small>}
         {p.complaintsAgainst > 1 && <small className="warn">⚠️ {t('{n} cases are about this person', { n: p.complaintsAgainst })}</small>}
         {p.totalCases > 1 && p.complaintsAgainst <= 1 && <small>{t('In {n} cases on record', { n: p.totalCases })}</small>}
       </div>
+      {can && !edit && <button type="button" className="btn ghost sm" onClick={() => setEdit(true)}>✏️ {t('Correct')}</button>}
+      {can && edit && <div style={{ flexBasis: '100%' }}><FixPerson c={fix.c} p={p} me={fix.me} churches={fix.churches} onChange={fix.onChange} setErr={fix.setErr} onClose={() => setEdit(false)} /></div>}
     </div>
+  )
+}
+
+function FixIssue({ c, i, onChange, onClose, setErr }) {
+  const [cat, setCat] = useState(i.category)
+  const [desc, setDesc] = useState(i.description || '')
+  const [busy, setBusy] = useState(false)
+  const save = async e => {
+    e.preventDefault(); setErr(''); setBusy(true)
+    try { onChange(await api(`/cases/${c.id}/issues/${i.id}`, { method: 'PUT', body: { category: cat, description: desc.trim() || null } })); onClose() }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <form className="fixform" onSubmit={save}>
+      <label>{t('What is it about?')}</label>
+      <select value={cat} onChange={e => setCat(e.target.value)}>{catOptions().map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}</select>
+      <label>{t('Details')}</label>
+      <textarea rows={4} value={desc} maxLength={4000} onChange={e => setDesc(e.target.value)} />
+      <small className="hint">{t('Every correction is written in the case history.')}</small>
+      <div className="row" style={{ marginTop: 8 }}>
+        <button className="btn sm" disabled={busy}>{busy ? t('Saving…') : t('Save correction')}</button>
+        <button type="button" className="btn ghost sm" onClick={onClose}>{t('Cancel')}</button>
+      </div>
+    </form>
   )
 }
 
@@ -201,6 +279,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const [ret, setRet] = useState(addDays(todayStr(), 7))
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fixing, setFixing] = useState(false)
   const [picked, setPicked] = useState([])
   const myFiles = c.files.filter(f => f.issueId === i.id)
   useEffect(() => { if (!dept && suggested) setDept(suggested.id) }, [suggested]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -272,6 +351,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {i.held && !done && <span className="idept hold">⏸️ {t('Set aside')}</span>}
           {i.returnOn && !done && <span className={'iret' + (d < 0 ? ' late' : d <= 1 ? ' soon' : '')}>🚪 {t('Returns {x}', { x: fmtDay(i.returnOn) + (d < 0 ? ' (overdue)' : d === 0 ? ' (today)' : '') })}</span>}</div>
         <p>{i.description || <span className="muted">No detail written yet.</span>}</p>
+        {canFixCase(me, c) && !fixing && !(done && me.role !== 'ADMIN') && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>✏️ {t('Correct')}</button>}
+        {fixing && <FixIssue c={c} i={i} onChange={onChange} onClose={() => setFixing(false)} setErr={setErr} />}
         {i.held && !done && <div className="holdbox">⏸️ {t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
         {done && <div className="resbox">✅ {t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
         {myFiles.length > 0 && (
@@ -400,13 +481,13 @@ function AddPerson({ c, churches, onChange, setErr, onDone }) {
   )
 }
 
-function InvolvedCard({ c, churches, onChange, setErr }) {
+function InvolvedCard({ c, me, churches, onChange, setErr }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="card">
       <h2>Other people involved <span className="count">{c.involved.length}</span></h2>
       {c.involved.length === 0 && !open && <p className="muted">No one else has been called in yet.</p>}
-      {c.involved.map(p => <PersonRow key={p.id} p={p} />)}
+      {c.involved.map(p => <PersonRow key={p.id} p={p} fix={{ c, me, churches, onChange, setErr }} />)}
       <datalist id="church-list-detail">{churches.map(x => <option key={x.id} value={x.name} />)}</datalist>
       {open ? <AddPerson c={c} churches={churches} onChange={onChange} setErr={setErr} onDone={() => setOpen(false)} />
         : <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setOpen(true)}>➕ Call in another person</button>}
@@ -598,6 +679,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const [churches, setChurches] = useState([])
   const [tab, setTab] = useState('overview')
   const desk = isStaff(me.role) && me.role !== 'DEPARTMENT'
+  const fixCtx = { c, me, churches, onChange: setC, setErr }
 
   useEffect(() => { setTab('overview') }, [id])
   useEffect(() => { setC(null); setFatal(''); api('/cases/' + id).then(setC).catch(e => setFatal(e.message)) }, [id])
@@ -678,12 +760,12 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
           <div>
             <div className="card">
               <h2>{c.complainants.length > 1 ? t('Reported by a group ({n})', { n: c.complainants.length }) : t('Reported by')}</h2>
-              {c.complainants.map(p => <PersonRow key={p.id} p={p} />)}
+              {c.complainants.map(p => <PersonRow key={p.id} p={p} fix={fixCtx} />)}
             </div>
             <div className="card">
               <h2>Who it is about</h2>
               {c.subjects.length === 0 && <p className="muted">No one in particular. This is a request or general matter.</p>}
-              {c.subjects.map(p => <PersonRow key={p.id} p={p} />)}
+              {c.subjects.map(p => <PersonRow key={p.id} p={p} fix={fixCtx} />)}
             </div>
             {me.role !== 'RECEPTION' && <InvestigationCard c={c} me={me} setErr={setErr} />}
             {c.reviewStatus !== 'PENDING' && <SubcityCard c={c} me={me} setErr={setErr} />}
@@ -696,16 +778,16 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
           <div>
             <div className="card">
               <h2>{c.complainants.length > 1 ? t('Reported by a group ({n})', { n: c.complainants.length }) : t('Reported by')}</h2>
-              {c.complainants.map(p => <PersonRow key={p.id} p={p} />)}
+              {c.complainants.map(p => <PersonRow key={p.id} p={p} fix={fixCtx} />)}
             </div>
             <div className="card">
               <h2>Who it is about</h2>
               {c.subjects.length === 0 && <p className="muted">No one in particular. This is a request or general matter.</p>}
-              {c.subjects.map(p => <PersonRow key={p.id} p={p} />)}
+              {c.subjects.map(p => <PersonRow key={p.id} p={p} fix={fixCtx} />)}
             </div>
           </div>
           <div>
-            {me.role !== 'SUBCITY' && <InvolvedCard c={c} churches={churches} onChange={setC} setErr={setErr} />}
+            {me.role !== 'SUBCITY' && <InvolvedCard c={c} me={me} churches={churches} onChange={setC} setErr={setErr} />}
             {me.role === 'ADMIN' && <AccessCard c={c} setErr={setErr} />}
           </div>
         </div>
