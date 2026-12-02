@@ -6,6 +6,7 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
 /** Sends plain-text emails. In "log" mode (the default) nothing leaves the server; the email is only written to the log. */
@@ -25,6 +26,15 @@ public class EmailSender {
 
     /** "smtp" when a mail server is set up, otherwise "log". */
     public String mode() { return "smtp".equalsIgnoreCase(configuredMode) && mail.getIfAvailable() != null ? "smtp" : "log"; }
+
+    /** Google shows app passwords as "abcd efgh ijkl mnop"; the spaces are not part of the password. */
+    @jakarta.annotation.PostConstruct
+    void cleanAppPassword() {
+        JavaMailSender s = mail.getIfAvailable();
+        if (s instanceof JavaMailSenderImpl impl && impl.getPassword() != null && impl.getHost() != null
+                && impl.getHost().endsWith("gmail.com"))
+            impl.setPassword(impl.getPassword().replaceAll("\\s+", ""));
+    }
 
     public void send(String to, String subject, String text) throws Exception {
         if (!"smtp".equals(mode())) { log.info("Email (not sent, log mode) to {}: {} / {}", to, subject, text); return; }
