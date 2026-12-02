@@ -12,9 +12,10 @@ final class EmailTemplates {
 
     private EmailTemplates() {}
 
-    /** lang: AM, EN or BOTH. link and baseUrl may be null (no button, no logo). */
+    /** lang: AM or EN (one language only). link and baseUrl may be null (no button, no logo). */
     static String caseNumber(String lang, String name, String code, List<Appointment> appts, String link, String baseUrl) {
         String shown = code.length() == 6 ? code.substring(0, 3) + "-" + code.substring(3) : code;
+        boolean en = "EN".equals(lang), am = !en; // one language only
         StringBuilder b = new StringBuilder(4000);
         b.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>")
          .append("<body style=\"margin:0;padding:0;background:").append(SOFT).append(";font-family:'Segoe UI',Roboto,Helvetica,Arial,'Noto Sans Ethiopic','Abyssinica SIL',sans-serif;color:").append(INK).append("\">")
@@ -28,7 +29,6 @@ final class EmailTemplates {
          .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">").append(am ? "የአዲስ አበባ ሀገረ ስብከት" : "Addis Ababa Diocese").append("</div></td></tr></table></td></tr>");
         // body
         b.append("<tr><td style=\"padding:28px 28px 8px\">");
-        boolean en = "EN".equals(lang), am = !en; // one language only
         String who = name == null || name.isBlank() ? null : esc(name.trim());
         if (am) b.append(p(18, true, who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣"))
                  .append(p(15, false, "ያስጀመሩት ጉዳይ ተመዝግቧል። እባክዎ የጉዳይ ቁጥርዎን ያስቀምጡ፦"));
