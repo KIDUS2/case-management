@@ -1,5 +1,6 @@
 package com.churchdesk.dto.response;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -7,6 +8,8 @@ import java.util.List;
 public record PublicCaseStatus(String code, String status, int issues, int resolved, LocalDate appointmentDate, Integer appointmentSpot,
                                List<IssueLine> lines, boolean awaitingReview) {
     public record IssueLine(String category, String status) {}
-    /** One or more cases: a phone number can belong to several. */
-    public record Result(List<PublicCaseStatus> cases) {}
+    /** The answer to "send me a code": always the same words, so nobody can find out which cases exist. */
+    public record CodeSent(String message, int validMinutes) {}
+    /** After the right code: the case, a pass to look again until it runs out, and when it runs out. */
+    public record Verified(PublicCaseStatus status, String token, Instant expiresAt) {}
 }

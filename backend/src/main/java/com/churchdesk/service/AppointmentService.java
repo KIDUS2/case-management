@@ -35,6 +35,8 @@ public class AppointmentService {
     static final String NOTIFY_CHANNEL = "notify.channel";
     static final String NOTIFY_FALLBACK = "notify.fallback";
     static final String PUBLIC_URL = "app.public_url";
+    static final String OTP_MINUTES = "status.otp_minutes";
+    static final String VIEW_MINUTES = "status.view_minutes";
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
 
     private final AppointmentRepository repo;
@@ -75,6 +77,12 @@ public class AppointmentService {
         return s;
     }
 
+    /** How long a one-time code works (minutes). */
+    public int otpMinutes() { return Math.max(1, Math.min(60, settings.getInt(OTP_MINUTES, 10))); }
+
+    /** How long a person can look at their case after the right code (minutes). */
+    public int viewMinutes() { return Math.max(1, Math.min(240, settings.getInt(VIEW_MINUTES, 15))); }
+
     /** Which channel goes first: EMAIL (default), SMS or BOTH. An older "AUTO" value means EMAIL. */
     public String notifyChannel() {
         String v = settings.get(NOTIFY_CHANNEL, "EMAIL");
@@ -88,7 +96,7 @@ public class AppointmentService {
     public AppointmentSettingsDto currentSettings(String smsMode, String emailMode) {
         Set<String> open = openDays();
         return new AppointmentSettingsDto(capacity(), WEEK.stream().filter(open::contains).toList(),
-                settings.get(SMS_LANGUAGE, "AM"), smsMode, notifyChannel(), notifyFallback(), emailMode, settings.get(PUBLIC_URL, ""));
+                settings.get(SMS_LANGUAGE, "AM"), smsMode, notifyChannel(), notifyFallback(), emailMode, settings.get(PUBLIC_URL, ""), otpMinutes(), viewMinutes());
     }
 
     @Transactional
@@ -101,6 +109,8 @@ public class AppointmentService {
         if (r.notifyChannel() != null) settings.put(NOTIFY_CHANNEL, r.notifyChannel());
         if (r.notifyFallback() != null) settings.put(NOTIFY_FALLBACK, String.valueOf(r.notifyFallback()));
         if (r.publicUrl() != null) settings.put(PUBLIC_URL, r.publicUrl().trim());
+        if (r.otpMinutes() != null) settings.put(OTP_MINUTES, String.valueOf(r.otpMinutes()));
+        if (r.viewMinutes() != null) settings.put(VIEW_MINUTES, String.valueOf(r.viewMinutes()));
     }
 
     // ---- booking ----

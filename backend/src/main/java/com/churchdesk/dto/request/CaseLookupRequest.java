@@ -1,6 +1,17 @@
 package com.churchdesk.dto.request;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** Either one is enough: the case number from the SMS, or the phone number the person registered with. */
-public record CaseLookupRequest(@Size(max = 12) String code, @Size(max = 30) String phone) {}
+/** The public "check my case" steps. The contact is the email or phone number registered on the case. */
+public final class CaseLookupRequest {
+    private CaseLookupRequest() {}
+
+    public record AskCode(@NotBlank @Size(max = 12) String code, @NotBlank @Size(max = 120) String contact) {}
+
+    public record Verify(@NotBlank @Size(max = 12) String code, @NotBlank @Size(max = 120) String contact,
+                         @NotBlank @Pattern(regexp = "\\d{6}", message = "The code has 6 digits") String otp) {}
+
+    public record View(@NotBlank @Size(max = 2000) String token) {}
+}

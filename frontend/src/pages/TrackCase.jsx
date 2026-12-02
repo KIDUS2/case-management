@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import Journey from '../components/Journey.jsx'
@@ -9,8 +9,8 @@ import { CATEGORY, fmtCode, fmtDay } from '../ui.js'
 const HEAD = {
   PENDING: { stage: 0, icon: '📨', tone: 'wait', title: 'We have received your case', text: 'It is waiting for the diocese to look at it. You do not need to do anything now.' },
   OPEN: { stage: 1, icon: '📝', tone: 'wait', title: 'The diocese is looking at your case', text: 'We will send your case to the right department. You do not need to do anything now.' },
-  REFERRED: { stage: 2, icon: '🏢', tone: 'work', title: 'Your case is being handled', text: 'It is with the department that can solve it. We will send you a text message when there is news.' },
-  COURT: { stage: 2, icon: '⚖️', tone: 'work', title: 'Your case is in the court process', text: 'This part takes longer. We will send you a text message when there is news.' },
+  REFERRED: { stage: 2, icon: '🏢', tone: 'work', title: 'Your case is being handled', text: 'It is with the department that can solve it. Check here again later to see how it is going.' },
+  COURT: { stage: 2, icon: '⚖️', tone: 'work', title: 'Your case is in the court process', text: 'This part takes longer. Check here again later to see how it is going.' },
   RESOLVED: { stage: 3, icon: '✅', tone: 'done', title: 'Your case is finished', text: 'Everything has been solved. If something is still wrong, please visit the diocese office with your case number.' },
 }
 const LINE = { REFERRED: ['🏢', 'With a department'], COURT: ['⚖️', 'In court'], RESOLVED: ['✅', 'Finished'], OPEN: ['📝', 'Being looked at'] }
@@ -43,40 +43,110 @@ function Result({ c }) {
   )
 }
 
-/** A church member who got our text message can see how their case is going. No sign-in: the case number or the phone number is enough. */
+const mmss = sec => String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0')
+
+/**
+ * A church member checks their case without signing in: case number + the email or phone on the case, then a
+ * one-time code sent to that contact. The case is shown for a limited time (set by the administrator).
+ */
 export default function TrackCase({ onBack }) {
+  const [step, setStep] = useState('ask') // ask | code | result | over
   const [code, setCode] = useState('')
-  const [phone, setPhone] = useState('')
+  const [contact, setContact] = useState('')
+  const [otp, setOtp] = useState('')
+  const [valid, setValid] = useState(10)
   const [res, setRes] = useState(null)
+  const [left, setLeft] = useState(0)
+  const [wait, setWait] = useState(0)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const tick = useRef(null)
 
-  const submit = async e => {
-    e.preventDefault(); setErr(''); setRes(null)
-    if (!code.trim() && !phone.trim()) { setErr(t('Please enter your case number or your phone number.')); return }
+  // the time left to look at the case: when it is over the page closes
+  useEffect(() => {
+    if (step !== 'result' || !res) return
+    const end = Date.parse(res.expiresAt)
+    const update = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); setLeft(s); if (s <= 0) { setRes(null); setStep('over') } }
+    update(); tick.current = setInterval(update, 1000)
+    const refresh = setInterval(() => {
+      api('/public/status/view', { method: 'POST', body: { token: res.token } }).then(r => setRes(x => (x ? { ...r } : x))).catch(() => { setRes(null); setStep('over') })
+    }, 60000)
+    return () => { clearInterval(tick.current); clearInterval(refresh) }
+  }, [step, res?.token]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the wait before another code can be asked for
+  useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(id) }, [wait])
+
+  const ask = async e => {
+    e?.preventDefault(); setErr('')
+    if (!code.trim() || !contact.trim()) { setErr(t('Please enter your case number and your email or phone number.')); return }
     setBusy(true)
-    try { setRes((await api('/public/case-status', { method: 'POST', body: { code: code.trim() || null, phone: phone.trim() || null } })).cases) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    try { const r = await api('/public/status/code', { method: 'POST', body: { code: code.trim(), contact: contact.trim() } }); setValid(r.validMinutes); setOtp(''); setStep('code'); setWait(60) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
+  const verify = async e => {
+    e.preventDefault(); setErr('')
+    if (!/^\d{6}$/.test(otp)) { setErr(t('Please type the 6 digits of the code.')); return }
+    setBusy(true)
+    try { setRes(await api('/public/status/verify', { method: 'POST', body: { code: code.trim(), contact: contact.trim(), otp } })); setStep('result') }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const reset = () => { setStep('ask'); setRes(null); setOtp(''); setCode(''); setContact(''); setErr('') }
+
   return (
     <div className="center loginhero trackpage">
       <div className="loginprefs"><Prefs /></div>
       <button className="loginback" onClick={onBack}>← {t('Home')}</button>
       <div className="trackwrap">
-        <div className="card login track">
-          <img className="tlogo" src="/logo.png" alt="" />
-          <h1>{t('Check my case')}</h1>
-          <p className="muted">{t('Type the case number from your text message, or the phone number you gave us. One of them is enough.')}</p>
-          <form onSubmit={submit}>
-            <label htmlFor="tc">{t('Case number')}</label>
-            <input id="tc" value={code} onChange={e => setCode(e.target.value.toUpperCase())} autoFocus placeholder="K7M-2QX" autoCapitalize="characters" autoComplete="off" maxLength={12} />
-            <div className="tor"><span>{t('or')}</span></div>
-            <label htmlFor="tp">{t('Phone number')}</label>
-            <input id="tp" value={phone} onChange={e => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="09 12 34 56 78" maxLength={30} />
-            {err && <div className="err" role="alert">{err}</div>}
-            <button className="btn" disabled={busy} aria-busy={busy}>{busy ? t('Checking…') : t('Show my case')}</button>
-          </form>
-        </div>
-        {res && <div className="tresults" aria-live="polite">{res.length > 1 && <p className="tcount">{t('We found {n} cases for this number.', { n: res.length })}</p>}{res.map(c => <Result key={c.code} c={c} />)}</div>}
+        {step === 'ask' && (
+          <div className="card login track">
+            <img className="tlogo" src="/logo.png" alt="" />
+            <h1>{t('Check my case')}</h1>
+            <p className="muted">{t('Type your case number and the email or phone number you gave us. We will send you a code to make sure it is you.')}</p>
+            <form onSubmit={ask}>
+              <label htmlFor="tc">{t('Case number')}</label>
+              <input id="tc" value={code} onChange={e => setCode(e.target.value.toUpperCase())} autoFocus placeholder="K7M-2QX" autoCapitalize="characters" autoComplete="off" maxLength={12} />
+              <label htmlFor="tp">{t('Email or phone number')}</label>
+              <input id="tp" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" placeholder={t('name@example.com or 0912 34 56 78')} maxLength={120} />
+              {err && <div className="err" role="alert">{err}</div>}
+              <button className="btn" disabled={busy} aria-busy={busy}>{busy ? t('Sending…') : t('Send me a code')}</button>
+            </form>
+          </div>
+        )}
+
+        {step === 'code' && (
+          <div className="card login track">
+            <img className="tlogo" src="/logo.png" alt="" />
+            <h1>{t('Enter the code')}</h1>
+            <p className="muted">{t('If the details match a case, we have sent a 6-digit code to that email or phone. It works for {n} minutes.', { n: valid })}</p>
+            <form onSubmit={verify}>
+              <label htmlFor="to">{t('Code')}</label>
+              <input id="to" className="otpin" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" maxLength={6} />
+              {err && <div className="err" role="alert">{err}</div>}
+              <button className="btn" disabled={busy} aria-busy={busy}>{busy ? t('Checking…') : t('Show my case')}</button>
+            </form>
+            <div className="otplinks">
+              <button type="button" className="linkbtn" disabled={wait > 0 || busy} onClick={ask}>{wait > 0 ? t('Send a new code in {s}s', { s: wait }) : t('Send a new code')}</button>
+              <button type="button" className="linkbtn" onClick={() => { setStep('ask'); setErr('') }}>← {t('Change the details')}</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'result' && res && (
+          <div className="tresults" aria-live="polite">
+            <div className="tclock"><span>⏱ {t('This page closes in')} <b>{mmss(left)}</b></span><button type="button" className="btn ghost sm" onClick={reset}>{t('Close')}</button></div>
+            <Result c={res.status} />
+          </div>
+        )}
+
+        {step === 'over' && (
+          <div className="card login track">
+            <img className="tlogo" src="/logo.png" alt="" />
+            <h1>{t('Time is over')}</h1>
+            <p className="muted">{t('To keep your case private, this page has closed. You can check again with a new code.')}</p>
+            <button className="btn" onClick={reset}>{t('Check again')}</button>
+          </div>
+        )}
       </div>
     </div>
   )

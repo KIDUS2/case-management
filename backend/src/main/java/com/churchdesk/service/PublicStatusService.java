@@ -1,75 +1,192 @@
 package com.churchdesk.service;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import java.security.SecureRandom;
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import com.churchdesk.dto.response.PublicCaseStatus;
 import com.churchdesk.enums.AppointmentStatus;
+import com.churchdesk.enums.EventType;
 import com.churchdesk.enums.PartyRole;
 import com.churchdesk.enums.ReviewStatus;
 import com.churchdesk.model.Appointment;
+import com.churchdesk.model.CaseEvent;
+import com.churchdesk.model.CaseParty;
 import com.churchdesk.model.ChurchCase;
 import com.churchdesk.model.Person;
+import com.churchdesk.model.SmsMessage;
 import com.churchdesk.repository.AppointmentRepository;
+import com.churchdesk.repository.CaseEventRepository;
 import com.churchdesk.repository.ChurchCaseRepository;
+import com.churchdesk.repository.SmsMessageRepository;
+import com.churchdesk.security.JwtService;
+import com.churchdesk.util.Phones;
 
 /**
- * Lets the person who got a case number by SMS check how the case is going, with the case number OR the phone number
- * they registered with. Only progress is shown (never names or notes) and only a few tries are allowed.
+ * Lets the person who brought a case check how it is going, without signing in. They give the case number and the email
+ * or phone number registered on the case; a one-time code is sent to that contact (and only to it); with the right code
+ * they can see the progress for a limited time. Only progress is shown, never names or notes. Both times are settings.
  */
 @Service
 public class PublicStatusService {
-    private static final int MAX_TRIES = 8;
+    private static final int MAX_TRIES = 15;           // requests per address in the window
     private static final long WINDOW_MS = 15 * 60_000L;
+    private static final int MAX_CODES_PER_HOUR = 3;   // codes sent for one case
+    private static final int MAX_WRONG = 5;            // wrong tries on one code
+    private static final String BAD_CODE = "The code is not correct or has expired. Please ask for a new code.";
 
     private final ChurchCaseRepository cases;
     private final AppointmentRepository appointments;
     private final AuditService audit;
-    private final com.churchdesk.repository.PersonRepository people;
-    private final com.churchdesk.repository.CasePartyRepository parties;
+    private final JdbcTemplate jdbc;
+    private final PasswordEncoder encoder;
+    private final JwtService jwt;
+    private final SettingService settings;
+    private final SmsGateway gateway;
+    private final EmailSender email;
+    private final SmsMessageRepository messages;
+    private final CaseEventRepository events;
+    private final SecureRandom random = new SecureRandom();
     private final Map<String, Deque<Long>> tries = new ConcurrentHashMap<>();
 
-    public PublicStatusService(ChurchCaseRepository cases, AppointmentRepository appointments, AuditService audit,
-                               com.churchdesk.repository.PersonRepository people, com.churchdesk.repository.CasePartyRepository parties) {
-        this.cases = cases; this.appointments = appointments; this.audit = audit; this.people = people; this.parties = parties;
+    public PublicStatusService(ChurchCaseRepository cases, AppointmentRepository appointments, AuditService audit, JdbcTemplate jdbc,
+                               PasswordEncoder encoder, JwtService jwt, SettingService settings, SmsGateway gateway, EmailSender email,
+                               SmsMessageRepository messages, CaseEventRepository events) {
+        this.cases = cases; this.appointments = appointments; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder; this.jwt = jwt;
+        this.settings = settings; this.gateway = gateway; this.email = email; this.messages = messages; this.events = events;
     }
 
-    @Transactional(readOnly = true)
-    public PublicCaseStatus.Result lookup(String rawCode, String rawPhone, String who) {
-        throttle(who);
-        String code = rawCode == null ? "" : rawCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
-        String phone = last9(rawPhone);
-        if (code.isEmpty() && phone == null)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your case number or your phone number.");
+    private int otpMinutes() { return Math.max(1, Math.min(60, settings.getInt(AppointmentService.OTP_MINUTES, 10))); }
+    private int viewMinutes() { return Math.max(1, Math.min(240, settings.getInt(AppointmentService.VIEW_MINUTES, 15))); }
 
-        List<ChurchCase> found;
-        if (!code.isEmpty()) {
-            // the case number is enough on its own; if a phone number is also given, it must belong to the same case
-            found = cases.findByCode(code).filter(x -> phone == null || belongsTo(x, phone)).map(List::of).orElse(List.of());
-        } else {
-            // the phone number is enough on its own: every case this number registered, newest first, at most 5
-            java.util.Map<Long, ChurchCase> byId = new java.util.LinkedHashMap<>();
-            for (Long pid : people.idsByPhoneTail(phone))
-                for (var cp : parties.findByPersonIdOrderByIdDesc(pid))
-                    if (cp.getRole() == PartyRole.COMPLAINANT) byId.putIfAbsent(cp.getChurchCase().getId(), cp.getChurchCase());
-            found = byId.values().stream().sorted((a, b) -> b.getId().compareTo(a.getId())).limit(5).toList();
+    // ---- step 1: ask for a code ----
+
+    /** Always answers the same way, so nobody can find out which cases or contacts exist. */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public PublicCaseStatus.CodeSent askCode(String rawCode, String rawContact, String who) {
+        throttle(who);
+        int valid = otpMinutes();
+        PublicCaseStatus.CodeSent same = new PublicCaseStatus.CodeSent("If these details match a case, we have sent a code.", valid);
+        Contact ct = Contact.parse(rawContact);
+        Target t = find(rawCode, ct);
+        if (t == null) { audit.record("public", "STATUS_CODE_MISS", "CASE", clean(rawCode), null); return same; }
+
+        Integer recent = jdbc.queryForObject("select count(*) from status_otp where case_id = ? and created_at > now() - interval '1 hour'", Integer.class, t.c.getId());
+        if (recent != null && recent >= MAX_CODES_PER_HOUR)
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many codes were asked for this case. Please try again in an hour.");
+
+        String otp = String.format("%06d", random.nextInt(1_000_000));
+        jdbc.update("insert into status_otp (case_id, contact, code_hash, expires_at) values (?, ?, ?, ?)",
+                t.c.getId(), ct.key, encoder.encode(otp), Timestamp.from(Instant.now().plus(valid, ChronoUnit.MINUTES)));
+        String lang = settings.get(AppointmentService.SMS_LANGUAGE, "AM");
+        String name = t.person.getFullName();
+        String text = codeText(lang, name, otp, valid);
+        try {
+            if (t.email) {
+                email.send(t.to, codeSubject(lang), text, EmailTemplates.otp(lang, name, otp, valid, publicBase()));
+                messages.save(new SmsMessage(t.c.getId(), "EMAIL", t.to, "Verification code (hidden)", "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
+            } else {
+                gateway.send(t.to, text);
+                messages.save(new SmsMessage(t.c.getId(), "SMS", t.to, "Verification code (hidden)", "log".equals(gateway.mode()) ? "LOGGED" : "SENT", null));
+            }
+        } catch (Exception e) {
+            messages.save(new SmsMessage(t.c.getId(), t.email ? "EMAIL" : "SMS", t.to, "Verification code (hidden)", "FAILED", String.valueOf(e.getMessage())));
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "We could not send the code right now. Please try again later, or visit the diocese office.");
         }
-        if (found.isEmpty()) {
-            audit.record("public", "STATUS_MISS", "CASE", code.isEmpty() ? "phone" : code, null);
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, code.isEmpty()
-                    ? "We could not find any case for that phone number. Please check the number, or use your case number."
-                    : "We could not find a case with that number. Please check it, or use your phone number.");
+        audit.record("public", "STATUS_CODE_SENT", "CASE", t.c.getCode(), t.email ? "email" : "phone");
+        return same;
+    }
+
+    // ---- step 2: check the code ----
+
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public PublicCaseStatus.Verified verify(String rawCode, String rawContact, String otp, String who) {
+        throttle(who);
+        Contact ct = Contact.parse(rawContact);
+        Target t = find(rawCode, ct);
+        if (t == null) { audit.record("public", "STATUS_CODE_WRONG", "CASE", clean(rawCode), null); throw bad(BAD_CODE); }
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "select id, code_hash, attempts from status_otp where case_id = ? and contact = ? and not used and expires_at > now() order by id desc limit 1",
+                t.c.getId(), ct.key);
+        if (rows.isEmpty()) throw bad(BAD_CODE);
+        Map<String, Object> row = rows.get(0);
+        long id = ((Number) row.get("id")).longValue();
+        int attempts = ((Number) row.get("attempts")).intValue();
+        if (attempts >= MAX_WRONG) throw bad("Too many wrong tries. Please ask for a new code.");
+        if (!encoder.matches(otp, String.valueOf(row.get("code_hash")))) {
+            jdbc.update("update status_otp set attempts = attempts + 1 where id = ?", id);
+            audit.record("public", "STATUS_CODE_WRONG", "CASE", t.c.getCode(), null);
+            throw bad(BAD_CODE);
         }
-        audit.record("public", "STATUS_LOOKUP", "CASE", code.isEmpty() ? "phone" : code, null);
-        return new PublicCaseStatus.Result(found.stream().map(this::toStatus).toList());
+        jdbc.update("update status_otp set used = true where id = ?", id);
+        long ttl = viewMinutes() * 60_000L;
+        events.save(new CaseEvent(t.c.getId(), null, EventType.NOTE,
+                "The status was checked on the public page (confirmed by " + (t.email ? "email" : "phone") + ")", "public"));
+        audit.record("public", "STATUS_VERIFIED", "CASE", t.c.getCode(), t.email ? "email" : "phone");
+        return new PublicCaseStatus.Verified(toStatus(t.c), jwt.createView(t.c.getId(), ttl), Instant.now().plusMillis(ttl));
+    }
+
+    // ---- step 3: look again until the time is over ----
+
+    @Transactional(readOnly = true)
+    public PublicCaseStatus.Verified view(String token) {
+        try {
+            Claims c = jwt.parse(token);
+            Long caseId = jwt.parseView(token);
+            ChurchCase cs = cases.findById(caseId).orElseThrow(() -> new JwtException("no case"));
+            return new PublicCaseStatus.Verified(toStatus(cs), token, c.getExpiration().toInstant());
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Your time is over. Please check your case again.");
+        }
+    }
+
+    // ---- helpers ----
+
+    private record Target(ChurchCase c, Person person, String to, boolean email) {}
+
+    /** email: the lower-case address; phone: the last 9 digits (so 0911…, 251911… and +251911… are the same). */
+    private record Contact(boolean email, String key) {
+        static Contact parse(String raw) {
+            String c = raw == null ? "" : raw.trim();
+            if (c.contains("@")) return c.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") ? new Contact(true, c.toLowerCase(Locale.ROOT)) : null;
+            String l9 = last9(c);
+            return l9 == null ? null : new Contact(false, l9);
+        }
+    }
+
+    /** The case, and the person on it, that the contact belongs to. Null when nothing matches. */
+    private Target find(String rawCode, Contact ct) {
+        String code = clean(rawCode);
+        if (ct == null || code.isEmpty()) return null;
+        ChurchCase c = cases.findByCode(code).orElse(null);
+        if (c == null) return null;
+        for (CaseParty cp : c.getParties()) {
+            if (cp.getRole() != PartyRole.COMPLAINANT) continue;
+            Person p = cp.getPerson();
+            if (ct.email) {
+                if (p.getEmail() != null && p.getEmail().trim().equalsIgnoreCase(ct.key)) return new Target(c, p, p.getEmail().trim(), true);
+            } else if (ct.key.equals(last9(p.getPhone()))) {
+                String to = Phones.toInternational(p.getPhone());
+                if (to != null) return new Target(c, p, to, false);
+            } else {
+                for (String x : p.getExtraPhoneList()) if (ct.key.equals(last9(x)) && Phones.toInternational(x) != null) return new Target(c, p, Phones.toInternational(x), false);
+            }
+        }
+        return null;
     }
 
     private PublicCaseStatus toStatus(ChurchCase c) {
@@ -81,19 +198,30 @@ public class PublicStatusService {
                 next == null ? null : next.getDate(), next == null ? null : next.getSpotNo(), lines, c.getReviewStatus() == ReviewStatus.PENDING);
     }
 
-    private static boolean belongsTo(ChurchCase c, String last9) {
-        return c.getParties().stream().filter(p -> p.getRole() == PartyRole.COMPLAINANT).map(p -> p.getPerson()).anyMatch(per -> hasPhone(per, last9));
-    }
-
-    private static boolean hasPhone(Person p, String last9) {
-        if (last9.equals(last9(p.getPhone()))) return true;
-        return p.getExtraPhoneList().stream().anyMatch(x -> last9.equals(last9(x)));
-    }
+    private static String clean(String rawCode) { return rawCode == null ? "" : rawCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT); }
 
     private static String last9(String raw) {
         if (raw == null) return null;
         String d = raw.replaceAll("[^0-9]", "");
         return d.length() < 9 ? null : d.substring(d.length() - 9);
+    }
+
+    private static ResponseStatusException bad(String msg) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, msg); }
+
+    private String publicBase() {
+        String base = settings.get(AppointmentService.PUBLIC_URL, "").trim();
+        return base.isEmpty() ? null : base.replaceAll("/+$", "");
+    }
+
+    private static String codeSubject(String lang) {
+        return switch (lang) { case "EN" -> "Your verification code"; case "BOTH" -> "የማረጋገጫ ኮድዎ · Your verification code"; default -> "የማረጋገጫ ኮድዎ"; };
+    }
+
+    private static String codeText(String lang, String name, String otp, int minutes) {
+        String who = name == null || name.isBlank() ? null : name.trim();
+        String am = (who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣") + " የማረጋገጫ ኮድዎ " + otp + " ነው። ለ" + minutes + " ደቂቃ ብቻ ያገለግላል። ለማንም አይስጡ። — የአዲስ አበባ ሀገረ ስብከት";
+        String en = (who == null ? "Dear customer," : "Dear " + who + ",") + " your verification code is " + otp + ". It is valid for " + minutes + " minutes. Do not share it with anyone. — Addis Ababa Diocese";
+        return switch (lang) { case "EN" -> en; case "BOTH" -> am + "\n\n" + en; default -> am; };
     }
 
     private void throttle(String who) {

@@ -77,7 +77,7 @@ function AppointmentSettings({ setErr, setOk }) {
   const toggle = d => setF({ ...f, openDays: f.openDays.includes(d) ? f.openDays.filter(x => x !== d) : [...f.openDays, d] })
   const save = async e => {
     e.preventDefault(); setErr(''); setOk(''); setBusy(true)
-    try { setF(await api('/appointments/settings', { method: 'PUT', body: { capacity: Number(f.capacity), openDays: f.openDays, smsLanguage: f.smsLanguage, notifyChannel: f.notifyChannel || 'EMAIL', notifyFallback: f.notifyFallback !== false, publicUrl: (f.publicUrl || '').trim() } })); setOk(t('Saved')) }
+    try { setF(await api('/appointments/settings', { method: 'PUT', body: { capacity: Number(f.capacity), openDays: f.openDays, smsLanguage: f.smsLanguage, notifyChannel: f.notifyChannel || 'EMAIL', notifyFallback: f.notifyFallback !== false, publicUrl: (f.publicUrl || '').trim(), otpMinutes: Number(f.otpMinutes) || 10, viewMinutes: Number(f.viewMinutes) || 15 } })); setOk(t('Saved')) }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return (
@@ -95,6 +95,12 @@ function AppointmentSettings({ setErr, setOk }) {
       <label>{t('Web address of this app (put in the messages)')}</label>
       <input type="url" value={f.publicUrl || ''} onChange={e => setF({ ...f, publicUrl: e.target.value })} placeholder="https://church-case-desk.vercel.app" maxLength={200} />
       <small className="hint">{t('The messages then tell the person where to follow their case. Leave it empty to send no link.')}</small>
+      <h3 style={{ margin: '18px 0 0' }}>🔐 {t('Customers checking their case')}</h3>
+      <small className="hint">{t('A customer enters the case number and their email or phone, then a one-time code that we send to the contact on the case.')}</small>
+      <div className="grid">
+        <div><label>{t('The code works for (minutes)')}</label><input type="number" min={1} max={60} value={f.otpMinutes ?? 10} onChange={e => setF({ ...f, otpMinutes: e.target.value })} /></div>
+        <div><label>{t('The case stays visible for (minutes)')}</label><input type="number" min={1} max={240} value={f.viewMinutes ?? 15} onChange={e => setF({ ...f, viewMinutes: e.target.value })} /></div>
+      </div>
       <label>{t('Send the case number first by')}</label>
       <div className="chips">{[['EMAIL', '✉️ ' + t('Email')], ['SMS', '📱 ' + t('Text message')], ['BOTH', t('Text message and email')]].map(([k, v]) =>
         <button type="button" key={k} className={'chip' + ((f.notifyChannel || 'EMAIL') === k ? ' on' : '')} onClick={() => setF({ ...f, notifyChannel: k })}>{v}</button>)}</div>

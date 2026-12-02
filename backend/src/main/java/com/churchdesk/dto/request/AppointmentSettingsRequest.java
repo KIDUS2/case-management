@@ -11,4 +11,6 @@ public record AppointmentSettingsRequest(@Min(1) @Max(500) int capacity,
                                          @Pattern(regexp = "EN|AM|BOTH") String smsLanguage,
                                          @Pattern(regexp = "SMS|EMAIL|BOTH") String notifyChannel,
                                          Boolean notifyFallback,
-                                         @jakarta.validation.constraints.Size(max = 200) @Pattern(regexp = "|https?://[^\\s]+", message = "The web address must start with https://") String publicUrl) {}
+                                         @jakarta.validation.constraints.Size(max = 200) @Pattern(regexp = "|https?://[^\\s]+", message = "The web address must start with https://") String publicUrl,
+                                         @jakarta.validation.constraints.Min(1) @Max(60) Integer otpMinutes,
+                                         @jakarta.validation.constraints.Min(1) @Max(240) Integer viewMinutes) {}

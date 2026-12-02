@@ -68,6 +68,34 @@ final class EmailTemplates {
         return b.toString();
     }
 
+    /** The one-time code email: same look, the code in a big box and how long it works. */
+    static String otp(String lang, String name, String otp, int minutes, String baseUrl) {
+        boolean am = !"EN".equals(lang), en = !"AM".equals(lang);
+        String who = name == null || name.isBlank() ? null : esc(name.trim());
+        StringBuilder b = new StringBuilder(3000);
+        b.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>")
+         .append("<body style=\"margin:0;padding:0;background:").append(SOFT).append(";font-family:'Segoe UI',Roboto,Helvetica,Arial,'Noto Sans Ethiopic','Abyssinica SIL',sans-serif;color:").append(INK).append("\">")
+         .append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:24px 12px\">")
+         .append("<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3dfd0\">")
+         .append("<tr><td style=\"background:").append(INK).append(";padding:22px 28px;border-bottom:4px solid ").append(GOLD).append("\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
+        if (baseUrl != null)
+            b.append("<td style=\"padding-right:14px\"><img src=\"").append(esc(baseUrl)).append("/emblem.png\" width=\"52\" height=\"52\" alt=\"\" style=\"display:block;border-radius:26px;background:#ffffff\"></td>");
+        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">Church Case Desk</div>")
+         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">Addis Ababa Diocese · የአዲስ አበባ ሀገረ ስብከት</div></td></tr></table></td></tr>")
+         .append("<tr><td style=\"padding:28px 28px 8px\">");
+        if (am) b.append(p(18, true, who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣")).append(p(15, false, "ጉዳይዎን ለማየት ይህን የማረጋገጫ ኮድ ያስገቡ፦"));
+        if (am && en) b.append("<div style=\"height:6px\"></div>");
+        if (en) b.append(p(am ? 15 : 18, !am, who == null ? "Dear customer," : "Dear " + who + ",")).append(p(15, false, "Enter this verification code to see your case:"));
+        b.append("<div style=\"margin:18px 0 6px;padding:20px 12px;text-align:center;background:").append(SOFT).append(";border:2px dashed ").append(GOLD).append(";border-radius:14px\">")
+         .append("<div style=\"font-family:Consolas,'Courier New',monospace;font-size:40px;font-weight:700;letter-spacing:10px;color:").append(GREEN).append("\">").append(esc(otp)).append("</div></div>")
+         .append("<div style=\"margin:22px 0 8px;padding-top:16px;border-top:1px solid #e3dfd0;font-size:13px;color:").append(MUTE).append(";line-height:1.6\">");
+        if (am) b.append("ኮዱ ለ").append(minutes).append(" ደቂቃ ብቻ ያገለግላል። ለማንም አይስጡ። ይህን ኮድ ካልጠየቁ መልእክቱን ችላ ይበሉ።<br>");
+        if (en) b.append("This code is valid for ").append(minutes).append(" minutes. Do not share it with anyone. If you did not ask for it, ignore this message.");
+        b.append("</div></td></tr><tr><td style=\"background:").append(SOFT).append(";padding:16px 28px;text-align:center;font-size:12px;color:").append(MUTE).append(";line-height:1.6\">")
+         .append("Addis Ababa Diocese · Church Case Desk</td></tr></table></td></tr></table></body></html>");
+        return b.toString();
+    }
+
     private static String p(int size, boolean bold, String html) {
         return "<p style=\"margin:0 0 10px;font-size:" + size + "px;line-height:1.55;" + (bold ? "font-weight:700;" : "") + "\">" + html + "</p>";
     }
