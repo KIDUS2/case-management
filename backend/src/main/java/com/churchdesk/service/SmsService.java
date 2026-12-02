@@ -46,11 +46,12 @@ public class SmsService {
     private final ChurchCaseRepository cases;
     private final SettingService settings;
     private final AccessService access;
+    private final AuditService audit;
 
     public SmsService(SmsGateway gateway, EmailSender email, SmsMessageRepository messages, AppointmentRepository appointments,
-                      CaseEventRepository events, ChurchCaseRepository cases, SettingService settings, AccessService access) {
+                      CaseEventRepository events, ChurchCaseRepository cases, SettingService settings, AccessService access, AuditService audit) {
         this.gateway = gateway; this.email = email; this.messages = messages; this.appointments = appointments; this.events = events;
-        this.cases = cases; this.settings = settings; this.access = access;
+        this.cases = cases; this.settings = settings; this.access = access; this.audit = audit;
     }
 
     public String mode() { return gateway.mode(); }
@@ -115,6 +116,8 @@ public class SmsService {
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
         access.assertCanView(c, actor);
         int sent = sendCaseNumber(c, actor.getUsername(), channel);
+        // The desk is expected to check the person's identity first; this record shows who sent the case number again, and when.
+        audit.record(actor.getUsername(), "CASE_NUMBER_RESENT", "CASE", c.getCode(), channel == null ? "settings" : channel);
         if (sent == 0)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "EMAIL".equals(channel)
                     ? "No email could be sent. Check that the person has a valid email address."

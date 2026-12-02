@@ -282,9 +282,15 @@ public class CaseService {
                 Join<ChurchCase, CaseParty> cp = root.join("parties", JoinType.LEFT);
                 Join<CaseParty, Person> p = cp.join("person", JoinType.LEFT);
                 Join<Person, Church> ch = p.join("church", JoinType.LEFT);
+                // Also findable by phone number or email, so staff can find the case of someone who lost their case number.
+                final String digits = q.replaceAll("[^0-9]", "");
                 Predicate byText = cb.or(
                         cb.like(cb.lower(p.<String>get("fullName")), like),
-                        cb.like(cb.lower(ch.<String>get("name")), like));
+                        cb.like(cb.lower(ch.<String>get("name")), like),
+                        cb.like(cb.lower(p.<String>get("email")), like));
+                if (digits.length() >= 6)
+                    byText = cb.or(byText, cb.like(cb.function("regexp_replace", String.class, p.<String>get("phone"),
+                            cb.literal("[^0-9]"), cb.literal(""), cb.literal("g")), "%" + digits + "%"));
                 if (codePart.isEmpty()) return byText;
                 return cb.or(byText, cb.like(root.<String>get("code"), "%" + codePart + "%"));
             });

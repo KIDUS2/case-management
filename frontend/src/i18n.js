@@ -204,6 +204,8 @@ const AM = {
   'Send the case number first by': 'የጉዳይ ቁጥሩ መጀመሪያ የሚላክበት መንገድ',
   'If that is not possible, use the other way': 'ካልተቻለ ሌላውን መንገድ ተጠቀም',
   'Not possible means the person gave no email or phone number for it, or sending failed. Staff can always send it again by either way from the case.': 'ካልተቻለ ማለት ሰውየው ለዚያ መንገድ ኢሜይል ወይም ስልክ ቁጥር አልሰጡም ወይም መላኩ አልተሳካም ማለት ነው። ሠራተኞች ከጉዳዩ ገጽ በሁለቱም መንገድ እንደገና መላክ ይችላሉ።',
+  'Filter by name, phone, email, church or case number…': 'በስም፣ በስልክ፣ በኢሜይል፣ በአብያተ ክርስቲያናት ወይም በጉዳይ ቁጥር ፈልግ…',
+  'If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.': 'ሰውየው የጉዳይ ቁጥራቸውን ካጡ መጀመሪያ መታወቂያቸውን ያረጋግጡ። ቁጥሩ የሚላከው በዚህ ጉዳይ ላይ ወደ ተመዘገበው ስልክ ወይም ኢሜይል ብቻ ነው።',
   'Text message and email': 'የጽሑፍ መልእክት እና ኢሜይል',
   'Each person gets it on the phone number or email address they gave. Staff can also send it again by either way from the case.': 'እያንዳንዱ ሰው በሰጠው ስልክ ወይም ኢሜይል ይደርሰዋል። ሠራተኞች ከጉዳዩ ገጽ በሁለቱም መንገድ እንደገና መላክ ይችላሉ።',
   'Emails are sent through the mail server.': 'ኢሜይሎች በኢሜይል አገልጋዩ በኩል ይላካሉ።',

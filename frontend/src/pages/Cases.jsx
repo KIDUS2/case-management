@@ -69,7 +69,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
         ))}
       </div>
       <div className="lbar">
-        <label className="lsearch"><span aria-hidden="true">🔍</span><input placeholder={t('Filter by name, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
+        <label className="lsearch"><span aria-hidden="true">🔍</span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
         <DateFilter value={period} onChange={setPeriod} />
         {me.role !== 'SUBCITY' && (
           <select className="lkind" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('Kind')}>
@@ -146,6 +146,7 @@ function SmsRow({ c, me, setErr }) {
       <button className="btn ghost sm" disabled={!!busy} onClick={() => again('SMS')}>{busy === 'SMS' ? t('Sending…') : '📱 ' + t('Send by text')}</button>
       <button className="btn ghost sm" disabled={!!busy} onClick={() => again('EMAIL')}>{busy === 'EMAIL' ? t('Sending…') : '✉️ ' + t('Send by email')}</button>
       {ok && <small className="ok">{ok}</small>}
+      <small className="hint" style={{ flexBasis: '100%' }}>{t('If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.')}</small>
     </div>
   )
 }
