@@ -109,8 +109,8 @@ public class SmsService {
         return sent;
     }
 
-    /** Staff press "Send again" (by text, by email, or both). */
-    @Transactional
+    /** Staff press "Send again" (by text, by email, or both). The log of a failed try is kept, so the reason can be seen. */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
     public int resend(Long caseId, String channel, AppUser actor) {
         if (channel != null && !channel.matches("SMS|EMAIL|BOTH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown channel");
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
@@ -118,11 +118,18 @@ public class SmsService {
         int sent = sendCaseNumber(c, actor.getUsername(), channel);
         // The desk is expected to check the person's identity first; this record shows who sent the case number again, and when.
         audit.record(actor.getUsername(), "CASE_NUMBER_RESENT", "CASE", c.getCode(), channel == null ? "settings" : channel);
-        if (sent == 0)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "EMAIL".equals(channel)
-                    ? "No email could be sent. Check that the person has a valid email address."
-                    : "SMS".equals(channel) ? "No text could be sent. Check that the person has a valid mobile number (like 0911 23 45 67)."
-                    : "Nothing could be sent. Check that the person has a valid mobile number or email address.");
+        if (sent == 0) {
+            // say why: the newest failed message of this case carries the reason
+            String why = messages.findByCaseIdOrderByIdDesc(caseId).stream().filter(m -> "FAILED".equals(m.getStatus())).findFirst()
+                    .map(SmsMessage::getError).orElse(null);
+            String base = "EMAIL".equals(channel) ? "No email could be sent." : "SMS".equals(channel) ? "No text could be sent."
+                    : "Nothing could be sent.";
+            String hint = why != null ? " Reason: " + why
+                    : "EMAIL".equals(channel) ? " Check that the person has a valid email address."
+                    : "SMS".equals(channel) ? " Check that the person has a valid mobile number (like 0911 23 45 67)."
+                    : " Check that the person has a valid mobile number or email address.";
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, base + hint);
+        }
         return sent;
     }
 
@@ -160,7 +167,14 @@ public class SmsService {
         }
     }
 
-    private static String shorten(Exception e) { String err = String.valueOf(e.getMessage()); return err.length() > 480 ? err.substring(0, 480) : err; }
+    private static String shorten(Exception e) {
+        String err = String.valueOf(e.getMessage());
+        if (err.contains("Authentication failed") || err.contains("535") || err.contains("Username and Password not accepted"))
+            err = "The mail server refused the sign-in. Check the mail address and the Gmail app password in the server settings (MAIL_USERNAME, MAIL_PASSWORD). " + err;
+        else if (err.contains("Couldn't connect") || err.contains("timed out") || err.contains("UnknownHost"))
+            err = "Could not reach the mail server (smtp.gmail.com, port 587). " + err;
+        return err.length() > 480 ? err.substring(0, 480) : err;
+    }
 
     /** The words of the text, in the language the administrator chose (English, Amharic, or both). */
     String compose(String code, List<Appointment> appts) {

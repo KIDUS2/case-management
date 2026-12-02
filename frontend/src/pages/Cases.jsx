@@ -179,11 +179,11 @@ function SendCard({ c, me, fix, setErr }) {
         {!items ? null : items.length === 0 ? <small>{t('Nothing has been sent to the person yet.')}</small> : <>
           <div className="sendlast">
             {(() => { const [k, ic, lab] = STATE[last.status] || STATE.SENT; return <span className={'sstate ' + k}>{ic} {t(lab)}</span> })()}
-            <span>{last.channel === 'EMAIL' ? '✉️' : '📱'} {last.phone}</span><small>{ago(last.createdAt)}</small>
+            <span>{last.channel === 'EMAIL' ? '✉️' : '📱'} {last.phone}</span><small>{ago(last.sentAt)}</small>
             {last.status === 'FAILED' && last.error && <small className="serr">{last.error}</small>}
           </div>
           {items.length > 1 && <button type="button" className="linkbtn" onClick={() => setAll(!all)}>{all ? t('Hide earlier messages') : t('Show all {n} messages', { n: items.length })}</button>}
-          {all && <ul className="sendall">{items.map((m, k) => { const [cls, ic] = STATE[m.status] || STATE.SENT; return <li key={k}><span className={'sstate ' + cls}>{ic}</span> {m.channel === 'EMAIL' ? '✉️' : '📱'} {m.phone} <small>{ago(m.createdAt)}</small></li> })}</ul>}
+          {all && <ul className="sendall">{items.map((m, k) => { const [cls, ic] = STATE[m.status] || STATE.SENT; return <li key={k}><span className={'sstate ' + cls}>{ic}</span> {m.channel === 'EMAIL' ? '✉️' : '📱'} {m.phone} <small>{ago(m.sentAt)}</small></li> })}</ul>}
         </>}
       </div>
       <small className="hint">{t('If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.')}</small>
