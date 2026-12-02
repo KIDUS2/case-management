@@ -60,10 +60,12 @@ public class SmsService {
     @Transactional
     public int sendCaseNumber(ChurchCase c, String actor) { return sendCaseNumber(c, actor, null); }
 
-    /** channel: AUTO (email first, text as backup), SMS, EMAIL or BOTH; null means the administrator's setting. Whatever the person has on file is used. */
+    /** channel: SMS, EMAIL or BOTH; null means the administrator's setting. Whatever the person has on file is used. */
     @Transactional
     public int sendCaseNumber(ChurchCase c, String actor, String channel) {
-        String ch = channel == null ? settings.get(AppointmentService.NOTIFY_CHANNEL, "AUTO") : channel;
+        // With no channel given, the administrator's settings decide. A channel chosen by staff is used exactly as chosen.
+        String ch = channel != null ? channel : settings.get(AppointmentService.NOTIFY_CHANNEL, "EMAIL");
+        boolean fallback = channel == null && !"false".equals(settings.get(AppointmentService.NOTIFY_FALLBACK, "true"));
         List<Appointment> appts = appointments.findByCaseIdAndStatus(c.getId(), AppointmentStatus.BOOKED);
         String text = compose(c.getCode(), appts);
         // One entry per complainant: their mobile number (if valid) and email address (if valid).
@@ -83,16 +85,18 @@ public class SmsService {
             wanted++;
             boolean ok = false;
             switch (ch) {
-                case "SMS" -> { if (phone != null) { ok = deliver(c.getId(), phone, text); if (ok) bySmsCount++; } }
-                case "EMAIL" -> { if (mail != null) { ok = deliverEmail(c.getId(), mail, text); if (ok) byMailCount++; } }
                 case "BOTH" -> {
                     boolean a = phone != null && deliver(c.getId(), phone, text);
                     boolean b = mail != null && deliverEmail(c.getId(), mail, text);
                     if (a) bySmsCount++; if (b) byMailCount++; ok = a || b;
                 }
-                default -> { // AUTO: email first; text message when there is no email or the email could not be sent
+                case "SMS" -> {
+                    if (phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
+                    else if (fallback && mail != null && deliverEmail(c.getId(), mail, text)) { ok = true; byMailCount++; }
+                }
+                default -> { // EMAIL first
                     if (mail != null && deliverEmail(c.getId(), mail, text)) { ok = true; byMailCount++; }
-                    else if (phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
+                    else if (fallback && phone != null && deliver(c.getId(), phone, text)) { ok = true; bySmsCount++; }
                 }
             }
             if (ok) sent++;
@@ -107,7 +111,7 @@ public class SmsService {
     /** Staff press "Send again" (by text, by email, or both). */
     @Transactional
     public int resend(Long caseId, String channel, AppUser actor) {
-        if (channel != null && !channel.matches("AUTO|SMS|EMAIL|BOTH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown channel");
+        if (channel != null && !channel.matches("SMS|EMAIL|BOTH")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown channel");
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
         access.assertCanView(c, actor);
         int sent = sendCaseNumber(c, actor.getUsername(), channel);

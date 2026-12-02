@@ -33,6 +33,7 @@ public class AppointmentService {
     static final String OPEN_DAYS = "appointment.open_days";
     static final String SMS_LANGUAGE = "sms.language";
     static final String NOTIFY_CHANNEL = "notify.channel";
+    static final String NOTIFY_FALLBACK = "notify.fallback";
     private static final List<String> WEEK = List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
 
     private final AppointmentRepository repo;
@@ -73,11 +74,20 @@ public class AppointmentService {
         return s;
     }
 
+    /** Which channel goes first: EMAIL (default), SMS or BOTH. An older "AUTO" value means EMAIL. */
+    public String notifyChannel() {
+        String v = settings.get(NOTIFY_CHANNEL, "EMAIL");
+        return v.matches("SMS|EMAIL|BOTH") ? v : "EMAIL";
+    }
+
+    /** When the first channel cannot reach a person (nothing on file, or sending failed), try the other one. On by default. */
+    public boolean notifyFallback() { return !"false".equals(settings.get(NOTIFY_FALLBACK, "true")); }
+
     @Transactional(readOnly = true)
     public AppointmentSettingsDto currentSettings(String smsMode, String emailMode) {
         Set<String> open = openDays();
         return new AppointmentSettingsDto(capacity(), WEEK.stream().filter(open::contains).toList(),
-                settings.get(SMS_LANGUAGE, "BOTH"), smsMode, settings.get(NOTIFY_CHANNEL, "AUTO"), emailMode);
+                settings.get(SMS_LANGUAGE, "BOTH"), smsMode, notifyChannel(), notifyFallback(), emailMode);
     }
 
     @Transactional
@@ -88,6 +98,7 @@ public class AppointmentService {
         settings.put(OPEN_DAYS, String.join(",", days));
         if (r.smsLanguage() != null) settings.put(SMS_LANGUAGE, r.smsLanguage());
         if (r.notifyChannel() != null) settings.put(NOTIFY_CHANNEL, r.notifyChannel());
+        if (r.notifyFallback() != null) settings.put(NOTIFY_FALLBACK, String.valueOf(r.notifyFallback()));
     }
 
     // ---- booking ----
