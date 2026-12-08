@@ -29,10 +29,13 @@ public class CharityService {
     private final ChurchRepository churches;
     private final OptionService options;
     private final AuditService audit;
+    private final EmailSender email;
+    private final SettingService settings;
     private final SecureRandom random = new SecureRandom();
 
-    public CharityService(CharityRequestRepository requests, ChurchRepository churches, OptionService options, AuditService audit) {
-        this.requests = requests; this.churches = churches; this.options = options; this.audit = audit;
+    public CharityService(CharityRequestRepository requests, ChurchRepository churches, OptionService options, AuditService audit,
+                          EmailSender email, SettingService settings) {
+        this.requests = requests; this.churches = churches; this.options = options; this.audit = audit; this.email = email; this.settings = settings;
     }
 
     /** Newest first. A sub-city office sees only the churches of its own sub-city. */
@@ -73,7 +76,8 @@ public class CharityService {
         r.setDecidedBy(me.getUsername());
         r.setDecidedAt(Instant.now());
         audit.record(me.getUsername(), approve ? "CHARITY_APPROVED" : "CHARITY_DECLINED", "CHARITY", r.getCode(), note);
-        return dto(r, churches.findById(r.getChurchId()).orElse(null));
+        Church church = churches.findById(r.getChurchId()).orElse(null);
+        return dto(r, church, tell(church, r, approve ? "APPROVED" : "DECLINED", me));
     }
 
     /** The help was given. */
@@ -85,7 +89,48 @@ public class CharityService {
         r.setDoneBy(me.getUsername());
         r.setDoneAt(Instant.now());
         audit.record(me.getUsername(), "CHARITY_GIVEN", "CHARITY", r.getCode(), null);
-        return dto(r, churches.findById(r.getChurchId()).orElse(null));
+        Church church = churches.findById(r.getChurchId()).orElse(null);
+        return dto(r, church, tell(church, r, "GIVEN", me));
+    }
+
+    /** Tells the church by email (in the administrator's default language) that its request was approved, declined or given. Never blocks the decision. */
+    private String tell(Church church, CharityRequest r, String what, AppUser me) {
+        String to = church == null || church.getEmail() == null ? "" : church.getEmail().trim();
+        if (!to.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            audit.record(me.getUsername(), "CHARITY_NOT_NOTIFIED", "CHARITY", r.getCode(), "the church has no email address");
+            return "NO_EMAIL";
+        }
+        boolean en = "EN".equals(MessageLanguage.defaultOf(settings));
+        String note = r.getDecisionNote() == null ? "" : r.getDecisionNote();
+        String subject, body;
+        switch (what) {
+            case "APPROVED" -> {
+                subject = en ? "Your charity request was approved" : "የበጎ አድራጎት ጥያቄዎ ተፈቅዷል";
+                body = en ? "The diocese approved your charity request " + r.getCode() + "." + (note.isEmpty() ? "" : "\n\n" + note) + "\n\nThe office will contact you about the help."
+                          : "ሀገረ ስብከቱ የበጎ አድራጎት ጥያቄዎን (" + r.getCode() + ") ፈቅዷል።" + (note.isEmpty() ? "" : "\n\n" + note) + "\n\nስለ እርዳታው ቢሮው ያነጋግርዎታል።";
+            }
+            case "DECLINED" -> {
+                subject = en ? "About your charity request" : "ስለ በጎ አድራጎት ጥያቄዎ";
+                body = en ? "The diocese could not approve your charity request " + r.getCode() + ".\n\nReason: " + note
+                          : "ሀገረ ስብከቱ የበጎ አድራጎት ጥያቄዎን (" + r.getCode() + ") መፍቀድ አልቻለም።\n\nምክንያት፦ " + note;
+            }
+            default -> {
+                subject = en ? "Your charity help has been given" : "የበጎ አድራጎት እርዳታዎ ተሰጥቷል";
+                body = en ? "The help for your charity request " + r.getCode() + " has been given." : "ለበጎ አድራጎት ጥያቄዎ (" + r.getCode() + ") የተፈቀደው እርዳታ ተሰጥቷል።";
+            }
+        }
+        String base = settings.get(AppointmentService.PUBLIC_URL, "").trim();
+        base = base.isEmpty() ? null : base.replaceAll("/+$", "");
+        try {
+            email.send(to, subject, (en ? "Dear " : "ውድ ") + church.getName() + (en ? ",\n\n" : "፣\n\n") + body,
+                    EmailTemplates.notice(en ? "EN" : "AM", church.getName(), subject, body, null, base),
+                    en ? "Church Case Desk · Addis Ababa Diocese" : "የጉዳይ መከታተያ ዴስክ · የአዲስ አበባ ሀገረ ስብከት");
+            audit.record(me.getUsername(), "CHARITY_NOTIFIED", "CHARITY", r.getCode(), what + " → " + to);
+            return "EMAIL_SENT";
+        } catch (Exception e) {
+            audit.record(me.getUsername(), "CHARITY_NOT_NOTIFIED", "CHARITY", r.getCode(), "email failed: " + e.getMessage());
+            return "FAILED";
+        }
     }
 
     private CharityRequest find(Long id) { return requests.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found")); }
@@ -95,9 +140,11 @@ public class CharityService {
         return c != null && me.getSubCity() != null && me.getSubCity().equals(c.getSubCity());
     }
 
-    private CharityDto dto(CharityRequest r, Church c) {
+    private CharityDto dto(CharityRequest r, Church c) { return dto(r, c, null); }
+
+    private CharityDto dto(CharityRequest r, Church c, String notice) {
         return new CharityDto(r.getId(), r.getCode(), r.getChurchId(), c == null ? "?" : c.getName(), c == null ? null : c.getSubCity(), r.getRequestType(), r.getDetails(),
-                r.getAmount(), r.getStatus(), r.getDecisionNote(), r.getRequestedBy(), r.getCreatedAt(), r.getDecidedBy(), r.getDecidedAt(), r.getDoneAt());
+                r.getAmount(), r.getStatus(), r.getDecisionNote(), r.getRequestedBy(), r.getCreatedAt(), r.getDecidedBy(), r.getDecidedAt(), r.getDoneAt(), notice);
     }
 
     private String newCode() {

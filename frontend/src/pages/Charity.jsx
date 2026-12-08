@@ -39,15 +39,20 @@ export default function Charity({ me }) {
       setForm(null); setFilter('NEW'); load(); notify(t('The request was recorded.'), 'success')
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
+  const told = r => {
+    if (r.notice === 'EMAIL_SENT') notify(t('Done. The church was told by email.'), 'success')
+    else if (r.notice === 'NO_EMAIL') notify(t('Done. This church has no email address, so please tell them by phone. You can add the email in Churches.'), 'info')
+    else if (r.notice === 'FAILED') notify(t('Done, but the email to the church could not be sent. Please tell them by phone.'), 'info')
+  }
   const decide = async (r, approve) => {
     let note = ''
     if (!approve) { note = await askText(t('Why is this request declined?'), { title: t('Decline the request'), minLength: 3, confirmText: t('Decline') }); if (!note) return }
     else if (!(await askConfirm(t('Approve this request from {x}?', { x: r.churchName }), { title: t('Approve'), confirmText: t('Approve') }))) return
-    try { await api(`/charity/${r.id}/decision`, { method: 'POST', body: { approve, note: note || null } }); load() } catch (x) { setErr(x.message) }
+    try { told(await api(`/charity/${r.id}/decision`, { method: 'POST', body: { approve, note: note || null } })); load() } catch (x) { setErr(x.message) }
   }
   const given = async r => {
     if (!(await askConfirm(t('Mark the help as given to {x}?', { x: r.churchName }), { title: t('Help given'), confirmText: t('Yes, it was given') }))) return
-    try { await api(`/charity/${r.id}/given`, { method: 'POST' }); load() } catch (x) { setErr(x.message) }
+    try { told(await api(`/charity/${r.id}/given`, { method: 'POST' })); load() } catch (x) { setErr(x.message) }
   }
 
   return (
