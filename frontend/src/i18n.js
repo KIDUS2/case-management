@@ -273,6 +273,8 @@ const AM = {
   'Next: the department works on it and finishes it.': 'ቀጣይ፦ ክፍሉ ጉዳዩን ይሠራል፤ ይጨርሳል።',
   'Next: the court process continues. This can take time.': 'ቀጣይ፦ የፍርድ ሂደቱ ይቀጥላል። ጊዜ ሊወስድ ይችላል።',
   'Questions? Visit the diocese office with your case number.': 'ጥያቄ አለዎት? የጉዳይ ቁጥርዎን ይዘው ሀገረ ስብከቱ ቢሮ ይምጡ።',
+  'You were signed out because the screen was not used for {n} minutes. Please sign in again.': 'ለ{n} ደቂቃ ማያ ገጹ ስላልተነካ ወጥተዋል። እባክዎ እንደገና ይግቡ።',
+  'You will be signed out in 1 minute because the screen is not being used. Move the mouse or press a key to stay signed in.': 'ማያ ገጹ ስለማይነካ በ1 ደቂቃ ውስጥ ይወጣሉ። ለመቆየት አይጥ ያንቀሳቅሱ ወይም ማንኛውንም ቁልፍ ይጫኑ።',
   'Text message and email': 'የጽሑፍ መልእክት እና ኢሜይል',
   'Each person gets it on the phone number or email address they gave. Staff can also send it again by either way from the case.': 'እያንዳንዱ ሰው በሰጠው ስልክ ወይም ኢሜይል ይደርሰዋል። ሠራተኞች ከጉዳዩ ገጽ በሁለቱም መንገድ እንደገና መላክ ይችላሉ።',
   'Emails are sent through the mail server.': 'ኢሜይሎች በኢሜይል አገልጋዩ በኩል ይላካሉ።',

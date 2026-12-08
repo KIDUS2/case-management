@@ -25,6 +25,8 @@ import Prefs from './components/Prefs.jsx'
 import { notify } from './dialog.js'
 import { t } from './i18n.js'
 
+const IDLE_MINUTES = 30 // sign out after this long without use (the token itself lasts 8 hours at most)
+
 const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
@@ -137,6 +139,25 @@ export default function App() {
     window.addEventListener('session-expired', h)
     return () => window.removeEventListener('session-expired', h)
   }, [])
+
+  // Signed in but away from the screen: after IDLE_MINUTES without a click, key or touch, sign out. Working keeps the session alive.
+  useEffect(() => {
+    if (!user) return
+    const KEY = 'lastActive', LIMIT = IDLE_MINUTES * 60000
+    const mark = () => { try { localStorage.setItem(KEY, String(Date.now())) } catch { /* ignore */ } }
+    let lastMark = 0, warned = false
+    const touch = () => { const n = Date.now(); if (n - lastMark > 5000) { lastMark = n; warned = false; mark() } }
+    mark()
+    const events = ['mousedown', 'mousemove', 'keydown', 'touchstart', 'scroll', 'wheel']
+    events.forEach(e => window.addEventListener(e, touch, { passive: true }))
+    const timer = setInterval(() => {
+      const last = Number(localStorage.getItem(KEY)) || Date.now() // other tabs count too
+      const idle = Date.now() - last
+      if (idle >= LIMIT) { clearInterval(timer); logout(); notify(t('You were signed out because the screen was not used for {n} minutes. Please sign in again.', { n: IDLE_MINUTES }), 'info') }
+      else if (idle >= LIMIT - 60000 && !warned) { warned = true; notify(t('You will be signed out in 1 minute because the screen is not being used. Move the mouse or press a key to stay signed in.'), 'info') }
+    }, 15000)
+    return () => { clearInterval(timer); events.forEach(e => window.removeEventListener(e, touch)) }
+  }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const logout = () => { history.replaceState(null, '', location.pathname); saveView(null); localStorage.removeItem('token'); forgetKept(); setUser(null); setPage(null); setOpenId(null); setFresh(null); lastUnread.current = 0; setUnread(0) }
   const go = key => { setOpenId(null); setFresh(null); setQuery(''); setPage(key) }
