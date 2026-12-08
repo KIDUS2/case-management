@@ -148,6 +148,61 @@ public class SmsService {
         return out;
     }
 
+
+    /** What an announcement says: a subject and a body in each language. {name}, {code} and {date} are filled in for each person. */
+    public record Notice(String subjectAm, String subjectEn, String bodyAm, String bodyEn, String dateAm, String dateEn) {}
+
+    /**
+     * Sends an announcement to every complainant of the case, in each person's own language, by the administrator's channel
+     * (email first, text as the backup) unless staff chose one. Returns how many people were reached; also writes it in the case history.
+     */
+    @Transactional
+    public int[] sendNotice(ChurchCase c, String actor, String channel, Notice n) {
+        String ch = channel != null ? channel : settings.get(AppointmentService.NOTIFY_CHANNEL, "EMAIL");
+        boolean fallback = channel == null && !"false".equals(settings.get(AppointmentService.NOTIFY_FALLBACK, "true"));
+        Map<String, String[]> people = new LinkedHashMap<>();
+        for (CaseParty p : c.getParties()) {
+            if (p.getRole() != PartyRole.COMPLAINANT) continue;
+            Person who = p.getPerson();
+            String phone = Phones.toInternational(who.getPhone());
+            String mail = who.getEmail() == null ? "" : who.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!mail.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) mail = null;
+            if (phone == null && mail == null) continue;
+            people.putIfAbsent(mail != null ? mail : phone, new String[] { phone, mail, who.getFullName(), MessageLanguage.of(who, settings) });
+        }
+        int sent = 0, wanted = 0;
+        for (String[] who : people.values()) {
+            String phone = who[0], mail = who[1], lang = who[3];
+            boolean en = "EN".equals(lang);
+            String subject = fill(en ? orElse(n.subjectEn(), n.subjectAm()) : orElse(n.subjectAm(), n.subjectEn()), who[2], c.getCode(), en ? n.dateEn() : n.dateAm());
+            String body = fill(en ? orElse(n.bodyEn(), n.bodyAm()) : orElse(n.bodyAm(), n.bodyEn()), who[2], c.getCode(), en ? n.dateEn() : n.dateAm());
+            String text = (who[2] == null || who[2].isBlank() ? (en ? "Dear customer, " : "ውድ ደንበኛችን፣ ") : (en ? "Dear " + who[2].trim() + ", " : "ውድ " + who[2].trim() + "፣ "))
+                    + body + (en ? " — Addis Ababa Diocese" : " — የአዲስ አበባ ሀገረ ስብከት");
+            String html = EmailTemplates.notice(lang, who[2], subject, body, trackLink(), publicBase());
+            wanted++;
+            boolean ok = false;
+            switch (ch) {
+                case "BOTH" -> {
+                    boolean a = phone != null && deliver(c.getId(), phone, text);
+                    boolean b = mail != null && deliverEmail(c.getId(), mail, subject, text, html, lang);
+                    ok = a || b;
+                }
+                case "SMS" -> ok = (phone != null && deliver(c.getId(), phone, text)) || (fallback && mail != null && deliverEmail(c.getId(), mail, subject, text, html, lang));
+                default -> ok = (mail != null && deliverEmail(c.getId(), mail, subject, text, html, lang)) || (fallback && phone != null && deliver(c.getId(), phone, text));
+            }
+            if (ok) sent++;
+        }
+        events.save(new CaseEvent(c.getId(), null, EventType.SMS,
+                "Announcement: " + orElse(n.subjectEn(), n.subjectAm()) + (sent == wanted ? " (sent)" : " (reached " + sent + " of " + wanted + ")"), actor));
+        return new int[] { sent, wanted };
+    }
+
+    private static String orElse(String a, String b) { return a != null && !a.isBlank() ? a : (b == null ? "" : b); }
+
+    private static String fill(String tpl, String name, String code, String date) {
+        return tpl.replace("{name}", name == null ? "" : name.trim()).replace("{code}", code == null ? "" : code).replace("{date}", date == null ? "" : date);
+    }
+
     private boolean deliver(Long caseId, String phone, String text) {
         try {
             gateway.send(phone, text);
@@ -160,9 +215,11 @@ public class SmsService {
         }
     }
 
-    private boolean deliverEmail(Long caseId, String to, String text, String html, String lang) {
+    private boolean deliverEmail(Long caseId, String to, String text, String html, String lang) { return deliverEmail(caseId, to, subject(lang), text, html, lang); }
+
+    private boolean deliverEmail(Long caseId, String to, String subject, String text, String html, String lang) {
         try {
-            email.send(to, subject(lang), text, html, "EN".equals(lang) ? "Church Case Desk · Addis Ababa Diocese" : "የጉዳይ መከታተያ ዴስክ · የአዲስ አበባ ሀገረ ስብከት");
+            email.send(to, subject, text, html, "EN".equals(lang) ? "Church Case Desk · Addis Ababa Diocese" : "የጉዳይ መከታተያ ዴስክ · የአዲስ አበባ ሀገረ ስብከት");
             messages.save(new SmsMessage(caseId, "EMAIL", to, text, "log".equals(email.mode()) ? "LOGGED" : "SENT", null));
             return true;
         } catch (Exception e) {

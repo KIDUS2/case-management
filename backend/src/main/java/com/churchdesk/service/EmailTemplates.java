@@ -96,6 +96,36 @@ final class EmailTemplates {
         return b.toString();
     }
 
+    /** An announcement: the subject as the title, the body as written (line breaks kept), and the button to follow the case. */
+    static String notice(String lang, String name, String subject, String body, String link, String baseUrl) {
+        boolean en = "EN".equals(lang), am = !en;
+        String who = name == null || name.isBlank() ? null : esc(name.trim());
+        StringBuilder b = new StringBuilder(3000);
+        b.append("<!DOCTYPE html><html><head><meta charset=\"UTF-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head>")
+         .append("<body style=\"margin:0;padding:0;background:").append(SOFT).append(";font-family:'Segoe UI',Roboto,Helvetica,Arial,'Noto Sans Ethiopic','Abyssinica SIL',sans-serif;color:").append(INK).append("\">")
+         .append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr><td align=\"center\" style=\"padding:24px 12px\">")
+         .append("<table role=\"presentation\" width=\"600\" cellpadding=\"0\" cellspacing=\"0\" style=\"width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e3dfd0\">")
+         .append("<tr><td style=\"background:").append(INK).append(";padding:22px 28px;border-bottom:4px solid ").append(GOLD).append("\"><table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\"><tr>");
+        if (baseUrl != null)
+            b.append("<td style=\"padding-right:14px\"><img src=\"").append(esc(baseUrl)).append("/emblem.png\" width=\"52\" height=\"52\" alt=\"\" style=\"display:block;border-radius:26px;background:#ffffff\"></td>");
+        b.append("<td><div style=\"color:#ffffff;font-size:18px;font-weight:700;line-height:1.3\">").append(am ? "የጉዳይ መከታተያ ዴስክ" : "Church Case Desk").append("</div>")
+         .append("<div style=\"color:#e3d7b4;font-size:13px;line-height:1.4\">").append(am ? "የአዲስ አበባ ሀገረ ስብከት" : "Addis Ababa Diocese").append("</div></td></tr></table></td></tr>")
+         .append("<tr><td style=\"padding:28px 28px 8px\">")
+         .append(p(18, true, who == null ? (am ? "ውድ ደንበኛችን፣" : "Dear customer,") : (am ? "ውድ " + who + "፣" : "Dear " + who + ",")))
+         .append("<div style=\"margin:12px 0;padding:16px 18px;border-left:5px solid ").append(GOLD).append(";background:#faf6e8;border-radius:8px\">")
+         .append("<div style=\"font-weight:700;font-size:16px;margin-bottom:8px\">").append(esc(subject)).append("</div>")
+         .append("<div style=\"font-size:15px;line-height:1.6\">").append(esc(body).replace("\n", "<br>")).append("</div></div>");
+        if (link != null) {
+            b.append("<div style=\"text-align:center;margin:22px 0 10px\"><a href=\"").append(esc(link)).append("\" style=\"display:inline-block;background:").append(GREEN)
+             .append(";color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:12px\">").append(am ? "ጉዳይዎን ይከታተሉ" : "Follow your case").append("</a></div>");
+        }
+        b.append("</td></tr><tr><td style=\"background:").append(SOFT).append(";padding:16px 28px;text-align:center;font-size:12px;color:").append(MUTE).append(";line-height:1.6\">")
+         .append(am ? "የአዲስ አበባ ሀገረ ስብከት · የጉዳይ መከታተያ ዴስክ" : "Addis Ababa Diocese · Church Case Desk").append("<br>")
+         .append(am ? "ይህ መልእክት በራስ-ሰር የተላከ ነው፤ እባክዎ አይመልሱ።" : "This message was sent automatically. Please do not reply.")
+         .append("</td></tr></table></td></tr></table></body></html>");
+        return b.toString();
+    }
+
     private static String p(int size, boolean bold, String html) {
         return "<p style=\"margin:0 0 10px;font-size:" + size + "px;line-height:1.55;" + (bold ? "font-weight:700;" : "") + "\">" + html + "</p>";
     }

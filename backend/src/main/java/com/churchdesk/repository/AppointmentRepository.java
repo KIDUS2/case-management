@@ -12,6 +12,8 @@ import com.churchdesk.model.Appointment;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     List<Appointment> findByCaseIdAndStatus(Long caseId, AppointmentStatus status);
 
+    List<Appointment> findByDateAndStatus(java.time.LocalDate date, AppointmentStatus status);
+
     List<Appointment> findByCaseIdOrderByDateDescSpotNoAsc(Long caseId);
 
     Optional<Appointment> findFirstByCaseIdAndDateAndStatusNot(Long caseId, LocalDate date, AppointmentStatus status);

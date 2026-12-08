@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
+import { t } from '../i18n.js'
+import { ago } from '../ui.js'
+import { askConfirm, askText, notify } from '../dialog.js'
+
+const today = () => new Date().toISOString().slice(0, 10)
+const blank = { subjectAm: '', subjectEn: '', bodyAm: '', bodyEn: '' }
+
+/** Tell customers something that affects them, for example "your appointment is moved". Each person gets it in their own language. */
+export default function Announcements({ me }) {
+  const [tpls, setTpls] = useState([])
+  const [hist, setHist] = useState([])
+  const [tplId, setTplId] = useState('')
+  const [f, setF] = useState(blank)
+  const [audience, setAudience] = useState('DATE')
+  const [date, setDate] = useState(today())
+  const [code, setCode] = useState('')
+  const [channel, setChannel] = useState('')
+  const [reach, setReach] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+
+  const load = () => {
+    api('/announcements/templates').then(setTpls).catch(e => setErr(e.message))
+    api('/announcements').then(setHist).catch(() => {})
+  }
+  useEffect(load, [])
+  useEffect(() => {
+    setReach(null)
+    if (audience === 'CASE' && code.replace(/[^A-Za-z0-9]/g, '').length < 4) return
+    const h = setTimeout(() => api(`/announcements/reach?audience=${audience}${audience === 'DATE' ? '&date=' + date : '&code=' + encodeURIComponent(code)}`).then(setReach).catch(() => {}), 300)
+    return () => clearTimeout(h)
+  }, [audience, date, code])
+
+  const pick = id => {
+    setTplId(id)
+    const x = tpls.find(p => String(p.id) === id)
+    setF(x ? { subjectAm: x.subjectAm || '', subjectEn: x.subjectEn || '', bodyAm: x.bodyAm || '', bodyEn: x.bodyEn || '' } : blank)
+  }
+  const saveTpl = async () => {
+    const name = await askText(t('Name for this template'), { title: t('Save as template'), minLength: 2, confirmText: t('Save') })
+    if (!name) return
+    try { await api('/announcements/templates', { method: 'POST', body: { name, ...f } }); notify(t('Template saved.'), 'success'); load() } catch (x) { setErr(x.message) }
+  }
+  const delTpl = async () => {
+    const x = tpls.find(p => String(p.id) === tplId); if (!x) return
+    if (!(await askConfirm(t('Delete the template “{n}”?', { n: x.name }), { title: t('Delete'), confirmText: t('Delete'), danger: true }))) return
+    try { await api('/announcements/templates/' + x.id, { method: 'DELETE' }); setTplId(''); load() } catch (e) { setErr(e.message) }
+  }
+  const send = async e => {
+    e.preventDefault(); setErr('')
+    if (!reach || reach.cases === 0) return setErr(t('No case matches. Check the date or the case number.'))
+    if (!(await askConfirm(t('Send this message to {n} case(s)? It cannot be taken back.', { n: reach.cases }), { title: t('Send the announcement'), confirmText: t('Send') }))) return
+    setBusy(true)
+    try {
+      const r = await api('/announcements/send', { method: 'POST', body: { audience, date: audience === 'DATE' ? date : null, code: audience === 'CASE' ? code : null, channel: channel || null, ...f } })
+      notify(t('Reached {a} of {b} cases.', { a: r.reached, b: r.cases }), r.reached === r.cases ? 'success' : 'info'); load()
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+
+  return (
+    <>
+      <div className="head"><div><h1>📣 {t('Announcements')}</h1><p className="muted">{t('Tell customers when something changes, for example an appointment is moved. Each person gets the message in their own language, by email first and by text as the backup.')}</p></div></div>
+      {err && <div className="err">{err}</div>}
+      <form className="card" onSubmit={send}>
+        <h2>{t('1. Who should get it?')}</h2>
+        <div className="chips">
+          <button type="button" className={'chip' + (audience === 'DATE' ? ' on' : '')} onClick={() => setAudience('DATE')}>📅 {t('Everyone with an appointment on a day')}</button>
+          <button type="button" className={'chip' + (audience === 'CASE' ? ' on' : '')} onClick={() => setAudience('CASE')}>📁 {t('One case')}</button>
+        </div>
+        {audience === 'DATE'
+          ? <div style={{ marginTop: 10 }}><label>{t('Day of the appointments')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} required style={{ maxWidth: 220 }} /></div>
+          : <div style={{ marginTop: 10 }}><label>{t('Case number')}</label><input value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123" maxLength={20} style={{ maxWidth: 220 }} /></div>}
+        <p className="muted" style={{ margin: '8px 0 0' }}>{reach == null ? '…' : reach.cases === 0 ? t('No case matches.') : t('This reaches {n} case(s).', { n: reach.cases }) + (reach.codes.length ? ' ' + reach.codes.join(', ') : '')}</p>
+
+        <h2 style={{ marginTop: 22 }}>{t('2. What should it say?')}</h2>
+        <label>{t('Start from a saved text')}</label>
+        <div className="row"><select value={tplId} onChange={e => pick(e.target.value)} style={{ maxWidth: 360 }}>
+          <option value="">{t('Write my own')}</option>{tpls.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          {me.role === 'ADMIN' && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>🗑 {t('Delete template')}</button>}</div>
+        <small className="hint">{t('You can write {name}, {code} and {date}. They are filled in for each person.')}</small>
+        <div className="grid" style={{ marginTop: 10 }}>
+          <div><label>አማርኛ · {t('Title')}</label><input value={f.subjectAm} onChange={set('subjectAm')} maxLength={160} />
+            <label>አማርኛ · {t('Message')}</label><textarea rows={5} value={f.bodyAm} onChange={set('bodyAm')} maxLength={3000} /></div>
+          <div><label>English · {t('Title')}</label><input value={f.subjectEn} onChange={set('subjectEn')} maxLength={160} />
+            <label>English · {t('Message')}</label><textarea rows={5} value={f.bodyEn} onChange={set('bodyEn')} maxLength={3000} /></div>
+        </div>
+        <small className="hint">{t('Customers who chose Amharic get the Amharic text, the others get English. If one is empty, the other is used.')}</small>
+
+        <h2 style={{ marginTop: 22 }}>{t('3. How should it be sent?')}</h2>
+        <select value={channel} onChange={e => setChannel(e.target.value)} style={{ maxWidth: 360 }}>
+          <option value="">{t('As set in Settings (email first, text as backup)')}</option>
+          <option value="EMAIL">✉️ {t('Email only')}</option><option value="SMS">📱 {t('Text message only')}</option><option value="BOTH">{t('Both')}</option>
+        </select>
+        <div className="row" style={{ marginTop: 16 }}>
+          <button className="btn" disabled={busy || !reach || reach.cases === 0}>{busy ? t('Sending…') : '📣 ' + t('Send the announcement')}</button>
+          {me.role === 'ADMIN' && <button type="button" className="btn ghost" onClick={saveTpl}>💾 {t('Save as template')}</button>}
+        </div>
+      </form>
+
+      <h2 style={{ margin: '22px 0 8px' }}>{t('Sent before')}</h2>
+      {hist.length === 0 ? <div className="card"><p className="muted">{t('Nothing has been sent yet.')}</p></div> : (
+        <div className="card list">{hist.map(h => (
+          <div className="row" key={h.id} style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--line)' }}>
+            <div><b>{h.subject}</b><br /><small className="muted">{h.audience} · {t('Reached {a} of {b} cases.', { a: h.sentCount, b: h.casesCount })}</small></div>
+            <small className="muted">{h.sentBy} · {ago(h.createdAt)}</small>
+          </div>))}</div>
+      )}
+    </>
+  )
+}
