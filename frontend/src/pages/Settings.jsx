@@ -169,6 +169,8 @@ export default function Settings() {
         <div className="cols">
           <ListEditor kind="ISSUE_TYPE" withIcon title={t('Types of issue')} hint={t('Shown when registering a case or a sub-case, and when choosing what a department handles.')}
             list={lists.issueTypes} onChange={load} setErr={setErr} setOk={setOk} />
+          <ListEditor kind="REQUEST_TYPE" withIcon title={t('Kinds of charity request')} hint={t('Shown when a church asks the diocese for help. Add your own, rename or switch one off.')}
+            list={lists.requestTypes || []} onChange={load} setErr={setErr} setOk={setOk} />
           <ListEditor kind="SUB_CITY" title={t('Sub-cities')} hint={t('Churches are grouped by these. Renaming one moves its churches along.')}
             list={lists.subCities} onChange={load} setErr={setErr} setOk={setOk} />
           <ListEditor kind="TITLE" title={t('Titles before a name')} hint={t('Ato, Kesis, Deacon… shown before the name. Add your own, rename or switch one off.')}

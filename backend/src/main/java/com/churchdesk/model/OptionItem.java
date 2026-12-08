@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 @Entity
 @Table(name = "option_item")
 public class OptionItem {
-    public static final String ISSUE_TYPE = "ISSUE_TYPE", SUB_CITY = "SUB_CITY", WORKING_STATUS = "WORKING_STATUS", TITLE = "TITLE";
+    public static final String ISSUE_TYPE = "ISSUE_TYPE", SUB_CITY = "SUB_CITY", WORKING_STATUS = "WORKING_STATUS", TITLE = "TITLE", REQUEST_TYPE = "REQUEST_TYPE";
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(name = "list_key", nullable = false) private String listKey;

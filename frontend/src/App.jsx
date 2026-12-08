@@ -11,6 +11,7 @@ import Users from './pages/Users.jsx'
 import Cases from './pages/Cases.jsx'
 import NewCase from './pages/NewCase.jsx'
 import Churches from './pages/Churches.jsx'
+import Charity from './pages/Charity.jsx'
 import Hr from './pages/Hr.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Queue from './pages/Queue.jsx'
@@ -40,6 +41,7 @@ const NAV = [
   { group: 'news', key: 'notifications', icon: '🔔', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
   { group: 'news', key: 'subinbox', icon: '🏙️', label: 'From sub-cities', roles: ['ADMIN'], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '👥', label: 'HR management', roles: DESK },
+  { group: 'org', key: 'charity', icon: '🤝', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '⛪', label: 'Churches', roles: DESK },
   { group: 'admin', key: 'departments', icon: '🏢', label: 'Departments', roles: ['ADMIN'] },
   { group: 'admin', key: 'users', icon: '👥', label: 'Users', roles: ['ADMIN'] },
@@ -207,6 +209,7 @@ export default function App() {
         </div>
         {current === 'dashboard' && <Dashboard me={user} onOpen={openCase} goNew={() => go('new')} go={go} />}
         {current === 'inbox' && <Inbox me={user} onOpen={openCase} />}
+        {current === 'charity' && <Charity me={user} />}
         {current === 'queue' && <Queue onOpen={openCase} goNew={() => go('new')} />}
         {current === 'cases' && <Cases me={user} openId={openId} setOpenId={id => { setOpenId(id); setFresh(null) }} goNew={() => go('new')} fresh={fresh} initialQuery={query} />}
         {current === 'new' && <NewCase key={newKey} me={user} onQueued={() => setNewKey(k => k + 1)} onCreated={(id, failed) => openCase(id, true, failed)} goChurches={() => go('churches')} />}

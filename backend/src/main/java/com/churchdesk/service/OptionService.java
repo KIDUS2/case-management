@@ -18,6 +18,7 @@ import com.churchdesk.model.CaseIssue;
 import com.churchdesk.model.Church;
 import com.churchdesk.model.Department;
 import com.churchdesk.model.OptionItem;
+import com.churchdesk.repository.CharityRequestRepository;
 import com.churchdesk.repository.OptionRepository;
 
 /** The dropdown lists in Settings. Everything that offers a choice reads it from here, so a new entry appears everywhere at once. */
@@ -25,13 +26,14 @@ import com.churchdesk.repository.OptionRepository;
 public class OptionService {
 
     private final OptionRepository repo;
+    private final CharityRequestRepository charity;
     @PersistenceContext private EntityManager em;
 
-    public OptionService(OptionRepository repo) { this.repo = repo; }
+    public OptionService(OptionRepository repo, CharityRequestRepository charity) { this.repo = repo; this.charity = charity; }
 
     @Transactional(readOnly = true)
     public OptionLists lists() {
-        return new OptionLists(dtos(OptionItem.ISSUE_TYPE), dtos(OptionItem.SUB_CITY), dtos(OptionItem.WORKING_STATUS), dtos(OptionItem.TITLE));
+        return new OptionLists(dtos(OptionItem.ISSUE_TYPE), dtos(OptionItem.SUB_CITY), dtos(OptionItem.WORKING_STATUS), dtos(OptionItem.TITLE), dtos(OptionItem.REQUEST_TYPE));
     }
 
     private List<OptionDto> dtos(String key) {
@@ -42,6 +44,7 @@ public class OptionService {
     }
 
     private long usage(OptionItem o) {
+        if (OptionItem.REQUEST_TYPE.equals(o.getListKey())) return charity.countByRequestType(o.getCode());
         if (OptionItem.ISSUE_TYPE.equals(o.getListKey()))
             return count("select count(i) from CaseIssue i where i.category = :c", o.getCode())
                     + count("select count(d) from Department d where d.handlesCategory = :c", o.getCode());
@@ -80,6 +83,14 @@ public class OptionService {
     public String requireIssueType(String code) {
         OptionItem o = code == null ? null : repo.findByListKeyAndCode(OptionItem.ISSUE_TYPE, code.trim()).orElse(null);
         if (o == null || !o.isActive()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That type of issue is not available. Choose one from the list.");
+        return o.getCode();
+    }
+
+    /** Throws 400 unless the kind of charity request exists and is switched on. */
+    @Transactional(readOnly = true)
+    public String requireRequestType(String code) {
+        OptionItem o = code == null ? null : repo.findByListKeyAndCode(OptionItem.REQUEST_TYPE, code.trim()).orElse(null);
+        if (o == null || !o.isActive()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That kind of request is not available. Choose one from the list.");
         return o.getCode();
     }
 
@@ -124,7 +135,7 @@ public class OptionService {
 
     @Transactional
     public OptionDto add(String listKey, OptionEdit e) {
-        if (!OptionItem.ISSUE_TYPE.equals(listKey) && !OptionItem.SUB_CITY.equals(listKey) && !OptionItem.WORKING_STATUS.equals(listKey) && !OptionItem.TITLE.equals(listKey))
+        if (!OptionItem.ISSUE_TYPE.equals(listKey) && !OptionItem.SUB_CITY.equals(listKey) && !OptionItem.WORKING_STATUS.equals(listKey) && !OptionItem.TITLE.equals(listKey) && !OptionItem.REQUEST_TYPE.equals(listKey))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown list");
         String label = clean(e.label());
         if (label == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a name");
@@ -132,7 +143,7 @@ public class OptionService {
         o.setListKey(listKey);
         o.setLabel(label);
         o.setLabelAm(clean(e.labelAm()));
-        o.setIcon(OptionItem.ISSUE_TYPE.equals(listKey) ? (clean(e.icon()) == null ? "🗂️" : clean(e.icon())) : null);
+        o.setIcon(OptionItem.ISSUE_TYPE.equals(listKey) || OptionItem.REQUEST_TYPE.equals(listKey) ? (clean(e.icon()) == null ? "🗂️" : clean(e.icon())) : null);
         o.setCode(OptionItem.SUB_CITY.equals(listKey) ? label : newTypeCode(listKey, label));
         if (repo.existsByListKeyAndCodeIgnoreCase(listKey, o.getCode()) || labelTaken(listKey, label, null))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "“" + label + "” is already in the list");
@@ -155,7 +166,7 @@ public class OptionService {
             o.setLabel(label);
         }
         if (e.labelAm() != null) o.setLabelAm(clean(e.labelAm()));
-        if (e.icon() != null && OptionItem.ISSUE_TYPE.equals(o.getListKey()) && clean(e.icon()) != null) o.setIcon(clean(e.icon()));
+        if (e.icon() != null && (OptionItem.ISSUE_TYPE.equals(o.getListKey()) || OptionItem.REQUEST_TYPE.equals(o.getListKey())) && clean(e.icon()) != null) o.setIcon(clean(e.icon()));
         if (e.active() != null) {
             if (!e.active() && o.isSystem()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This one is built in and cannot be switched off. You can rename it.");
             o.setActive(e.active());
