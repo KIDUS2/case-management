@@ -209,7 +209,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
   const [issues, setIssues] = useState([blankIssue()])
   const [notes, setNotes] = useState('')
   const [letter, setLetter] = useState(false)
-  const [charity, setCharity] = useState(false)   // a request for help, not an issue
+  const [charity] = useState(false)   // charity requests have their own page; a case is always an issue
   const [solved, setSolved] = useState(false)     // sub-city only: already solved at the sub-city
   const [solution, setSolution] = useState('')
   const [churches, setChurches] = useState([])
@@ -305,11 +305,6 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       <datalist id="church-list">{churches.map(c => <option key={c.id} value={c.name} label={c.subCity || ''} />)}</datalist>
       {churches.length === 0 && <div className="banner warn">No churches yet. {me.role === 'ADMIN' ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
       {sub && churches.length > 0 && <div className="banner">{t('You can choose churches of {x} only.', { x: me.subCity || '' })}</div>}
-
-      <div className="kindpick" role="radiogroup" aria-label={t('What kind of case is it?')}>
-        <button type="button" role="radio" aria-checked={!charity} className={'kind' + (!charity ? ' on' : '')} onClick={() => setCharity(false)}><b>{t('A problem to solve')}</b><small>{t('A complaint, a dispute or a matter that needs a decision.')}</small></button>
-        <button type="button" role="radio" aria-checked={charity} className={'kind' + (charity ? ' on' : '')} onClick={() => setCharity(true)}><b>{t('A charity request')}</b><small>{t('Someone asks the church for help. It is not an issue.')}</small></button>
-      </div>
 
       <div className="formgrid">
       <div className="card">

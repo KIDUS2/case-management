@@ -67,9 +67,6 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
         <label className="lsearch"><span aria-hidden="true"><Icon name="search" /></span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
         <DateFilter value={period} onChange={setPeriod} />
         <Select value={status} onChange={setStatus} label={t('Status')} options={tiles.map(x => ({ value: x.key, label: x.key === '' ? t('All statuses') : `${t(x.label)}${x.n != null ? ' (' + x.n + ')' : ''}` }))} />
-        {me.role !== 'SUBCITY' && (
-          <Select value={kind} onChange={setKind} label={t('Kind')} options={[{ value: '', label: t('All kinds') }, { value: 'ISSUE', label: t('Issues') }, { value: 'CHARITY', label: t('Charity requests') }]} />
-        )}
         <span className="lcount">{t('Showing {a} of {b}', { a: data.items.length, b: data.total })}</span>
       </div>
       <div className={'ctable' + (loading ? ' fade' : '')} role="table">
