@@ -42,6 +42,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
       if (period.from) p.set('from', period.from)
       if (period.to) p.set('to', period.to)
       if (status === '@PENDING') p.set('review', 'PENDING')
+      else if (status === '@AT_SUBCITY') p.set('review', 'AT_SUBCITY')
       else if (status) p.set('status', status)
       api('/cases?' + p).then(d => { setData(d); setErr('') }).catch(e => setErr(e.message)).finally(() => setLoading(false))
     }, 250)
@@ -55,13 +56,13 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
     { key: 'REFERRED', label: 'Referred', n: sum?.referred, icon: '' },
     { key: 'COURT', label: 'In court', n: sum?.court, icon: '' },
     { key: 'RESOLVED', label: 'Resolved', n: sum?.resolved, icon: '' },
-    ...((sum?.awaitingReview > 0 || me.role === 'SUBCITY') ? [{ key: '@PENDING', label: 'Awaiting review', n: sum?.awaitingReview, icon: '' }] : []),
+    ...((sum?.awaitingReview > 0 || me.role === 'SUBCITY') ? [{ key: '@PENDING', label: 'Awaiting review', n: sum?.awaitingReview, icon: '' }, ...(me.role === 'SUBCITY' ? [{ key: '@AT_SUBCITY', label: 'At the sub-city', icon: '' }] : [])] : []),
   ]
 
   return (
     <>
       <div className="head"><div><h1>Cases</h1><p className="muted">Every report and request that came to the desk.</p></div>
-        {(isStaff(me.role) || me.role === 'SUBCITY') && <button className="btn" onClick={goNew}>{me.role === 'SUBCITY' ? t('Submit a case') : 'Register case'}</button>}</div>
+        {(isStaff(me.role) || me.role === 'SUBCITY') && <button className="btn" onClick={goNew}>{t('Register case')}</button>}</div>
       {err && <div className="err">{err}</div>}
       <div className="lbar">
         <label className="lsearch"><span aria-hidden="true"><Icon name="search" /></span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
@@ -188,6 +189,20 @@ function ReviewBanner({ c, me, onChange, setErr }) {
   const [returning, setReturning] = useState(false)
   const [busy, setBusy] = useState(false)
   if (!c.reviewStatus || c.reviewStatus === 'ACCEPTED') return null
+  if (c.reviewStatus === 'AT_SUBCITY') {
+    const mine = me.role === 'SUBCITY'
+    const up = async () => {
+      if (!(await askConfirm(t('Issues still waiting with your departments come back to the desk. The diocese will review the case.'), { title: t('Send this case to the diocese?'), confirmText: t('Send to the diocese') }))) return
+      setErr(''); setBusy(true)
+      try { onChange(await api(`/cases/${c.id}/to-diocese`, { method: 'POST' })) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    }
+    return (
+      <div className="reviewbar pending">
+        <div className="rvtxt"><b>{t('Handled in the sub-city')}</b>
+          <span>{mine ? t('Send each issue to one of your departments. When the case needs the diocese, send it up.') : t('The sub-city is handling this case. It reaches the diocese when the sub-city sends it.')}</span></div>
+        {mine && <div className="rvact"><button className="btn sm" disabled={busy} onClick={up}>{t('Send to the diocese')}</button></div>}
+      </div>)
+  }
   const canReview = isDiocese(me.role)
   const decide = async accept => {
     setErr(''); setBusy(true)
@@ -314,7 +329,7 @@ function FixIssue({ c, i, onChange, onClose, setErr }) {
 
 function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const [panel, setPanel] = useState(null) // 'refer' | 'resolve' | 'court'
-  const suggested = departments.find(d => d.handlesCategory === i.category)
+  const suggested = departments.find(d => d.handlesCategory === i.category && (c.reviewStatus === 'AT_SUBCITY' ? !!d.subCity : !d.subCity))
   const [dept, setDept] = useState(i.departmentId || suggested?.id || '')
   const [ret, setRet] = useState(addDays(todayStr(), 7))
   const [note, setNote] = useState('')
@@ -325,8 +340,9 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   useEffect(() => { if (!dept && suggested) setDept(suggested.id) }, [suggested]) // eslint-disable-line react-hooks/exhaustive-deps
   const st = ISSUE_STATUS[i.status]
   const done = i.status === 'RESOLVED'
-  const desk = isStaff(me.role)
-  const held = !!c.reviewStatus && c.reviewStatus !== 'ACCEPTED'   // not reviewed yet: nothing moves
+  const atSub = c.reviewStatus === 'AT_SUBCITY'   // the sub-city is handling it with its own departments
+  const desk = isStaff(me.role) || (me.role === 'SUBCITY' && atSub)
+  const held = !!c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && !atSub   // not reviewed yet: nothing moves
   const canRefer = desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
@@ -447,7 +463,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
               <div><label>Department</label>
                 <select value={dept} onChange={e => setDept(e.target.value)}>
                   <option value="">Choose…</option>
-                  {departments.filter(x => x.active).map(x => <option key={x.id} value={x.id}>{t('{x}{s}', { x: x.name, s: x.id === suggested?.id ? ' ★suggested' : '' })}</option>)}
+                  {departments.filter(x => x.active && (atSub ? !!x.subCity : !x.subCity)).map(x => <option key={x.id} value={x.id}>{t('{x}{s}', { x: x.name, s: x.id === suggested?.id ? ' ★suggested' : '' })}</option>)}
                 </select></div>
               </div>
             <label>{t('Appointment day')}</label>
@@ -735,6 +751,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const setLetter = async issued => { setErr(''); try { setC(await api(`/cases/${c.id}/letter`, { method: 'PUT', body: { issued } })) } catch (x) { setErr(x.message) } }
   const waiting = c.issues.filter(i => i.status !== 'RESOLVED').length
   const nextStep = c.reviewStatus === 'PENDING' ? 'Waiting for the diocese to review and accept this case.'
+    : c.reviewStatus === 'AT_SUBCITY' ? 'Send each issue to a department of your sub-city. Send the case to the diocese only when it needs it.'
     : c.status === 'RESOLVED' ? (c.letterIssued || !desk ? 'Everything is finished. Nothing more to do.' : 'Everything is finished. Issue the letter if the person needs one.')
     : c.status === 'OPEN' ? (desk ? 'Send each issue to the right department.' : 'The desk is deciding where each issue goes.')
     : waiting === 1 ? 'One issue is still with a department.' : 'Issues are still with departments: {n} to go.'
@@ -750,7 +767,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><button onClick={onBack}>{t('Cases')}</button><span aria-hidden="true">›</span><b>{fmtCode(c.code)}</b></nav>
       {fresh && (
-        <div className="fresh">{me.role === 'SUBCITY' ? <><b>{t('Case submitted.')}</b> {t('The diocese will review it. Keep this code to follow it.')}</> : <><b>Case registered.</b> Give this code to the person. They can quote it when they come back, and staff can type it to find the case at once.</>}
+        <div className="fresh">{me.role === 'SUBCITY' ? <><b>{t('Case registered.')}</b> {t('It stays in your sub-city. Send it to a department, or to the diocese when it needs it.')}</> : <><b>Case registered.</b> Give this code to the person. They can quote it when they come back, and staff can type it to find the case at once.</>}
           {fresh.failed?.length > 0 && <div className="warn" style={{ marginTop: 6 }}>{t('These files could not be uploaded: {f}. Add them again below.', { f: fresh.failed.join(', ') })}</div>}
         </div>
       )}

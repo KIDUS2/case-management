@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { CATEGORY, catOptions } from '../ui.js'
+import { CATEGORY, catOptions, SUB_CITIES } from '../ui.js'
 
-const empty = { name: '', handlesCategory: '', morningSpots: '', afternoonSpots: '' }
+const empty = { name: '', handlesCategory: '', morningSpots: '', afternoonSpots: '', subCity: '' }
 
 /** The admin decides which departments exist. Issues can only be sent to active ones. */
-export default function Departments() {
+export default function Departments({ me }) {
+  const admin = !me || me.role === 'ADMIN'
   const [list, setList] = useState([])
   const [form, setForm] = useState(empty)
   const [edit, setEdit] = useState(null) // { id, name, handlesCategory }
@@ -17,7 +18,7 @@ export default function Departments() {
   useEffect(() => { load() }, [])
 
   const n = v => (v === '' || v == null ? 0 : Number(v))
-  const body = f => ({ name: f.name, handlesCategory: f.handlesCategory || null, morningSpots: n(f.morningSpots), afternoonSpots: n(f.afternoonSpots) })
+  const body = f => ({ name: f.name, handlesCategory: f.handlesCategory || null, morningSpots: n(f.morningSpots), afternoonSpots: n(f.afternoonSpots), subCity: f.subCity || null })
   const add = async e => {
     e.preventDefault(); setErr(''); setOk('')
     try { await api('/departments', { method: 'POST', body: body(form) }); setForm(empty); setOk('Department added '); load() } catch (x) { setErr(x.message) }
@@ -41,11 +42,12 @@ export default function Departments() {
   return (
     <>
       <h1>Departments</h1>
-      <p className="muted">The offices that receive issues (HR, Finance, Legal…). Add, rename or switch them off. Staff accounts are linked to a department in <b>Users</b>.</p>
+      <p className="muted">{admin ? 'The offices that receive issues (HR, Finance, Legal…). Add, rename or switch them off. Staff accounts are linked to a department in Users.' : 'The offices of your sub-city that receive issues. Add, rename or switch them off. The administrator creates the staff accounts for them.'}</p>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
       <form className="card grid inlineadd" onSubmit={add}>
         <div><label>Department name</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={120} /></div>
         <div><label>Normally handles</label>{catSelect(form.handlesCategory, v => setForm({ ...form, handlesCategory: v }))}</div>
+        {admin && <div><label>{t('Belongs to')}</label><select value={form.subCity} onChange={e => setForm({ ...form, subCity: e.target.value })}><option value="">{t('The diocese (main office)')}</option>{SUB_CITIES.map(s => <option key={s} value={s}>{s}</option>)}</select></div>}
         <div><label>{t('Morning spots')}</label><input type="number" min={0} max={500} value={form.morningSpots} onChange={e => setForm({ ...form, morningSpots: e.target.value })} placeholder={t('no limit')} /></div>
         <div><label>{t('Afternoon spots')}</label><input type="number" min={0} max={500} value={form.afternoonSpots} onChange={e => setForm({ ...form, afternoonSpots: e.target.value })} placeholder={t('no limit')} /></div>
         <button className="btn">Add department</button>
@@ -66,7 +68,7 @@ export default function Departments() {
             ) : (
               <>
                 <div className="grow">
-                  <b>{d.name}</b>
+                  <b>{d.name}</b>{d.subCity && <span className="badge" style={{ marginLeft: 8 }}>{d.subCity}</span>}
                   <small>{d.handlesCategory ? CATEGORY[d.handlesCategory].icon + ' ' + CATEGORY[d.handlesCategory].label : 'Any kind of issue'} · {t('{n} staff accounts', { n: d.staff })}{d.morningSpots || d.afternoonSpots ? ' · ' + t('Spots: morning {a}, afternoon {b}', { a: d.morningSpots || '–', b: d.afternoonSpots || '–' }) : ''}{d.active ? '' : ' · ' + t('switched off')}</small>
                 </div>
                 <button className="btn ghost sm" onClick={() => setEdit({ id: d.id, name: d.name, handlesCategory: d.handlesCategory || '', morningSpots: d.morningSpots || '', afternoonSpots: d.afternoonSpots || '' })}>Edit</button>

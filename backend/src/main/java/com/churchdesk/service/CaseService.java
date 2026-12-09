@@ -131,15 +131,15 @@ public class CaseService {
         }
         List<IssueIn> issues = r.issues().stream().map(i -> new IssueIn(i.category(), i.description(), null, null)).toList();
         CreateCaseRequest clean = new CreateCaseRequest(r.complainants(), r.subjects(), issues, r.discussionNotes(), false, r.kind(), null, r.expectedPeople(), r.clientRef());
-        CaseDetail d = createCase(clean, actor, ReviewStatus.PENDING);
+        boolean solved = r.localSolution() != null && !r.localSolution().isBlank();
+        // a case the sub-city has not solved stays in the sub-city (its own departments handle it) until it is sent to the diocese
+        CaseDetail d = createCase(clean, actor, solved ? ReviewStatus.PENDING : ReviewStatus.AT_SUBCITY);
         ChurchCase made = cases.findById(d.id()).orElseThrow();
+        if (!solved) return d;
         flow.notifySubmitted(made, actor);
         // the sub-city already solved it: record the solution and share it with the diocese
-        if (r.localSolution() != null && !r.localSolution().isBlank()) {
-            flow.resolveLocally(made, r.localSolution().trim(), actor);
-            return toDetail(made);
-        }
-        return d;
+        flow.resolveLocally(made, r.localSolution().trim(), actor);
+        return toDetail(made);
     }
 
     /** A device that was offline sends the same case again until it gets an answer; the second time it gets the first case back. */

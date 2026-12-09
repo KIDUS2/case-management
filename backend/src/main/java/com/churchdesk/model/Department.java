@@ -11,6 +11,8 @@ public class Department {
     /** The kind of issue this department normally handles (used to suggest it when referring). */
     @Column(name = "handles_category") private String handlesCategory;
     @Column(nullable = false) private boolean active = true;
+    /** The sub-city this department belongs to; null for the diocese (main office). */
+    @Column(name = "sub_city") private String subCity;
     @Column(name = "morning_spots") private Integer morningSpots;
     @Column(name = "afternoon_spots") private Integer afternoonSpots;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
@@ -18,6 +20,8 @@ public class Department {
     public Long getId() { return id; }
     public String getName() { return name; }
     public void setName(String v) { name = v; }
+    public String getSubCity() { return subCity; }
+    public void setSubCity(String v) { subCity = v; }
     public Integer getMorningSpots() { return morningSpots; }
     public void setMorningSpots(Integer v) { morningSpots = v; }
     public Integer getAfternoonSpots() { return afternoonSpots; }

@@ -46,7 +46,7 @@ public class AccessService {
 
     /** The same rule as canView, for lists and counts. */
     public Specification<ChurchCase> visibleTo(AppUser u) {
-        if (seesEverything(u)) return (root, query, cb) -> cb.conjunction();
+        if (seesEverything(u)) return (root, query, cb) -> cb.notEqual(root.get("reviewStatus"), com.churchdesk.enums.ReviewStatus.AT_SUBCITY);
         final Long uid = u.getId();
         final String username = u.getUsername();
         final Long dept = u.getRole() == Role.DEPARTMENT ? CaseAccess.departmentId(u) : null;

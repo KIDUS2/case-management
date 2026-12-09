@@ -113,6 +113,41 @@ public class CaseFlowService {
                 "Case " + code(c) + " · " + complainant(c) + " is waiting for your review", c.getId(), c.getCode(), actor.getUsername());
     }
 
+    /** The sub-city that handles a case: the sub-city of the account that registered it. */
+    private String subCityOf(ChurchCase c) {
+        return users.findByUsername(c.getCreatedBy()).map(AppUser::getSubCity).orElse(null);
+    }
+
+    /** A case handled in a sub-city goes only to that sub-city's departments; a diocese case only to the diocese's. */
+    private void assertDepartmentFits(ChurchCase c, Department d) {
+        boolean atSub = c.getReviewStatus() == ReviewStatus.AT_SUBCITY;
+        String sub = atSub ? subCityOf(c) : null;
+        if (atSub ? (sub == null || !sub.equalsIgnoreCase(d.getSubCity())) : d.getSubCity() != null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, atSub
+                    ? "Choose one of your sub-city's departments for this case."
+                    : d.getName() + " belongs to a sub-city. Choose a diocese department.");
+    }
+
+    /** The sub-city office sends a case it was handling up to the diocese for review. */
+    @Transactional
+    public void sendToDiocese(Long caseId, AppUser actor) {
+        ChurchCase c = load(caseId);
+        access.assertCanView(c, actor);
+        if (actor.getRole() != Role.SUBCITY) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the sub-city office sends a case to the diocese");
+        if (c.getReviewStatus() != ReviewStatus.AT_SUBCITY) throw new ResponseStatusException(HttpStatus.CONFLICT, "This case is not being handled in the sub-city");
+        // issues still waiting with a sub-city department come back to the desk, so the diocese decides where they go
+        for (CaseIssue i : c.getIssues()) {
+            if (i.getStatus() == IssueStatus.REFERRED && i.getDepartment() != null && i.getDepartment().getSubCity() != null) {
+                i.setDepartment(null); i.setStatus(IssueStatus.NEW); i.setReferredAt(null); i.setReturnOn(null);
+                i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
+            }
+        }
+        refreshStatus(c);
+        c.setReviewStatus(ReviewStatus.PENDING);
+        events.save(new CaseEvent(c.getId(), null, EventType.NOTE, "Sent to the diocese by the " + actor.getSubCity() + " sub-city for review", actor.getUsername()));
+        notifySubmitted(c, actor);
+    }
+
     /** An officer or the administrator accepts a submitted case, or returns it to the sub-city with a reason. */
     @Transactional
     public void review(Long caseId, boolean accept, String note, AppUser actor) {
@@ -135,7 +170,7 @@ public class CaseFlowService {
 
     /** Nothing moves on a case the diocese has not accepted yet. */
     private static void assertReviewed(ChurchCase c) {
-        if (c.getReviewStatus() != ReviewStatus.ACCEPTED)
+        if (c.getReviewStatus() != ReviewStatus.ACCEPTED && c.getReviewStatus() != ReviewStatus.AT_SUBCITY)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Accept this case first. It was submitted by a sub-city and has not been reviewed.");
     }
 
@@ -148,6 +183,7 @@ public class CaseFlowService {
         assertReviewed(c);
         CaseIssue i = issue(c, issueId);
         Department d = departments.findById(departmentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
+        assertDepartmentFits(c, d);
         applyReferral(c, i, d, returnOn, note, actor);
         if (returnOn != null) sms.sendCaseNumber(c, actor.getUsername());
     }

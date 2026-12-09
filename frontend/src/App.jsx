@@ -40,7 +40,7 @@ const NAV = [
   { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT'] },
   { group: 'work', key: 'inbox', icon: '', label: 'Department inbox', roles: ['DEPARTMENT', 'ADMIN', 'OFFICER', ...BOSS] },
   { group: 'work', key: 'queue', icon: '', label: 'Appointments', roles: DESK },
-  { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK, 'SUBCITY'], subLabel: 'Submit a case' },
+  { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK, 'SUBCITY'] },
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
   { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
@@ -48,7 +48,7 @@ const NAV = [
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
-  { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN'] },
+  { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', 'SUBCITY'], subLabel: 'My departments' },
   { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN'] },
   { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN'] },
   { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN'] },
@@ -227,7 +227,7 @@ export default function App() {
         {current === 'audit' && <AuditLog />}
         {current === 'churches' && <Churches me={user} />}
         {current === 'hr' && <Hr me={user} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
-        {current === 'departments' && <Departments />}
+        {current === 'departments' && <Departments me={user} />}
         {current === 'settings' && <Settings />}
         {current === 'users' && <Users me={user} />}
         {current === 'account' && <Account me={user} onUser={setUser} />}

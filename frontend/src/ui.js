@@ -43,7 +43,7 @@ export const personName = p => (p ? [titleName(p.title), p.fullName].filter(Bool
 /** "Eyasu Teweold Gebre" -> { firstName: 'Eyasu', lastName: 'Teweold Gebre' } for people saved before the name was split. */
 export const splitName = full => { const [first = '', ...rest] = (full || '').trim().split(/\s+/); return { firstName: first, lastName: rest.join(' ') } }
 export const ROLES = { ADMIN: 'Administrator', OFFICER: 'Case officer', RECEPTION: 'Reception (door)', DEPARTMENT: 'Department staff', SUBCITY: 'Sub-city office', SERA_ASKIYAJIE: 'Sera Askiyajie (manager)', PAPAS: 'Papas (head · final decision)' }
-export const REVIEW = { PENDING: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned' }
+export const REVIEW = { AT_SUBCITY: 'At the sub-city', PENDING: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned' }
 export const EVENT_ICON = { CREATED: '🆕', REFERRED: '', RESOLVED: '', COURT: '', COURT_ACK: '', ARRIVED: '', NOTE: '', LETTER: '', FILE: '', APPOINTMENT: '', SMS: '', HOLD: '', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '' }
 export const NOTE_ICON = { REFERRED: '', RESOLVED: '', COURT: '', ACCESS: '', INQUIRY: '', INQUIRY_DISPUTED: '', ESCALATION: '', URGENT: '', SUBMITTED: '', ACCEPTED: '', RETURNED: '↩', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '', SUBCITY_REPLY: '', SUBCITY_SOLVED: '' }
 

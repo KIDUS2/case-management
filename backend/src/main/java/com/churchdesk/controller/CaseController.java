@@ -87,6 +87,14 @@ public class CaseController {
         return service.submit(r, current.get(auth));
     }
 
+    /** The sub-city office sends a case it handled itself up to the diocese. */
+    @PostMapping("/cases/{id}/to-diocese") @PreAuthorize("hasRole('SUBCITY')")
+    public CaseDetail toDiocese(@PathVariable Long id, Authentication auth) {
+        AppUser u = current.get(auth);
+        flow.sendToDiocese(id, u);
+        return service.get(id, u);
+    }
+
     /** Accept a submitted case, or return it to the sub-city with a reason. */
     @PostMapping("/cases/{id}/review") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail review(@PathVariable Long id, @Valid @RequestBody ReviewRequest r, Authentication auth) {

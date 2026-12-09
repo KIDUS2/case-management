@@ -213,7 +213,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
 
   useEffect(() => {
     api('/churches').then(setChurches).catch(e => setErr(e.message))
-    if (!sub) api('/departments').then(d => setDepartments(d.filter(x => x.active))).catch(() => {})
+    if (!sub) api('/departments').then(d => setDepartments(d.filter(x => x.active && !x.subCity))).catch(() => {})
   }, [])
 
   // picking 1, 2 or 3 shows that many full forms; "more than 3" switches to the compact list

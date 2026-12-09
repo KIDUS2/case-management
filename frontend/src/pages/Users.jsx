@@ -64,7 +64,7 @@ export default function Users({ me }) {
           <div className="span"><label>Department</label>
             <select value={form.departmentId} onChange={set('departmentId')} required>
               <option value="">Choose the department…</option>
-              {activeDepts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+              {activeDepts.map(d => <option key={d.id} value={d.id}>{d.name}{d.subCity ? ' · ' + d.subCity : ''}</option>)}
             </select></div>
         )}
         {form.role === 'SUBCITY' && (
@@ -105,7 +105,7 @@ export default function Users({ me }) {
             )}
             {u.role === 'DEPARTMENT' && (
               <select value={u.departmentId || ''} onChange={e => patch(u, { departmentId: Number(e.target.value) })}>
-                {departments.filter(d => d.active || d.id === u.departmentId).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                {departments.filter(d => d.active || d.id === u.departmentId).map(d => <option key={d.id} value={d.id}>{d.name}{d.subCity ? ' · ' + d.subCity : ''}</option>)}
               </select>
             )}
             <button className="btn ghost sm" title="Edit details" onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>Details</button>

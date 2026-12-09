@@ -13,6 +13,10 @@ import com.churchdesk.model.Department;
 import com.churchdesk.repository.DepartmentRepository;
 import com.churchdesk.repository.UserRepository;
 import com.churchdesk.service.OptionService;
+import com.churchdesk.security.CurrentUser;
+import com.churchdesk.model.AppUser;
+import com.churchdesk.enums.Role;
+import org.springframework.security.core.Authentication;
 
 /** Everyone signed in can read the list (to refer an issue); only the admin changes it. */
 @RestController
@@ -23,27 +27,50 @@ public class DepartmentController {
     private final UserRepository users;
 
     private final OptionService options;
-    public DepartmentController(DepartmentRepository repo, UserRepository users, OptionService options) { this.repo = repo; this.users = users; this.options = options; }
+    private final CurrentUser current;
+    public DepartmentController(DepartmentRepository repo, UserRepository users, OptionService options, CurrentUser current) { this.repo = repo; this.users = users; this.options = options; this.current = current; }
 
     @GetMapping
-    public List<DepartmentDto> list() { return repo.findAllByOrderByNameAsc().stream().map(this::dto).toList(); }
+    /** The administrator sees all; a sub-city sees its own; everyone else sees the diocese's departments. */
+    public List<DepartmentDto> list(Authentication auth) {
+        AppUser me = current.get(auth);
+        return repo.findAllByOrderByNameAsc().stream().filter(d -> switch (me.getRole()) {
+            case ADMIN -> true;
+            case SUBCITY -> me.getSubCity() != null && me.getSubCity().equalsIgnoreCase(d.getSubCity());
+            default -> d.getSubCity() == null;
+        }).map(this::dto).toList();
+    }
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')") @Transactional
-    public DepartmentDto create(@Valid @RequestBody DepartmentRequest r) {
+    /** The administrator may touch any department; a sub-city office only its own. */
+    private void assertCanEdit(AppUser me, Department d) {
+        if (me.getRole() == Role.ADMIN) return;
+        if (me.getRole() == Role.SUBCITY && me.getSubCity() != null && me.getSubCity().equalsIgnoreCase(d.getSubCity())) return;
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only change your own sub-city's departments");
+    }
+
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SUBCITY')") @Transactional
+    public DepartmentDto create(@Valid @RequestBody DepartmentRequest r, Authentication auth) {
+        AppUser me = current.get(auth);
         String name = r.name().trim();
-        if (repo.existsByNameIgnoreCase(name)) throw new ResponseStatusException(HttpStatus.CONFLICT, "A department with that name already exists");
+        String sub = me.getRole() == Role.SUBCITY ? me.getSubCity() : (r.subCity() == null || r.subCity().isBlank() ? null : r.subCity().trim());
+        if (me.getRole() == Role.SUBCITY && sub == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your account has no sub-city");
+        boolean taken = sub == null ? repo.existsByNameIgnoreCaseAndSubCityIsNull(name) : repo.existsByNameIgnoreCaseAndSubCityIgnoreCase(name, sub);
+        if (taken) throw new ResponseStatusException(HttpStatus.CONFLICT, "A department with that name already exists");
         Department d = new Department();
         d.setName(name);
+        d.setSubCity(sub);
         d.setHandlesCategory(r.handlesCategory() == null || r.handlesCategory().isBlank() ? null : options.requireIssueType(r.handlesCategory()));
         applySpots(d, r);
         return dto(repo.save(d));
     }
 
-    @PutMapping("/{id}") @PreAuthorize("hasRole('ADMIN')") @Transactional
-    public DepartmentDto update(@PathVariable Long id, @Valid @RequestBody DepartmentRequest r) {
+    @PutMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','SUBCITY')") @Transactional
+    public DepartmentDto update(@PathVariable Long id, @Valid @RequestBody DepartmentRequest r, Authentication auth) {
         Department d = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found"));
+        assertCanEdit(current.get(auth), d);
         String name = r.name().trim();
-        if (!name.equalsIgnoreCase(d.getName()) && repo.existsByNameIgnoreCase(name))
+        boolean taken = d.getSubCity() == null ? repo.existsByNameIgnoreCaseAndSubCityIsNull(name) : repo.existsByNameIgnoreCaseAndSubCityIgnoreCase(name, d.getSubCity());
+        if (!name.equalsIgnoreCase(d.getName()) && taken)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A department with that name already exists");
         d.setName(name);
         d.setHandlesCategory(r.handlesCategory() == null || r.handlesCategory().isBlank() ? null : options.requireIssueType(r.handlesCategory()));
@@ -59,6 +86,6 @@ public class DepartmentController {
     }
 
     private DepartmentDto dto(Department d) {
-        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()), d.getMorningSpots(), d.getAfternoonSpots());
+        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()), d.getMorningSpots(), d.getAfternoonSpots(), d.getSubCity());
     }
 }
