@@ -1,3 +1,4 @@
+import Icon from '../components/Icon.jsx'
 import Skeleton from '../components/Skeleton.jsx'
 import DateFilter from '../components/DateFilter.jsx'
 import { periodOf } from '../components/PeriodFilter.jsx'
@@ -39,7 +40,7 @@ export default function Notifications({ onOpen, onChanged, channel = null }) {
         {data && data.items.length === 0 && <div className="empty"><br />{tab === 'unread' ? 'You are all caught up.' : 'No notifications yet.'}</div>}
         {data && data.items.map(n => (
           <button key={n.id} className={'nitem' + (n.read ? '' : ' unread') + (n.channel === 'SUBCITY' ? ' subc' : '')} onClick={() => click(n)} title={fmtDate(n.createdAt)}>
-            <span className="nicon">{NOTE_ICON[n.type] || ''}</span>
+            <span className="nicon"><Icon name="bell" size={16} /></span>
             <span className="grow"><b>{n.title}</b>{n.body && <span className="nbody">{n.body}</span>}<small>{n.subCity ? n.subCity + ' · ' : ''}{ago(n.createdAt)}</small></span>
             {!n.read && <span className="udot" />}
           </button>

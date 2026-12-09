@@ -1,3 +1,4 @@
+import Icon from './Icon.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
 import { NOTE_ICON, ago } from '../ui.js'
@@ -26,7 +27,7 @@ export default function Bell({ unread, ring, onOpenCase, onSeeAll, onChanged }) 
   return (
     <div className="bellwrap" ref={wrap}>
       <button className={'bellbtn' + (ring ? ' ring' : '')} onClick={() => setOpen(o => !o)} aria-label={`Notifications, ${unread} unread`}>
-        {unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
+        <Icon name="bell" />{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
         <div className="bpanel">
@@ -36,7 +37,7 @@ export default function Bell({ unread, ring, onOpenCase, onSeeAll, onChanged }) 
             {items && items.length === 0 && <div className="gmsg">You are all caught up. </div>}
             {items && items.map(n => (
               <button key={n.id} className={'nitem' + (n.read ? '' : ' unread')} onClick={() => click(n)}>
-                <span className="nicon">{NOTE_ICON[n.type] || ''}</span>
+                <span className="nicon"><Icon name="bell" size={16} /></span>
                 <span className="grow"><b>{n.title}</b>{n.body && <span className="nbody">{n.body}</span>}<small>{ago(n.createdAt)}</small></span>
                 {!n.read && <span className="udot" />}
               </button>

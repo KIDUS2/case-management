@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { api, forgetKept } from './api.js'
 import SyncBar from './components/SyncBar.jsx'
 import { ROLES, NOTE_ICON, applyOptions } from './ui.js'
+import Icon from './components/Icon.jsx'
 import Login from './pages/Login.jsx'
 import ForcePassword from './pages/ForcePassword.jsx'
 import Landing from './components/Landing.jsx'
@@ -231,7 +232,7 @@ export default function App() {
       </main>
       {toast && (
         <div className="toast" role="status" onClick={() => { setToast(null); if (toast.caseId) openCase(toast.caseId) }}>
-          <span className="nicon">{NOTE_ICON[toast.type] || ''}</span>
+          <span className="nicon"><Icon name="bell" size={16} /></span>
           <span><b>{toast.title}</b><small>{toast.body}</small></span>
         </div>
       )}

@@ -48,7 +48,7 @@ export default function FilePreview() {
     <div className="pvback" ref={back} onMouseDown={e => { if (e.target === back.current) setFile(null) }}>
       <div className="pvpanel" role="dialog" aria-modal="true" aria-label={file.name}>
         <header className="pvhead">
-          <span className="pvico" aria-hidden="true">{file.kind === 'image' ? '' : file.kind === 'pdf' ? '' : ''}</span>
+          <span className="pvico" aria-hidden="true"><Icon name="file" size={22} /></span>
           <div className="grow"><b>{file.name}</b>{file.size ? <small>{fmtSize(file.size)}</small> : null}</div>
           {state.url && file.kind === 'pdf' && <a className="btn ghost sm" href={state.url} target="_blank" rel="noreferrer">↗ {t('Open in new tab')}</a>}
           <button className="btn sm" onClick={download}>{t('Download')}</button>

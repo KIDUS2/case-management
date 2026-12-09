@@ -1,3 +1,4 @@
+import Icon from './Icon.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { onToast, onAsk, notify } from '../dialog.js'
 import { t } from '../i18n.js'
@@ -62,7 +63,7 @@ export default function Dialogs() {
           </div>
         ) : (
           <div key={m.id} className={'msg ' + m.kind} role={m.kind === 'error' ? 'alert' : 'status'} onClick={() => setToasts(l => l.filter(x => x.id !== m.id))}>
-            <span>{m.kind === 'error' ? '' : m.kind === 'ok' ? '' : 'ℹ'}</span><span>{m.message}</span>
+            <span><Icon name={m.kind === 'error' ? 'alert' : m.kind === 'ok' ? 'check' : 'info'} /></span><span>{m.message}</span>
           </div>
         ))}
       </div>

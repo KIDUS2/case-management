@@ -53,7 +53,7 @@ export default function Departments() {
       <div className="card list">
         {list.map(d => (
           <div className={'row' + (d.active ? '' : ' off')} key={d.id} style={{ flexWrap: 'wrap' }}>
-            <div className="avatar"></div>
+            <div className="avatar">{(d.name || "?").trim()[0]}</div>
             {edit?.id === d.id ? (
               <>
                 <input style={{ flex: '1 1 180px' }} value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} />

@@ -140,7 +140,7 @@ export default function Summary({ me, onOpen }) {
               <h2>{me.role === 'ADMIN' ? t('Waiting for your decision') : t('Church replies waiting for the administrator')} <span className="count">{d.waitingForAdmin.length}</span></h2>
               {d.waitingForAdmin.map(w => (
                 <button key={w.id} className="mini" onClick={() => onOpen(w.caseId)}>
-                  <span className="mrow"><span className="avatar sm"></span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>
+                  <span className="mrow"><span className="avatar sm">{(w.churchName || "?").trim()[0]}</span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>
                     <small>{w.departmentName ? w.departmentName + ' · ' : ''}{(w.finding || '').slice(0, 110)}{(w.finding || '').length > 110 ? '…' : ''}</small></span></span>
                   <span className="badge s-ref">{t('Decide')}</span>
                 </button>
