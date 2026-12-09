@@ -101,8 +101,9 @@ export async function printIdCard(e) {
   .back .mini img{width:100%;height:100%;object-fit:cover}
   .back .wm{position:absolute;left:50%;top:36mm;width:11mm;margin-left:-5.5mm;opacity:.35}
   .back .org{position:absolute;left:0;right:0;bottom:1.8mm;text-align:center;font-size:2.35mm;letter-spacing:1.05mm;color:var(--ink)}
+  .card{zoom:2}
   .hint{font:12px system-ui;color:#456}
-  @media print{body{background:#fff;padding:22mm 0 0;gap:9mm}.card{box-shadow:none;outline:.2mm dashed #8a9ba6;outline-offset:1mm}.hint{display:none}}
+  @media print{body{background:#fff;padding:14mm 0 0;gap:10mm}.card{box-shadow:none;outline:.2mm dashed #8a9ba6;outline-offset:1mm}.hint{display:none}}
   </style></head><body>
   <div class="card front">
     <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">${esc(orgAm)}<br>${esc(org.toUpperCase())}<br>EMPLOYEE ID CARD · የሠራተኛ መታወቂያ</div></div>
@@ -132,7 +133,7 @@ export async function printIdCard(e) {
     <div class="mini">${photo ? `<img src="${photo}" alt="">` : PERSON}</div>
     <div class="org">${esc(org.toUpperCase())}</div>
   </div>
-  <div class="hint">Print at 100% size (do not fit to page), then cut along the dashed lines.</div>
+  <div class="hint">Shown at twice the card size. To print the real card size, set the print scale to 50%, then cut along the dashed lines.</div>
   </body></html>`)
   w.document.close()
   await new Promise(r => setTimeout(r, 400))
