@@ -30,10 +30,10 @@ export default function Login({ onLogin, onBack, onTrack }) {
         <p className="amh">የአዲስ አበባ ሀገረ ስብከት</p>
         <h1>Case Desk</h1>
         <p className="muted">Welcome! Please sign in to continue.</p>
-        <label>Username</label><input value={username} onChange={e => setU(e.target.value)} autoFocus autoCapitalize="none" />
-        <label>Password</label><PasswordInput value={password} onChange={e => setP(e.target.value)} />
-        {err && <div className="err">{err}</div>}
-        <button className="btn" disabled={busy} aria-busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        <label className="ccd-field"><span>Username</span><input className="ccd-in" value={username} onChange={e => setU(e.target.value)} autoFocus autoCapitalize="none" /></label>
+        <label className="ccd-field"><span>Password</span><PasswordInput className="ccd-in" value={password} onChange={e => setP(e.target.value)} /></label>
+        {err && <div className="ccd-note bad" role="alert"><div><b>Could not sign in</b>{err}</div></div>}
+        <button className="ccd-btn" style={{width:'100%',justifyContent:'center',marginTop:16}} disabled={busy} aria-busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {onTrack && <button type="button" className="linkbtn" onClick={onTrack}>🔎 Check my case with the number from the text message</button>}
       </form>
     </div>
