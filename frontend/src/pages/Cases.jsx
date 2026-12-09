@@ -63,16 +63,10 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
       <div className="head"><div><h1>Cases</h1><p className="muted">Every report and request that came to the desk.</p></div>
         {(isStaff(me.role) || me.role === 'SUBCITY') && <button className="btn" onClick={goNew}>{me.role === 'SUBCITY' ? t('Submit a case') : 'Register case'}</button>}</div>
       {err && <div className="err">{err}</div>}
-      <div className="seg" role="tablist" aria-label={t('Status')}>
-        {tiles.map(x => (
-          <button key={x.key} role="tab" aria-selected={status === x.key} className={'segb' + (status === x.key ? ' on' : '')} onClick={() => setStatus(x.key)}>
-            <span aria-hidden="true">{x.icon}</span> {t(x.label)} <em>{x.n ?? '–'}</em>
-          </button>
-        ))}
-      </div>
       <div className="lbar">
         <label className="lsearch"><span aria-hidden="true"><Icon name="search" /></span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
         <DateFilter value={period} onChange={setPeriod} />
+        <Select value={status} onChange={setStatus} label={t('Status')} options={tiles.map(x => ({ value: x.key, label: x.key === '' ? t('All statuses') : `${t(x.label)}${x.n != null ? ' (' + x.n + ')' : ''}` }))} />
         {me.role !== 'SUBCITY' && (
           <Select value={kind} onChange={setKind} label={t('Kind')} options={[{ value: '', label: t('All kinds') }, { value: 'ISSUE', label: t('Issues') }, { value: 'CHARITY', label: t('Charity requests') }]} />
         )}

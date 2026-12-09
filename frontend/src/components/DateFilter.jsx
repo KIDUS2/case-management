@@ -26,7 +26,7 @@ export default function DateFilter({ value, onChange }) {
   return (
     <div className="dfilter" ref={box}>
       <button type="button" className={'dfbtn' + (active ? ' on' : '')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span aria-hidden="true"></span> {label} <svg className="dfchev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8l4-3.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <span className="sfx-val">{label}</span> <svg className="dfchev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8l4-3.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
       {active && <button type="button" className="dfclear" aria-label={t('Clear dates')} title={t('Clear dates')} onClick={() => onChange(periodOf('all'))}>×</button>}
       {open && (
