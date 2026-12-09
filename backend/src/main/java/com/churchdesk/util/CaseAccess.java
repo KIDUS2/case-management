@@ -13,6 +13,9 @@ public final class CaseAccess {
     public static Long departmentId(AppUser u) { return u.getDepartment() == null ? null : u.getDepartment().getId(); }
 
     public static boolean canResolve(AppUser u, CaseIssue i) {
+        // a sub-city office closes issues of the cases it is handling itself
+        if (u.getRole() == Role.SUBCITY) return i.getStatus() != IssueStatus.RESOLVED && i.getChurchCase() != null
+                && i.getChurchCase().getReviewStatus() == com.churchdesk.enums.ReviewStatus.AT_SUBCITY;
         if (u.getRole() == Role.ADMIN || u.getRole() == Role.OFFICER || u.getRole() == Role.PAPAS) return true;
         if (u.getRole() == Role.SERA_ASKIYAJIE) return i.getHandlerLevel() <= 1;
         Long d = departmentId(u);

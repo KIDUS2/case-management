@@ -31,6 +31,45 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<UserDto> list() { return repo.findAll().stream().map(UserDto::of).toList(); }
 
+    // ---- a sub-city office manages the staff of its own departments ----
+
+    private String ownSubCity(AppUser actor) {
+        if (actor.getRole() != Role.SUBCITY || actor.getSubCity() == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a sub-city office can do this");
+        return actor.getSubCity();
+    }
+
+    private boolean inSubCity(AppUser u, String sub) {
+        return u.getRole() == Role.DEPARTMENT && u.getDepartment() != null && sub.equalsIgnoreCase(u.getDepartment().getSubCity());
+    }
+
+    private Department ownDepartment(Long id, String sub) {
+        Department d = departments.findById(id == null ? -1L : id).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose one of your departments"));
+        if (!sub.equalsIgnoreCase(d.getSubCity())) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "That department is not in your sub-city");
+        return d;
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserDto> subCityStaff(AppUser actor) {
+        String sub = ownSubCity(actor);
+        return repo.findAll().stream().filter(u -> inSubCity(u, sub)).map(UserDto::of).toList();
+    }
+
+    @Transactional
+    public UserDto createSubCityStaff(CreateUserRequest r, AppUser actor) {
+        Department d = ownDepartment(r.departmentId(), ownSubCity(actor));
+        return create(new CreateUserRequest(r.username(), r.fullName(), r.password(), Role.DEPARTMENT, d.getId(), r.phone(), r.email(), r.jobTitle(), false, null));
+    }
+
+    @Transactional
+    public UserDto updateSubCityStaff(Long id, UpdateUserRequest r, AppUser actor) {
+        String sub = ownSubCity(actor);
+        AppUser u = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (!inSubCity(u, sub)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "That account is not in your sub-city");
+        Long dept = r.departmentId();
+        if (dept != null) ownDepartment(dept, sub);
+        return update(id, new UpdateUserRequest(r.fullName(), Role.DEPARTMENT, r.active(), r.password(), dept, r.phone(), r.email(), r.jobTitle(), false, null), actor.getUsername());
+    }
+
     @Transactional
     public UserDto create(CreateUserRequest r) {
         String username = r.username().trim().toLowerCase();

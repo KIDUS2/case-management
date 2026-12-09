@@ -346,7 +346,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canRefer = desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
-  const canResolve = !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
+  const canResolve = !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
   const canCourt = ['ADMIN', 'OFFICER'].includes(me.role) && !done && !held && i.status !== 'COURT'
   const canHold = !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)

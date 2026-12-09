@@ -52,17 +52,18 @@ public class EscalationService {
             ChurchCase c = i.getChurchCase();
             String dept = i.getDepartment().getName();
             String code = c.getCode().length() == 6 ? c.getCode().substring(0, 3) + "-" + c.getCode().substring(3) : c.getCode();
-            String msg = "Escalated to the administrator: " + dept + " has not solved this issue, " + late + (late == 1 ? " day" : " days") + " after the date"
+            String sub = i.getDepartment().getSubCity();   // a sub-city department reports to its own sub-city office, not the diocese
+            String msg = (sub == null ? "Escalated to the administrator: " : "Escalated to the " + sub + " sub-city office: ") + dept + " has not solved this issue, " + late + (late == 1 ? " day" : " days") + " after the date"
                     + (i.getEscalationLevel() > 1 ? " (reminder " + i.getEscalationLevel() + ")" : "") + ".";
             events.save(new CaseEvent(c.getId(), i.getId(), EventType.NOTE, msg, "system"));
-            List<AppUser> who = new ArrayList<>(users.findByRoleAndActiveTrue(Role.ADMIN));
+            List<AppUser> who = new ArrayList<>(sub == null ? users.findByRoleAndActiveTrue(Role.ADMIN) : users.findByRoleAndSubCityAndActiveTrue(Role.SUBCITY, sub));
             users.findByUsername(c.getCreatedBy()).ifPresent(who::add);
             notifier.send(who, "ESCALATION", dept + " is " + late + (late == 1 ? " day" : " days") + " late · case " + code,
                     "A " + options.issueTypeLabel(i.getCategory()) + " issue was due " + Escalation.dueOn(i) + " and is still not solved.",
                     c.getId(), c.getCode(), "system");
             // the department is reminded too
             notifier.send(users.findByDepartmentIdAndActiveTrue(i.getDepartment().getId()), "ESCALATION", "Overdue · case " + code,
-                    "This issue passed its date " + late + (late == 1 ? " day" : " days") + " ago. The administrator has been told.", c.getId(), c.getCode(), "system");
+                    "This issue passed its date " + late + (late == 1 ? " day" : " days") + " ago. " + (sub == null ? "The administrator has been told." : "Your sub-city office has been told."), c.getId(), c.getCode(), "system");
             done++;
         }
         return done;

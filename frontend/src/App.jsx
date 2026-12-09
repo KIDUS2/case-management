@@ -21,6 +21,7 @@ import Dashboard from './pages/Dashboard.jsx'
 import Queue from './pages/Queue.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Departments from './pages/Departments.jsx'
+import SubCityStaff from './pages/SubCityStaff.jsx'
 import Settings from './pages/Settings.jsx'
 import Notifications from './pages/Notifications.jsx'
 import Account from './pages/Account.jsx'
@@ -37,7 +38,7 @@ const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
 const NAV = [
   { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN'] },
-  { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT'] },
+  { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
   { group: 'work', key: 'inbox', icon: '', label: 'Department inbox', roles: ['DEPARTMENT', 'ADMIN', 'OFFICER', ...BOSS] },
   { group: 'work', key: 'queue', icon: '', label: 'Appointments', roles: DESK },
   { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK, 'SUBCITY'] },
@@ -49,6 +50,7 @@ const NAV = [
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
   { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', 'SUBCITY'], subLabel: 'My departments' },
+  { group: 'admin', key: 'substaff', icon: '', label: 'Department staff', roles: ['SUBCITY'] },
   { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN'] },
   { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN'] },
   { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN'] },
@@ -228,6 +230,7 @@ export default function App() {
         {current === 'churches' && <Churches me={user} />}
         {current === 'hr' && <Hr me={user} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
         {current === 'departments' && <Departments me={user} />}
+        {current === 'substaff' && <SubCityStaff />}
         {current === 'settings' && <Settings />}
         {current === 'users' && <Users me={user} />}
         {current === 'account' && <Account me={user} onUser={setUser} />}
