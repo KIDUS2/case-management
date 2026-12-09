@@ -39,6 +39,7 @@ import com.churchdesk.util.CaseAccess;
 @RestController
 @RequestMapping("/api")
 public class CaseController {
+    private static final String STAFF_OR_SUB = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','SUBCITY')";
     private static final String STAFF = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')";
     private final CaseService service;
     private final CaseFlowService flow;
@@ -115,7 +116,7 @@ public class CaseController {
 
     // ---- moving a case forward ----
 
-    @PostMapping("/cases/{id}/issues/{issueId}/refer") @PreAuthorize(STAFF)
+    @PostMapping("/cases/{id}/issues/{issueId}/refer") @PreAuthorize(STAFF_OR_SUB)
     public CaseDetail refer(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody ReferRequest r, Authentication auth) {
         AppUser u = current.get(auth);
         flow.refer(id, issueId, r.departmentId(), r.returnOn(), r.note(), u);
@@ -171,7 +172,7 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @PostMapping("/cases/{id}/arrived") @PreAuthorize(STAFF)
+    @PostMapping("/cases/{id}/arrived") @PreAuthorize(STAFF_OR_SUB)
     public CaseDetail arrived(@PathVariable Long id, Authentication auth) {
         AppUser u = current.get(auth);
         flow.arrived(id, u);
@@ -185,7 +186,7 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @PutMapping("/cases/{id}/letter") @PreAuthorize(STAFF)
+    @PutMapping("/cases/{id}/letter") @PreAuthorize(STAFF_OR_SUB)
     public CaseDetail letter(@PathVariable Long id, @RequestBody LetterRequest r, Authentication auth) {
         AppUser u = current.get(auth);
         flow.setLetter(id, r.issued(), u);
@@ -197,7 +198,7 @@ public class CaseController {
         return service.addParty(id, r, current.get(auth));
     }
 
-    @PostMapping("/cases/{id}/issues") @PreAuthorize(STAFF)
+    @PostMapping("/cases/{id}/issues") @PreAuthorize(STAFF_OR_SUB)
     public CaseDetail addIssue(@PathVariable Long id, @Valid @RequestBody IssueIn r, Authentication auth) {
         return service.addIssue(id, r, current.get(auth));
     }

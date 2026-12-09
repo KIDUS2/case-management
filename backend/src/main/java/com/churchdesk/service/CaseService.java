@@ -466,6 +466,8 @@ public class CaseService {
     public CaseDetail addIssue(Long caseId, IssueIn in, AppUser actor) {
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
         access.assertCanView(c, actor);
+        if (actor.getRole() == Role.SUBCITY && c.getReviewStatus() != ReviewStatus.AT_SUBCITY)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This case is with the diocese now. The sub-city can no longer change it.");
         if (!"UNCLEAR".equals(in.category()) && blankToNull(in.description()) == null)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please describe the new sub-case, or mark it “Not clear yet”");
         CaseIssue i = new CaseIssue();

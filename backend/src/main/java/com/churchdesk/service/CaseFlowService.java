@@ -168,6 +168,12 @@ public class CaseFlowService {
                 accept ? "The diocese accepted your case · " + complainant(c) : "Reason: " + reason, c.getId(), c.getCode(), actor.getUsername()));
     }
 
+    /** A sub-city office works on a case only while the case is still handled in the sub-city. */
+    private static void assertSubCityOwns(ChurchCase c, AppUser actor) {
+        if (actor.getRole() == Role.SUBCITY && c.getReviewStatus() != ReviewStatus.AT_SUBCITY)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This case is with the diocese now. The sub-city can no longer change it.");
+    }
+
     /** Nothing moves on a case the diocese has not accepted yet. */
     private static void assertReviewed(ChurchCase c) {
         if (c.getReviewStatus() != ReviewStatus.ACCEPTED && c.getReviewStatus() != ReviewStatus.AT_SUBCITY)
@@ -180,6 +186,7 @@ public class CaseFlowService {
     public void refer(Long caseId, Long issueId, Long departmentId, LocalDate returnOn, String note, AppUser actor) {
         ChurchCase c = load(caseId);
         access.assertCanView(c, actor);
+        assertSubCityOwns(c, actor);
         assertReviewed(c);
         CaseIssue i = issue(c, issueId);
         Department d = departments.findById(departmentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
@@ -369,6 +376,7 @@ public class CaseFlowService {
     public void arrived(Long caseId, AppUser actor) {
         ChurchCase c = load(caseId);
         access.assertCanView(c, actor);
+        assertSubCityOwns(c, actor);
         for (CaseIssue i : c.getIssues()) if (i.getStatus() != IssueStatus.RESOLVED) i.setReturnOn(null);
         appointments.markArrived(c.getId());
         events.save(new CaseEvent(c.getId(), null, EventType.ARRIVED, "Person came back to the door", actor.getUsername()));
@@ -387,6 +395,7 @@ public class CaseFlowService {
     public void setLetter(Long caseId, boolean issued, AppUser actor) {
         ChurchCase c = load(caseId);
         access.assertCanView(c, actor);
+        assertSubCityOwns(c, actor);
         if (c.isLetterIssued() == issued) return;
         c.setLetterIssued(issued);
         events.save(new CaseEvent(c.getId(), null, EventType.LETTER, issued ? "Letter issued" : "Letter marked as not issued", actor.getUsername()));
