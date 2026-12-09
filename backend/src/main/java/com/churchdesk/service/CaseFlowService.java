@@ -100,7 +100,7 @@ public class CaseFlowService {
         long booked = issueRepo.countBookedFor(d.getId(), day, IssueStatus.RESOLVED, i.getId() == null ? -1L : i.getId());
         if (booked + 1 <= cap) return;
         notifier.send(users.findByRoleAndActiveTrue(Role.ADMIN), "OVER_SPOTS",
-                "⚠️ " + d.getName() + " is over its spots on " + day,
+                "" + d.getName() + " is over its spots on " + day,
                 (booked + 1) + " people for " + cap + " spots (morning " + (d.getMorningSpots() == null ? "-" : d.getMorningSpots()) + ", afternoon " + (d.getAfternoonSpots() == null ? "-" : d.getAfternoonSpots()) + "). Case " + code(c) + " was still booked.",
                 c.getId(), c.getCode(), null);
     }
@@ -109,7 +109,7 @@ public class CaseFlowService {
     public void notifySubmitted(ChurchCase c, AppUser actor) {
         events.save(new CaseEvent(c.getId(), null, EventType.NOTE, "Submitted by the " + actor.getSubCity() + " sub-city for review", actor.getUsername()));
         // sub-city news goes on its own channel, addressed to the administrator
-        notifier.sendFromSubCity(users.findByRoleAndActiveTrue(Role.ADMIN), "SUBMITTED", actor.getSubCity(), "🏙️ " + actor.getSubCity() + " sent a new case",
+        notifier.sendFromSubCity(users.findByRoleAndActiveTrue(Role.ADMIN), "SUBMITTED", actor.getSubCity(), "" + actor.getSubCity() + " sent a new case",
                 "Case " + code(c) + " · " + complainant(c) + " is waiting for your review", c.getId(), c.getCode(), actor.getUsername());
     }
 
@@ -261,7 +261,7 @@ public class CaseFlowService {
         refreshStatus(c);
         events.save(new CaseEvent(c.getId(), null, EventType.RESOLVED,
                 "Solved by the " + actor.getSubCity() + " sub-city and shared with the diocese. " + solution, actor.getUsername()));
-        notifier.sendFromSubCity(users.findByRoleAndActiveTrue(Role.ADMIN), "SUBCITY_SOLVED", actor.getSubCity(), "🏙️ " + actor.getSubCity() + " solved a case",
+        notifier.sendFromSubCity(users.findByRoleAndActiveTrue(Role.ADMIN), "SUBCITY_SOLVED", actor.getSubCity(), "" + actor.getSubCity() + " solved a case",
                 "Case " + code(c) + " · " + complainant(c) + " — " + solution, c.getId(), c.getCode(), actor.getUsername());
     }
 

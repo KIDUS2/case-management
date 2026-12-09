@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
@@ -31,10 +32,10 @@ function ListEditor({ title, hint, list, kind, withIcon, onChange, setErr, setOk
       <h2>{title}</h2>
       <p className="hint">{hint}</p>
       <form className="setadd" onSubmit={add}>
-        {withIcon && <input className="ico" value={form.icon} onChange={e => setForm({ ...form, icon: e.target.value })} placeholder="🗂️" maxLength={4} aria-label="Icon" />}
+        {withIcon && <input className="ico" value={form.icon} onChange={e => setForm({ ...form, icon: e.target.value })} placeholder="" maxLength={4} aria-label="Icon" />}
         <input value={form.label} onChange={e => setForm({ ...form, label: e.target.value })} placeholder={t('Name in English')} required maxLength={120} />
         <input value={form.labelAm} onChange={e => setForm({ ...form, labelAm: e.target.value })} placeholder={t('Name in Amharic (optional)')} maxLength={120} />
-        <button className="btn sm">➕ {t('Add')}</button>
+        <button className="btn sm">{t('Add')}</button>
       </form>
       <div className="list">
         {list.map(o => (
@@ -54,9 +55,9 @@ function ListEditor({ title, hint, list, kind, withIcon, onChange, setErr, setOk
                   <b>{o.label}</b>
                   <small>{o.labelAm ? o.labelAm + ' · ' : ''}{t('used {n} times', { n: o.inUse })}{o.active ? '' : ' · ' + t('switched off')}{o.system ? ' · ' + t('built in') : ''}</small>
                 </div>
-                <button className="btn ghost sm" onClick={() => setEdit({ id: o.id, label: o.label, labelAm: o.labelAm || '', icon: o.icon || '' })}>✏️ {t('Edit')}</button>
+                <button className="btn ghost sm" onClick={() => setEdit({ id: o.id, label: o.label, labelAm: o.labelAm || '', icon: o.icon || '' })}>{t('Edit')}</button>
                 {!o.system && <button className="btn ghost sm" onClick={() => toggle(o)}>{o.active ? t('Switch off') : t('Switch on')}</button>}
-                {!o.system && <button className="btn ghost sm" onClick={() => del(o)}>🗑️</button>}
+                {!o.system && <button className="btn ghost sm" onClick={() => del(o)}><Icon name="trash" /></button>}
               </>
             )}
           </div>
@@ -84,7 +85,7 @@ function AppointmentSettings({ setErr, setOk, part }) {
   return (
     <form className="card apset" onSubmit={save}>
       {part === 'appointments' && <>
-      <h2>📅 {t('Appointment days and spots')}</h2>
+      <h2>{t('Appointment days and spots')}</h2>
       <p className="hint">{t('Each day has a fixed number of spots. When they are all taken, nobody else can be booked on that day.')}</p>
       <label>{t('Spots per day')}</label>
       <input type="number" min={1} max={500} value={f.capacity} onChange={e => setF({ ...f, capacity: e.target.value })} required style={{ maxWidth: 140 }} />
@@ -92,7 +93,7 @@ function AppointmentSettings({ setErr, setOk, part }) {
       <div className="chips">{WEEK.map(([k, v]) => <button type="button" key={k} className={'chip' + (f.openDays.includes(k) ? ' on' : '')} onClick={() => toggle(k)}>{t(v)}</button>)}</div>
       </>}
       {part === 'messages' && <>
-      <h2>💬 {t('Messages to customers')}</h2>
+      <h2>{t('Messages to customers')}</h2>
       <label>{t('Default message language (when the customer did not choose)')}</label>
       <select value={f.smsLanguage === 'EN' ? 'EN' : 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
         <option value="AM">አማርኛ (Amharic)</option><option value="EN">English</option>
@@ -100,14 +101,14 @@ function AppointmentSettings({ setErr, setOk, part }) {
       <label>{t('Web address of this app (put in the messages)')}</label>
       <input type="url" value={f.publicUrl || ''} onChange={e => setF({ ...f, publicUrl: e.target.value })} placeholder="https://church-case-desk.vercel.app" maxLength={200} />
       <small className="hint">{t('The messages then tell the person where to follow their case. Leave it empty to send no link.')}</small>
-      <h3 style={{ margin: '18px 0 0' }}>🔐 {t('Customers checking their case')}</h3>
+      <h3 style={{ margin: '18px 0 0' }}>{t('Customers checking their case')}</h3>
       <small className="hint">{t('A customer enters the case number and their email or phone, then a one-time code that we send to the contact on the case.')}</small>
       <div className="grid">
         <div><label>{t('The code works for (minutes)')}</label><input type="number" min={1} max={60} value={f.otpMinutes ?? 10} onChange={e => setF({ ...f, otpMinutes: e.target.value })} /></div>
         <div><label>{t('The case stays visible for (minutes)')}</label><input type="number" min={1} max={240} value={f.viewMinutes ?? 15} onChange={e => setF({ ...f, viewMinutes: e.target.value })} /></div>
       </div>
       <label>{t('Send the case number first by')}</label>
-      <div className="chips">{[['EMAIL', '✉️ ' + t('Email')], ['SMS', '📱 ' + t('Text message')], ['BOTH', t('Text message and email')]].map(([k, v]) =>
+      <div className="chips">{[['EMAIL', '' + t('Email')], ['SMS', '' + t('Text message')], ['BOTH', t('Text message and email')]].map(([k, v]) =>
         <button type="button" key={k} className={'chip' + ((f.notifyChannel || 'EMAIL') === k ? ' on' : '')} onClick={() => setF({ ...f, notifyChannel: k })}>{v}</button>)}</div>
       {(f.notifyChannel || 'EMAIL') !== 'BOTH' && (
         <label className="check" style={{ marginTop: 10 }}>
@@ -116,10 +117,10 @@ function AppointmentSettings({ setErr, setOk, part }) {
         </label>)}
       <small className="hint">{t('Not possible means the person gave no email or phone number for it, or sending failed. Staff can always send it again by either way from the case.')}</small>
       <div className={'banner' + (f.emailMode === 'smtp' ? '' : ' warn')} style={{ marginTop: 12 }}>
-        {f.emailMode === 'smtp' ? '✅ ' + t('Emails are sent through the mail server.') : '⚠️ ' + t('Emails are not sent yet: they are only written to the server log. Ask the developer to set up the mail server (MAIL_MODE=smtp) in the server settings.')}
+        {f.emailMode === 'smtp' ? '' + t('Emails are sent through the mail server.') : '' + t('Emails are not sent yet: they are only written to the server log. Ask the developer to set up the mail server (MAIL_MODE=smtp) in the server settings.')}
       </div>
       <div className={'banner' + (f.smsMode === 'http' ? '' : ' warn')} style={{ marginTop: 12 }}>
-        {f.smsMode === 'http' ? '✅ ' + t('Text messages are sent through the SMS provider.') : '⚠️ ' + t('Text messages are not sent yet: they are only written to the server log. Ask the developer to switch on the SMS provider (Ethio Telecom) in the server settings.')}
+        {f.smsMode === 'http' ? '' + t('Text messages are sent through the SMS provider.') : '' + t('Text messages are not sent yet: they are only written to the server log. Ask the developer to switch on the SMS provider (Ethio Telecom) in the server settings.')}
       </div>
       </>}
       <div className="iact"><button className="btn" disabled={busy || f.openDays.length === 0}>{busy ? t('Saving…') : t('Save')}</button></div>
@@ -140,7 +141,7 @@ function WeightSettings({ setErr, setOk }) {
   }
   return (
     <form className="card apset" onSubmit={save}>
-      <h2>⚖️ {t('Weight of each type of case')}</h2>
+      <h2>{t('Weight of each type of case')}</h2>
       <p className="hint">{t('The weight says how much time a case takes: 1 is light, 10 is very heavy. In a department, heavier cases are served first, then the rest in the order they arrived. You can change the weight of one case on the case itself.')}</p>
       <div className="weights">
         {rows.map((r, k) => (
@@ -183,7 +184,7 @@ function LogoSettings({ setErr, setOk }) {
   }
   return (
     <div className="card">
-      <h2>🖼️ {t('Logo')}</h2>
+      <h2>{t('Logo')}</h2>
       <p className="hint">{t('Shown on the sign-in page, the home page and the left menu. Use a square PNG, JPG or WebP picture.')}</p>
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
         <img src="/logo.png" alt="" style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 12, background: '#fff', border: '1px solid var(--line)' }} />
@@ -196,13 +197,13 @@ function LogoSettings({ setErr, setOk }) {
 }
 
 const SECTIONS = [
-  { key: 'general', icon: '🖼️', title: 'General', desc: 'Logo of the app' },
-  { key: 'appointments', icon: '📅', title: 'Appointments', desc: 'Spots per day and open days' },
-  { key: 'messages', icon: '💬', title: 'Messages', desc: 'Email, text messages and case checking' },
-  { key: 'cases', icon: '📁', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
-  { key: 'places', icon: '🏙️', title: 'Sub-cities', desc: 'Where churches are grouped' },
-  { key: 'charity', icon: '🤝', title: 'Charity requests', desc: 'Kinds of request a church can make' },
-  { key: 'safety', icon: '🛟', title: 'Backup', desc: 'Download a copy of all data' },
+  { key: 'general', icon: '', title: 'General', desc: 'Logo of the app' },
+  { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
+  { key: 'messages', icon: '', title: 'Messages', desc: 'Email, text messages and case checking' },
+  { key: 'cases', icon: '', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
+  { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
+  { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
+  { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
 export default function Settings() {
@@ -216,7 +217,7 @@ export default function Settings() {
   const load = async () => { const o = await api('/options'); applyOptions(o); setLists(o) }
   useEffect(() => { load().catch(e => setErr(e.message)) }, [])
   const ed = (kind, title, hint, list, withIcon) => (
-    <ListEditor kind={kind} withIcon={withIcon} title={t(title)} hint={t(hint)} list={list || []} onChange={load} setErr={setErr} setOk={setOk} />
+    <ListEditor kind={kind} withIcon={false} title={t(title)} hint={t(hint)} list={list || []} onChange={load} setErr={setErr} setOk={setOk} />
   )
 
   return (

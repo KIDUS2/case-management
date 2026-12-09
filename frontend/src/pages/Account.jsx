@@ -18,7 +18,7 @@ export default function Account({ me, onUser }) {
 
   const saveProfile = async e => {
     e.preventDefault(); setPErr(''); setPOk(''); setPBusy(true)
-    try { onUser(await api('/auth/profile', { method: 'PUT', body: p })); setPOk('Profile saved 🎉') } catch (x) { setPErr(x.message) } finally { setPBusy(false) }
+    try { onUser(await api('/auth/profile', { method: 'PUT', body: p })); setPOk('Profile saved ') } catch (x) { setPErr(x.message) } finally { setPBusy(false) }
   }
   const submit = async e => {
     e.preventDefault(); setErr(''); setOk('')
@@ -26,7 +26,7 @@ export default function Account({ me, onUser }) {
     setBusy(true)
     try {
       await api('/auth/password', { method: 'POST', body: { currentPassword: cur, newPassword: next } })
-      setOk('Password changed 🎉'); setCur(''); setNext(''); setAgain('')
+      setOk('Password changed '); setCur(''); setNext(''); setAgain('')
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
 
@@ -47,7 +47,7 @@ export default function Account({ me, onUser }) {
           <label>Phone</label><input value={p.phone} onChange={set('phone')} inputMode="tel" maxLength={40} />
           <label>Email</label><input type="email" value={p.email} onChange={set('email')} maxLength={120} />
           <small style={{ marginTop: 10 }}>Your username, role and department are set by the administrator.</small>
-          <button className="btn" disabled={pBusy}>{pBusy ? 'Saving…' : '💾 Save profile'}</button>
+          <button className="btn" disabled={pBusy}>{pBusy ? 'Saving…' : 'Save profile'}</button>
         </form>
         <form className="card" onSubmit={submit}>
           <h2>Change password</h2>
@@ -55,7 +55,7 @@ export default function Account({ me, onUser }) {
           <label>Current password</label><PasswordInput value={cur} onChange={e => setCur(e.target.value)} required autoComplete="current-password" />
           <label>New password (at least 8 characters)</label><PasswordInput value={next} onChange={e => setNext(e.target.value)} required minLength={8} autoComplete="new-password" />
           <label>New password again</label><PasswordInput value={again} onChange={e => setAgain(e.target.value)} required minLength={8} autoComplete="new-password" />
-          <button className="btn" disabled={busy}>{busy ? 'Saving…' : '🔑 Change password'}</button>
+          <button className="btn" disabled={busy}>{busy ? 'Saving…' : 'Change password'}</button>
         </form>
       </div>
     </>

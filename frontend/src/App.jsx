@@ -34,23 +34,23 @@ const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
 const NAV = [
-  { group: 'work', key: 'dashboard', icon: '📊', label: 'Dashboard', roles: ['ADMIN'] },
-  { group: 'work', key: 'summary', icon: '🗂️', label: 'Summary', roles: [...DESK, 'DEPARTMENT'] },
-  { group: 'work', key: 'inbox', icon: '📥', label: 'Department inbox', roles: ['DEPARTMENT', 'ADMIN', 'OFFICER', ...BOSS] },
-  { group: 'work', key: 'queue', icon: '🚪', label: 'Appointments', roles: DESK },
-  { group: 'work', key: 'new', icon: '➕', label: 'Register case', roles: [...DESK, 'SUBCITY'], subLabel: 'Submit a case' },
-  { group: 'work', key: 'cases', icon: '📁', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
-  { group: 'news', key: 'notifications', icon: '🔔', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
-  { group: 'news', key: 'announce', icon: '📣', label: 'Announcements', roles: DESK },
-  { group: 'news', key: 'subinbox', icon: '🏙️', label: 'From sub-cities', roles: ['ADMIN'], badge: 'sub' },
-  { group: 'org', key: 'hr', icon: '👥', label: 'HR management', roles: DESK },
-  { group: 'org', key: 'charity', icon: '🤝', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
-  { group: 'org', key: 'churches', icon: '⛪', label: 'Churches', roles: DESK },
-  { group: 'admin', key: 'departments', icon: '🏢', label: 'Departments', roles: ['ADMIN'] },
-  { group: 'admin', key: 'users', icon: '👥', label: 'Users', roles: ['ADMIN'] },
-  { group: 'admin', key: 'audit', icon: '🗒️', label: 'Audit log', roles: ['ADMIN'] },
-  { group: 'admin', key: 'settings', icon: '🛠️', label: 'Settings', roles: ['ADMIN'] },
-  { group: 'me', key: 'account', icon: '⚙️', label: 'My account', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
+  { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN'] },
+  { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT'] },
+  { group: 'work', key: 'inbox', icon: '', label: 'Department inbox', roles: ['DEPARTMENT', 'ADMIN', 'OFFICER', ...BOSS] },
+  { group: 'work', key: 'queue', icon: '', label: 'Appointments', roles: DESK },
+  { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK, 'SUBCITY'], subLabel: 'Submit a case' },
+  { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
+  { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
+  { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
+  { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN'], badge: 'sub' },
+  { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
+  { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
+  { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
+  { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN'] },
+  { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN'] },
+  { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN'] },
+  { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN'] },
+  { group: 'me', key: 'account', icon: '', label: 'My account', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
 ]
 /** Switching language reloads the page; remember where the person was so they come back to the same place. */
 const readView = () => { try { const v = JSON.parse(sessionStorage.getItem('view') || 'null'); if (v && (v.page === 'employees' || v.page === 'workforce')) v.page = 'hr'; return v } catch { return null } }
@@ -186,7 +186,7 @@ export default function App() {
           <div className="brand"><img src="/logo.png" alt="Ethiopian Orthodox Tewahedo Church" /><div className="bt">{t("Client System")}<small>{t("Addis Ababa Diocese")}</small></div></div>
           <div className="aside-foot">
             <div className="me"><b>{user.fullName}</b><small>{ROLES[user.role]}{user.departmentName ? ' · ' + user.departmentName : ''}{user.subCity ? ' · ' + user.subCity : ''}</small></div>
-            <button className="nav" onClick={logout}>↩️ Log out</button>
+            <button className="nav" onClick={logout}>↩ Log out</button>
           </div>
         </div>
         <nav className="navlist">
@@ -231,7 +231,7 @@ export default function App() {
       </main>
       {toast && (
         <div className="toast" role="status" onClick={() => { setToast(null); if (toast.caseId) openCase(toast.caseId) }}>
-          <span className="nicon">{NOTE_ICON[toast.type] || '🔔'}</span>
+          <span className="nicon">{NOTE_ICON[toast.type] || ''}</span>
           <span><b>{toast.title}</b><small>{toast.body}</small></span>
         </div>
       )}

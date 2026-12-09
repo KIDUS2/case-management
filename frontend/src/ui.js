@@ -1,27 +1,27 @@
 export const STATUS = {
-  OPEN: { label: 'Open', cls: 's-open', icon: '🟦' },
-  REFERRED: { label: 'In a department', cls: 's-ref', icon: '➡️' },
-  COURT: { label: 'In court', cls: 's-court', icon: '⚖️' },
-  RESOLVED: { label: 'Resolved', cls: 's-ok', icon: '✅' },
+  OPEN: { label: 'Open', cls: 's-open', icon: '' },
+  REFERRED: { label: 'In a department', cls: 's-ref', icon: '' },
+  COURT: { label: 'In court', cls: 's-court', icon: '' },
+  RESOLVED: { label: 'Resolved', cls: 's-ok', icon: '' },
 }
 /** Progress of a single issue. */
 export const ISSUE_STATUS = {
-  NEW: { label: 'With the desk', cls: 's-open', icon: '🟦' },
-  REFERRED: { label: 'In a department', cls: 's-ref', icon: '➡️' },
-  COURT: { label: 'In court', cls: 's-court', icon: '⚖️' },
-  RESOLVED: { label: 'Resolved', cls: 's-ok', icon: '✅' },
+  NEW: { label: 'With the desk', cls: 's-open', icon: '' },
+  REFERRED: { label: 'In a department', cls: 's-ref', icon: '' },
+  COURT: { label: 'In court', cls: 's-court', icon: '' },
+  RESOLVED: { label: 'Resolved', cls: 's-ok', icon: '' },
 }
 /** Types of issue and sub-city come from Settings (loaded once after sign-in); these are what shows before that. */
 const catStore = {
-  HR: { label: 'HR management', icon: '👥', active: true },
-  FINANCE: { label: 'Finance', icon: '💰', active: true },
-  MANAGEMENT: { label: 'Management', icon: '🏛️', active: true },
-  COURT: { label: 'Court matter', icon: '⚖️', active: true },
-  UNCLEAR: { label: 'Not clear yet', icon: '❓', active: true },
+  HR: { label: 'HR management', icon: '', active: true },
+  FINANCE: { label: 'Finance', icon: '', active: true },
+  MANAGEMENT: { label: 'Management', icon: '', active: true },
+  COURT: { label: 'Court matter', icon: '', active: true },
+  UNCLEAR: { label: 'Not clear yet', icon: '', active: true },
 }
 /** Every issue type by code (switched-off ones too, so old cases still show). An unknown code shows as itself. */
 export const CATEGORY = new Proxy(catStore, {
-  get: (t0, k) => (k in t0 ? t0[k] : typeof k === 'string' ? { label: k, icon: '🗂️', active: false } : undefined),
+  get: (t0, k) => (k in t0 ? t0[k] : typeof k === 'string' ? { label: k, icon: '', active: false } : undefined),
 })
 /** The issue types that can be chosen right now, as [code, {label, icon}]. */
 export const catOptions = () => Object.entries(catStore).filter(([, v]) => v.active)
@@ -44,8 +44,8 @@ export const personName = p => (p ? [titleName(p.title), p.fullName].filter(Bool
 export const splitName = full => { const [first = '', ...rest] = (full || '').trim().split(/\s+/); return { firstName: first, lastName: rest.join(' ') } }
 export const ROLES = { ADMIN: 'Administrator', OFFICER: 'Case officer', RECEPTION: 'Reception (door)', DEPARTMENT: 'Department staff', SUBCITY: 'Sub-city office', SERA_ASKIYAJIE: 'Sera Askiyajie (manager)', PAPAS: 'Papas (head · final decision)' }
 export const REVIEW = { PENDING: 'Awaiting review', ACCEPTED: 'Accepted', RETURNED: 'Returned' }
-export const EVENT_ICON = { CREATED: '🆕', REFERRED: '➡️', RESOLVED: '✅', COURT: '⚖️', COURT_ACK: '🖊️', ARRIVED: '🚪', NOTE: '📝', LETTER: '✉️', FILE: '📎', APPOINTMENT: '📅', SMS: '📱', HOLD: '⏸️', ESCALATED: '⬆️', INVESTIGATION: '🔎', SUBCITY_REFERRAL: '🏙️' }
-export const NOTE_ICON = { REFERRED: '📥', RESOLVED: '✅', COURT: '⚖️', ACCESS: '🔓', INQUIRY: '💬', INQUIRY_DISPUTED: '⚠️', ESCALATION: '🚨', URGENT: '🔥', SUBMITTED: '📨', ACCEPTED: '✅', RETURNED: '↩️', ESCALATED: '⬆️', INVESTIGATION: '🔎', SUBCITY_REFERRAL: '🏙️', SUBCITY_REPLY: '📄', SUBCITY_SOLVED: '✅' }
+export const EVENT_ICON = { CREATED: '🆕', REFERRED: '', RESOLVED: '', COURT: '', COURT_ACK: '', ARRIVED: '', NOTE: '', LETTER: '', FILE: '', APPOINTMENT: '', SMS: '', HOLD: '', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '' }
+export const NOTE_ICON = { REFERRED: '', RESOLVED: '', COURT: '', ACCESS: '', INQUIRY: '', INQUIRY_DISPUTED: '', ESCALATION: '', URGENT: '', SUBMITTED: '', ACCEPTED: '', RETURNED: '↩', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '', SUBCITY_REPLY: '', SUBCITY_SOLVED: '' }
 
 export const isStaff = role => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 export const isDiocese = role => ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
@@ -102,7 +102,7 @@ export function applyOptions(o) {
   const am = getLang() === 'am'
   const name = x => (am && x.labelAm ? x.labelAm : x.label)
   Object.keys(catStore).forEach(k => delete catStore[k])
-  o.issueTypes.forEach(x => { catStore[x.code] = { label: name(x), icon: x.icon || '🗂️', active: x.active } })
+  o.issueTypes.forEach(x => { catStore[x.code] = { label: name(x), icon: '', active: x.active } })
   SUB_CITIES.length = 0
   o.subCities.filter(x => x.active).forEach(x => SUB_CITIES.push(x.code))
   if (o.workingStatuses?.length) {

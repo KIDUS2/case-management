@@ -51,7 +51,7 @@ export default function Dialogs() {
       <div className="msgs" aria-live="polite">
         {toasts.map(m => m.kind === 'success' ? (
           <div key={m.id} className={'msg success ' + (m.tone || 'ok')} role="status" onClick={() => setToasts(l => l.filter(x => x.id !== m.id))}>
-            <span className="okmark" aria-hidden="true">{m.tone === 'wait' ? '💾' : <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</span>
+            <span className="okmark" aria-hidden="true">{m.tone === 'wait' ? '' : <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</span>
             <span className="okbody">
               <b>{m.title}</b>
               {m.message && <small>{m.message}</small>}
@@ -62,7 +62,7 @@ export default function Dialogs() {
           </div>
         ) : (
           <div key={m.id} className={'msg ' + m.kind} role={m.kind === 'error' ? 'alert' : 'status'} onClick={() => setToasts(l => l.filter(x => x.id !== m.id))}>
-            <span>{m.kind === 'error' ? '⚠️' : m.kind === 'ok' ? '✅' : 'ℹ️'}</span><span>{m.message}</span>
+            <span>{m.kind === 'error' ? '' : m.kind === 'ok' ? '' : 'ℹ'}</span><span>{m.message}</span>
           </div>
         ))}
       </div>

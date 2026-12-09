@@ -117,10 +117,10 @@ export default function Dashboard({ me, onOpen, goNew, go }) {
       <div className="dash-hero">
         <img className="seal" src="/logo.png" alt="" />
         <div style={{ flex: 1 }}>
-          <h1>{tt(greeting()) + ', ' + first + ' 👋'}</h1>
+          <h1>{tt(greeting()) + ', ' + first + ' '}</h1>
           <p>{t.cases === 0 ? tt('Welcome! Register the first case to see your reports come alive.') : tt('{a} cases in this period · {b} still being handled.', { a: t.cases, b: active })}</p>
         </div>
-        <button className="btn light" onClick={goNew}>➕ Register case</button>
+        <button className="btn light" onClick={goNew}>Register case</button>
       </div>
 
       <div className={'card periodbar' + (busy ? ' busy' : '')}>
@@ -130,9 +130,9 @@ export default function Dashboard({ me, onOpen, goNew, go }) {
 
       {(d.flow.overdue > 0 || d.flow.courtUnacknowledged > 0 || d.flow.expectedToday > 0) && (
         <div className="alerts">
-          {d.flow.overdue > 0 && <button className="alert red" onClick={() => go('queue')}><b>{d.flow.overdue}</b><span>⏰ people did not come back on time</span></button>}
-          {d.flow.courtUnacknowledged > 0 && <button className="alert red" onClick={() => go('cases')}><b>{d.flow.courtUnacknowledged}</b><span>⚖️ {tt('court issues waiting for your acknowledgment')}</span></button>}
-          {d.flow.expectedToday > 0 && <button className="alert gold" onClick={() => go('queue')}><b>{d.flow.expectedToday}</b><span>🚪 expected at the door today</span></button>}
+          {d.flow.overdue > 0 && <button className="alert red" onClick={() => go('queue')}><b>{d.flow.overdue}</b><span>people did not come back on time</span></button>}
+          {d.flow.courtUnacknowledged > 0 && <button className="alert red" onClick={() => go('cases')}><b>{d.flow.courtUnacknowledged}</b><span>{tt('court issues waiting for your acknowledgment')}</span></button>}
+          {d.flow.expectedToday > 0 && <button className="alert gold" onClick={() => go('queue')}><b>{d.flow.expectedToday}</b><span>expected at the door today</span></button>}
         </div>
       )}
 
@@ -165,7 +165,7 @@ export default function Dashboard({ me, onOpen, goNew, go }) {
               <div key={x.name}><div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '.9rem' }}><b>{x.name}</b><span className="muted">{tt('{a} waiting · {b} resolved', { a: x.pending, b: x.resolved })}</span></div>
                 <div className="stack"><i style={{ width: (x.resolved / tot) * 100 + '%', background: '#2d7a3e' }} /><i style={{ width: (x.pending / tot) * 100 + '%', background: '#c99a2e' }} /></div></div>) })}
           </div>
-          <div className="legend row2"><span>🟩 resolved</span><span>🟨 waiting</span></div>
+          <div className="legend row2"><span>resolved</span><span>waiting</span></div>
         </div>
         <div className="card"><h2>Busiest churches</h2><Bars items={d.topChurches.map(c => ({ name: c.name, count: c.count }))} color="#2d7a3e" /></div>
         <div className="card"><h2>Latest cases</h2>

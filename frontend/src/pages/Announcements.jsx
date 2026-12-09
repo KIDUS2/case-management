@@ -62,13 +62,13 @@ export default function Announcements({ me }) {
 
   return (
     <>
-      <div className="head"><div><h1>📣 {t('Announcements')}</h1><p className="muted">{t('Tell customers when something changes, for example an appointment is moved. Each person gets the message in their own language, by email first and by text as the backup.')}</p></div></div>
+      <div className="head"><div><h1>{t('Announcements')}</h1><p className="muted">{t('Tell customers when something changes, for example an appointment is moved. Each person gets the message in their own language, by email first and by text as the backup.')}</p></div></div>
       {err && <div className="err">{err}</div>}
       <form className="card" onSubmit={send}>
         <h2>{t('1. Who should get it?')}</h2>
         <div className="chips">
-          <button type="button" className={'chip' + (audience === 'DATE' ? ' on' : '')} onClick={() => setAudience('DATE')}>📅 {t('Everyone with an appointment on a day')}</button>
-          <button type="button" className={'chip' + (audience === 'CASE' ? ' on' : '')} onClick={() => setAudience('CASE')}>📁 {t('One case')}</button>
+          <button type="button" className={'chip' + (audience === 'DATE' ? ' on' : '')} onClick={() => setAudience('DATE')}>{t('Everyone with an appointment on a day')}</button>
+          <button type="button" className={'chip' + (audience === 'CASE' ? ' on' : '')} onClick={() => setAudience('CASE')}>{t('One case')}</button>
         </div>
         {audience === 'DATE'
           ? <div style={{ marginTop: 10 }}><label>{t('Day of the appointments')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} required style={{ maxWidth: 220 }} /></div>
@@ -79,7 +79,7 @@ export default function Announcements({ me }) {
         <label>{t('Start from a saved text')}</label>
         <div className="row"><select value={tplId} onChange={e => pick(e.target.value)} style={{ maxWidth: 360 }}>
           <option value="">{t('Write my own')}</option>{tpls.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {me.role === 'ADMIN' && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>🗑 {t('Delete template')}</button>}</div>
+          {me.role === 'ADMIN' && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>{t('Delete template')}</button>}</div>
         <small className="hint">{t('You can write {name}, {code} and {date}. They are filled in for each person.')}</small>
         <div className="grid" style={{ marginTop: 10 }}>
           <div><label>አማርኛ · {t('Title')}</label><input value={f.subjectAm} onChange={set('subjectAm')} maxLength={160} />
@@ -92,11 +92,11 @@ export default function Announcements({ me }) {
         <h2 style={{ marginTop: 22 }}>{t('3. How should it be sent?')}</h2>
         <select value={channel} onChange={e => setChannel(e.target.value)} style={{ maxWidth: 360 }}>
           <option value="">{t('As set in Settings (email first, text as backup)')}</option>
-          <option value="EMAIL">✉️ {t('Email only')}</option><option value="SMS">📱 {t('Text message only')}</option><option value="BOTH">{t('Both')}</option>
+          <option value="EMAIL">{t('Email only')}</option><option value="SMS">{t('Text message only')}</option><option value="BOTH">{t('Both')}</option>
         </select>
         <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn" disabled={busy || !reach || reach.cases === 0}>{busy ? t('Sending…') : '📣 ' + t('Send the announcement')}</button>
-          {me.role === 'ADMIN' && <button type="button" className="btn ghost" onClick={saveTpl}>💾 {t('Save as template')}</button>}
+          <button className="btn" disabled={busy || !reach || reach.cases === 0}>{busy ? t('Sending…') : '' + t('Send the announcement')}</button>
+          {me.role === 'ADMIN' && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
         </div>
       </form>
 

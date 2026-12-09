@@ -1,4 +1,5 @@
 import DateInput from '../components/DateInput.jsx'
+import Icon from '../components/Icon.jsx'
 import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
 import { api, upload, blob, downloadPath } from '../api.js'
@@ -52,17 +53,17 @@ function Docs({ e, setErr }) {
     <div className="card">
       <h2>Documents <span className="count">{list.length}</span> <small className="inl">kept in this employee’s file</small></h2>
       {list.map(d => (
-        <div className="filerow" key={d.id}><span className="iicon">📄</span>
+        <div className="filerow" key={d.id}><span className="iicon"><Icon name="file" /></span>
           <div className="grow"><div className="fname">{d.title}</div><small>{d.kind ? d.kind + ' · ' : ''}{fmtSize(d.sizeBytes)} · @{d.uploadedBy}</small></div>
-          {kindOf(d.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/employee-files/' + d.id, d.originalName, d.size)}>👁️ {t('Preview')}</button>}<button className="btn x" title={t('Download')} onClick={() => downloadPath('/employee-files/' + d.id, d.originalName).catch(x => setErr(x.message))}>⬇️</button>
-          <button className="btn x" onClick={() => remove(d)}>🗑️</button></div>
+          {kindOf(d.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/employee-files/' + d.id, d.originalName, d.size)}>{t('Preview')}</button>}<button className="btn x" title={t('Download')} onClick={() => downloadPath('/employee-files/' + d.id, d.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
+          <button className="btn x" onClick={() => remove(d)}><Icon name="trash" /></button></div>
       ))}
       {list.length === 0 && <p className="muted">No documents yet.</p>}
       <div className="grid" style={{ marginTop: 10 }}>
         <div><label>Document name (optional)</label><input value={title} onChange={x => setTitle(x.target.value)} maxLength={160} /></div>
         <div><label>Type</label><select value={kind} onChange={x => setKind(x.target.value)}>{DOC_KINDS.map(k => <option key={k}>{k}</option>)}</select></div>
       </div>
-      <label className="drop">{busy ? 'Uploading…' : '📎 Add a document (PDF, image, Word, Excel · up to 10 MB)'}
+      <label className="drop">{busy ? 'Uploading…' : 'Add a document (PDF, image, Word, Excel · up to 10 MB)'}
         <input type="file" disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label>
     </div>
   )
@@ -106,20 +107,20 @@ function EducationCard({ e, canWrite, setErr }) {
               <small>{r.startYear || r.endYear ? [yr(r.startYear), r.completed ? yr(r.endYear) : t('studying')].filter(Boolean).join(' – ') : ''}{!r.completed && !r.startYear ? t('studying') : ''}</small>
               {r.notes && <small>{r.notes}</small>}
             </div>
-            {canWrite && <><button className="btn x" title="Edit" onClick={() => setForm({ ...r, startYear: yr(r.startYear), endYear: yr(r.endYear), notes: r.notes || '', level: r.level || '', field: r.field || '', institution: r.institution || '' })}>✏️</button>
-              <button className="btn x" title="Remove" onClick={() => remove(r)}>🗑️</button></>}
+            {canWrite && <><button className="btn x" title="Edit" onClick={() => setForm({ ...r, startYear: yr(r.startYear), endYear: yr(r.endYear), notes: r.notes || '', level: r.level || '', field: r.field || '', institution: r.institution || '' })}><Icon name="edit" /></button>
+              <button className="btn x" title="Remove" onClick={() => remove(r)}><Icon name="trash" /></button></>}
           </div>
         ))}
         {rows.length === 0 && <p className="muted" style={{ margin: '2px 0 6px' }}>Nothing recorded yet.</p>}
-        {canWrite && !form && <button className="btn ghost sm" onClick={() => start(kind)}>➕ Add</button>}
+        {canWrite && !form && <button className="btn ghost sm" onClick={() => start(kind)}>Add</button>}
       </div>
     )
   }
   return (
     <div className="card">
       <h2>Education</h2>
-      {group('SPIRITUAL', 'Spiritual education', '⛪')}
-      {group('SECULAR', 'Secular education', '🎓')}
+      {group('SPIRITUAL', 'Spiritual education', '')}
+      {group('SECULAR', 'Secular education', '')}
       {form && (
         <form className="panel" onSubmit={save}>
           <h3 className="sect" style={{ marginTop: 0 }}>{form.id ? 'Edit' : 'Add'} · {form.kind === 'SPIRITUAL' ? 'Spiritual education' : 'Secular education'}</h3>
@@ -164,19 +165,19 @@ function ServiceCard({ e, churches, canWrite, setErr, onChanged }) {
       <ol className="timeline svc">
         {list.map(r => (
           <li key={r.id}>
-            <span className="tdot">{r.endDate ? '⛪' : '📍'}</span>
+            <span className="tdot">{r.endDate ? '' : ''}</span>
             <div className="grow">
               <b>{r.place}</b> {!r.endDate && <span className="badge s-ok">Current</span>}
               <small>{[r.position, [r.startDate ? fmtDay(r.startDate) : '', r.endDate ? fmtDay(r.endDate) : r.startDate ? t('now') : ''].filter(Boolean).join(' → ')].filter(Boolean).join(' · ')}</small>
               {r.notes && <small>{r.notes}</small>}
             </div>
-            {canWrite && <><button className="btn x" title="Edit" onClick={() => setForm({ ...r, position: r.position || '', startDate: r.startDate || '', endDate: r.endDate || '', notes: r.notes || '' })}>✏️</button>
-              <button className="btn x" title="Remove" onClick={() => remove(r)}>🗑️</button></>}
+            {canWrite && <><button className="btn x" title="Edit" onClick={() => setForm({ ...r, position: r.position || '', startDate: r.startDate || '', endDate: r.endDate || '', notes: r.notes || '' })}><Icon name="edit" /></button>
+              <button className="btn x" title="Remove" onClick={() => remove(r)}><Icon name="trash" /></button></>}
           </li>
         ))}
       </ol>
       {list.length === 0 && <p className="muted">No service recorded yet.</p>}
-      {canWrite && !form && <button className="btn ghost sm" onClick={() => setForm({ place: '', position: '', startDate: '', endDate: '', notes: '' })}>➕ Add a place of service</button>}
+      {canWrite && !form && <button className="btn ghost sm" onClick={() => setForm({ place: '', position: '', startDate: '', endDate: '', notes: '' })}>Add a place of service</button>}
       {form && (
         <form className="panel" onSubmit={save}>
           <div className="grid">
@@ -210,15 +211,15 @@ function EduDraft({ items, setItems }) {
       {items.map((r, i) => r.kind === kind && (
         <div className="edu" key={i}><div className="grow"><b>{r.level || r.field || r.institution}</b>
           <small>{[r.field, r.institution, [r.startYear, r.endYear || (r.completed ? '' : t('studying'))].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')}</small></div>
-          <button type="button" className="btn x" onClick={() => setItems(items.filter((_, k) => k !== i))}>🗑️</button></div>))}
+          <button type="button" className="btn x" onClick={() => setItems(items.filter((_, k) => k !== i))}><Icon name="trash" /></button></div>))}
       {!items.some(r => r.kind === kind) && <p className="muted" style={{ margin: '2px 0 6px' }}>{t('Nothing recorded yet.')}</p>}
-      {!row && <button type="button" className="btn ghost sm" onClick={() => setRow(empty(kind))}>➕ {t('Add')}</button>}
+      {!row && <button type="button" className="btn ghost sm" onClick={() => setRow(empty(kind))}>{t('Add')}</button>}
     </div>
   )
   return (
     <>
-      {group('SPIRITUAL', 'Spiritual education', '⛪')}
-      {group('SECULAR', 'Secular education', '🎓')}
+      {group('SPIRITUAL', 'Spiritual education', '')}
+      {group('SECULAR', 'Secular education', '')}
       {row && (
         <div className="panel">
           <h3 className="sect" style={{ marginTop: 0 }}>{t('Add')} · {t(row.kind === 'SPIRITUAL' ? 'Spiritual education' : 'Secular education')}</h3>
@@ -249,12 +250,12 @@ function SvcDraft({ items, setItems, churches }) {
       <p className="hint">{t('The church and position you entered in step 1 are recorded as the current place of service. Add the places served before, and any other role held now, here. The same church can be added again with a different position.')}</p>
       <ol className="timeline svc">
         {items.map((r, i) => (
-          <li key={i}><span className="tdot">{r.endDate ? '⛪' : '📍'}</span>
+          <li key={i}><span className="tdot">{r.endDate ? '' : ''}</span>
             <div className="grow"><b>{r.place}</b><small>{[r.position, [r.startDate, r.endDate || (r.startDate ? t('now') : '')].filter(Boolean).join(' → ')].filter(Boolean).join(' · ')}</small></div>
-            <button type="button" className="btn x" onClick={() => setItems(items.filter((_, k) => k !== i))}>🗑️</button></li>))}
+            <button type="button" className="btn x" onClick={() => setItems(items.filter((_, k) => k !== i))}><Icon name="trash" /></button></li>))}
       </ol>
       {items.length === 0 && <p className="muted">{t('No service recorded yet.')}</p>}
-      {!row && <button type="button" className="btn ghost sm" onClick={() => setRow({ place: '', position: '', startDate: '', endDate: '', notes: '' })}>➕ {t('Add a place of service')}</button>}
+      {!row && <button type="button" className="btn ghost sm" onClick={() => setRow({ place: '', position: '', startDate: '', endDate: '', notes: '' })}>{t('Add a place of service')}</button>}
       {row && (
         <div className="panel">
           <div className="grid">
@@ -288,9 +289,9 @@ function CasesCard({ e, onOpenCase }) {
       {d && d.cases.length === 0 && <p className="muted">{t('No cases yet.')}</p>}
       {d && d.cases.map(c => (
         <button type="button" key={c.caseId} className={'pcase' + (c.hasCourt ? ' court' : '')} onClick={() => onOpenCase && onOpenCase(c.caseId)}>
-          <span className="pc-top"><b>{fmtCode(c.code)}</b><span className={'badge ' + STATUS[c.status].cls}>{t(STATUS[c.status].label)}</span>{c.hasCourt && <span className="badge s-court">⚖️ {t('Court')}</span>}</span>
+          <span className="pc-top"><b>{fmtCode(c.code)}</b><span className={'badge ' + STATUS[c.status].cls}>{t(STATUS[c.status].label)}</span>{c.hasCourt && <span className="badge s-court">{t('Court')}</span>}</span>
           <small>{t(ROLE[c.role] || '')} · {fmtDate(c.createdAt)}</small>
-          <span className="pc-issues">{c.issues.map((i, k) => <span key={k} className={'catchip' + (i.court ? ' court' : '')}>{i.court ? '⚖️ ' : ''}{i.category}{i.status === 'RESOLVED' ? ' ✅' : ''}</span>)}</span>
+          <span className="pc-issues">{c.issues.map((i, k) => <span key={k} className={'catchip' + (i.court ? ' court' : '')}>{i.court ? '' : ''}{i.category}{i.status === 'RESOLVED' ? ' ' : ''}</span>)}</span>
         </button>))}
       {d && d.hidden > 0 && <p className="muted">{t('{n} more cases you do not have access to.', { n: d.hidden })}</p>}
       {e.notes && <><h2 style={{ marginTop: 14 }}>{t('Notes')}</h2><p className="notes">{e.notes}</p></>}
@@ -310,7 +311,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
   }
   const renew = async () => {
     if (!(await askConfirm(t('The new card will be valid for five more years from today.'), { title: 'Renew the card?', confirmText: 'Renew' }))) return
-    try { const n = await api(`/employees/${e.id}/renew`, { method: 'POST' }); setE(n); onChanged(); setOk(t('Card renewed ✅')) } catch (x) { setErr(x.message) }
+    try { const n = await api(`/employees/${e.id}/renew`, { method: 'POST' }); setE(n); onChanged(); setOk(t('Card renewed ')) } catch (x) { setErr(x.message) }
   }
   const print = async () => { setErr(''); try { if (!(await printIdCard(e))) setErr(t('Please allow pop-ups to print the card.')) } catch (x) { setErr(x.message || String(x)) } }
   return (
@@ -319,37 +320,37 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
       <div className="dossier">
         <div className="phbox">
           <div className="photo"><AuthImg path={`/employees/${e.id}/photo`} version={ver} alt={e.fullName} fallback={<span className="ph">{initial(e.fullName)}</span>} /></div>
-          {canWrite && <label className="btn ghost sm" style={{ margin: '8px 0 0' }}>📷 {e.hasPhoto ? 'Change photo' : 'Add photo'}<input type="file" hidden accept=".jpg,.jpeg,.png,.webp" onChange={setPhoto} /></label>}
+          {canWrite && <label className="btn ghost sm" style={{ margin: '8px 0 0' }}>{e.hasPhoto ? 'Change photo' : 'Add photo'}<input type="file" hidden accept=".jpg,.jpeg,.png,.webp" onChange={setPhoto} /></label>}
         </div>
         <div className="dhead">
           <h1 style={{ margin: 0 }}>{personName(e)}</h1>
           <div className="muted">{[e.profession, e.position].filter(Boolean).join(' · ') || WORKING[e.workingStatus]}</div>
           {e.employeeId ? <>
-            <div className="idnum">🪪 {fmtId(e.employeeId)}</div>
+            <div className="idnum">{fmtId(e.employeeId)}</div>
             <span className={'badge ' + (e.idExpired ? 's-court' : 's-ok')}>{e.idExpired ? t('Card expired {d}', { d: fmtDay(e.idExpiresOn) }) : t('Valid until {d}', { d: fmtDay(e.idExpiresOn) })}</span>
           </> : <div className="muted">No employee ID (not an employee).</div>}
           <div className="iact" style={{ marginTop: 12 }}>
-            {e.employeeId && <button className="btn sm" onClick={print}>🖨️ {t('Print ID card')}</button>}
-            {canWrite && e.employeeId && <button className="btn ghost sm" onClick={renew}>🔄 Renew card</button>}
-            {canWrite && <button className="btn ghost sm" onClick={() => onEdit(e)}>✏️ Edit</button>}
-            <button className="btn ghost sm" onClick={() => onSeeCases(e.fullName)}>📁 See cases ({e.totalCases})</button>
+            {e.employeeId && <button className="btn sm" onClick={print}>{t('Print ID card')}</button>}
+            {canWrite && e.employeeId && <button className="btn ghost sm" onClick={renew}>Renew card</button>}
+            {canWrite && <button className="btn ghost sm" onClick={() => onEdit(e)}>Edit</button>}
+            <button className="btn ghost sm" onClick={() => onSeeCases(e.fullName)}>See cases ({e.totalCases})</button>
           </div>
         </div>
       </div>
       <div className="cols">
         <div>
-          <div className="card"><h2 className="cardhead">Personal{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>✏️ {t('Update')}</button>}</h2>
+          <div className="card"><h2 className="cardhead">Personal{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>{t('Update')}</button>}</h2>
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="First name" v={e.firstName} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Middle name" v={e.middleName} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Last name" v={e.lastName} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Mother’s name" v={e.motherName} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Gender" v={e.gender ? (e.gender === 'MALE' ? 'Male' : 'Female') : ''} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Date of birth" v={e.birthDate ? fmtDay(e.birthDate) + (age != null ? ` (${age})` : '') : ''} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Phone" v={[e.phone, ...(e.extraPhones || [])].filter(Boolean).join(' · ') || (e.phoneExempt ? t('No phone (allowed by admin)') : '')} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Email" v={e.email} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Address" v={e.address} />
           </div>
-          <div className="card"><h2 className="cardhead">Spiritual life{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>✏️ {t('Update')}</button>}</h2>
+          <div className="card"><h2 className="cardhead">Spiritual life{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>{t('Update')}</button>}</h2>
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Christian name" v={e.christianName} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Father confessor" v={e.fatherConfessor} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Service" v={SPIRITUAL_RANK[e.spiritualRank] ? t(SPIRITUAL_RANK[e.spiritualRank]) : ''} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Ordained on" v={e.ordainedOn ? fmtDay(e.ordainedOn) : ''} />
           </div>
-          <div className="card"><h2 className="cardhead">Work{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>✏️ {t('Update')}</button>}</h2>
+          <div className="card"><h2 className="cardhead">Work{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>{t('Update')}</button>}</h2>
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Church" v={e.churchName} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Working status" v={WORKING[e.workingStatus]} />
             <Row onEdit={canWrite ? () => onEdit(e) : null} k="Profession" v={e.profession} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Position at the church" v={e.position} />
             {(e.salary != null || canWrite) && <Row onEdit={canWrite ? () => onEdit(e) : null} k="Monthly salary" v={money(e.salary)} />}<Row onEdit={canWrite ? () => onEdit(e) : null} k="Hired on" v={e.hireDate ? fmtDay(e.hireDate) : ''} /><Row onEdit={canWrite ? () => onEdit(e) : null} k="Church’s own number" v={e.churchRef} />
@@ -420,7 +421,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
         if (missed.length) note += ' · ' + t('These were not saved: {f}', { f: missed.join(', ') })
       }
       if (photo) { try { await upload(`/employees/${saved.id}/photo`, photo); saved.hasPhoto = true } catch (x) { note = ' · ' + x.message } }
-      setForm(null); setPhoto(null); setStep(0); setEduDraft([]); setSvcDraft([]); setOk(t('Employee saved ✅') + note); load()
+      setForm(null); setPhoto(null); setStep(0); setEduDraft([]); setSvcDraft([]); setOk(t('Employee saved ') + note); load()
       setView(await api('/employees/' + saved.id))
       window.scrollTo({ top: 0 })
     } catch (x) { setErr(x.message) }
@@ -466,8 +467,8 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
       <div className="emp-head">
         <div><h1>{t('Employees')}</h1><p className="muted">{t('Type an employee ID when registering a case to bring back all their details.')}</p></div>
         {!form && <div className="chx-actions">
-          {canWrite && <button className="btn ghost" onClick={() => setShowBulk(!showBulk)}>📥 {t('Import list')}</button>}
-          {canWrite && <button className="btn" style={{ margin: 0 }} onClick={() => { setForm({ ...blank }); setPhoto(null) }}>➕ {t('Register employee')}</button>}
+          {canWrite && <button className="btn ghost" onClick={() => setShowBulk(!showBulk)}>{t('Import list')}</button>}
+          {canWrite && <button className="btn" style={{ margin: 0 }} onClick={() => { setForm({ ...blank }); setPhoto(null) }}>{t('Register employee')}</button>}
         </div>}
       </div>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
@@ -484,18 +485,18 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
         <div className="card">
           <h2>Import the church’s employee list</h2>
           <div className="filepick">
-            <label className="drop">📂 {t('Choose an Excel (.xlsx) or CSV file')}<input type="file" accept={SHEET_ACCEPT} onChange={pickFile} /></label>
-            <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={() => downloadCsv('employees-template.csv', COLS, ['EMP-0001', 'Abebe', 'Kebede', 'Tadesse', 'Almaz', 'Kidist Selassie Church', '0911000000', '', 'Accountant', 'Cashier', 'M', '1990-04-12', '2018-09-01', 'Addis Ababa', 'Gebre Mariam', ''])}>⬇ {t('Download the template')}</button>
+            <label className="drop">{t('Choose an Excel (.xlsx) or CSV file')}<input type="file" accept={SHEET_ACCEPT} onChange={pickFile} /></label>
+            <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={() => downloadCsv('employees-template.csv', COLS, ['EMP-0001', 'Abebe', 'Kebede', 'Tadesse', 'Almaz', 'Kidist Selassie Church', '0911000000', '', 'Accountant', 'Cashier', 'M', '1990-04-12', '2018-09-01', 'Addis Ababa', 'Gebre Mariam', ''])}>{t('Download the template')}</button>
           </div>
           <p className="hint">{t('Or paste')} Paste from Excel or a CSV file. First line = column names: <code>churchRef, firstName, middleName, lastName, motherName, church, phone, email, profession, position, gender, birthDate, hireDate, address, christianName, fatherConfessor</code>. Everyone gets a new 12-digit employee ID automatically. People already on the list (same ID or church number) are updated. Photos and documents are added afterwards on each profile.</p>
           <textarea rows={6} value={bulk} onChange={e => setBulk(e.target.value)} placeholder={'churchRef,firstName,middleName,lastName,motherName,church,profession\nEMP-0001,Abebe,Kebede,Tadesse,Almaz,Kidist Selassie Church,Accountant'} />
-          <button className="btn" onClick={doImport}>📥 Import</button>
+          <button className="btn" onClick={doImport}>Import</button>
         </div>
       )}
 
       {form && (
         <form className="card" onSubmit={save}>
-          <h2>{form.id ? 'Edit employee' : 'Register employee'}{form.employeeId && <span className="idnum sm"> 🪪 {fmtId(form.employeeId)}</span>}</h2>
+          <h2>{form.id ? 'Edit employee' : 'Register employee'}{form.employeeId && <span className="idnum sm"> {fmtId(form.employeeId)}</span>}</h2>
           {!form.id && <p className="hint">{t('The employee ID (12 digits) is created automatically when you save.')}</p>}
           {!form.id && (
             <ol className="steps">{STEPS.map((x, i) => <li key={x} className={i === step ? 'on' : i < step ? 'done' : ''}><span>{i < step ? '✓' : i + 1}</span>{t(x)}</li>)}</ol>
@@ -534,11 +535,11 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
               {(form.extraPhones || []).map((ph, k) => (
                 <div className="phrow" key={k}>
                   <input value={ph} onChange={e => setForm({ ...form, extraPhones: form.extraPhones.map((x, j) => (j === k ? e.target.value : x)) })} inputMode="tel" maxLength={40} placeholder={t('Another phone number (optional)')} />
-                  <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, extraPhones: form.extraPhones.filter((_, j) => j !== k) })}>✕</button>
+                  <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, extraPhones: form.extraPhones.filter((_, j) => j !== k) })}><Icon name="close" /></button>
                 </div>
               ))}
               <div className="phtools">
-                {(form.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, extraPhones: [...(form.extraPhones || []), ''] })}>➕ {t('Add another phone number')}</button>}
+                {(form.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, extraPhones: [...(form.extraPhones || []), ''] })}>{t('Add another phone number')}</button>}
                 {me.role === 'ADMIN' && <label className="chk"><input type="checkbox" checked={!!form.phoneExempt} onChange={e => setForm({ ...form, phoneExempt: e.target.checked })} /> {t('This person has no phone (admin allows it)')}</label>}
               </div>
             </div>
@@ -574,7 +575,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
                 <td>{e.position || e.profession || '—'}</td>
                 <td><span className={'ws ws-' + e.workingStatus}>{t(WORKING[e.workingStatus])}</span></td>
                 <td>{e.phone || '—'}</td>
-                <td className="r"><span className="badge s-open">{e.totalCases}</span>{e.complaintsAgainst > 0 && <span className="badge s-ref" title={t('Reported on')} style={{ marginLeft: 6 }}>⚠️ {e.complaintsAgainst}</span>}</td>
+                <td className="r"><span className="badge s-open">{e.totalCases}</span>{e.complaintsAgainst > 0 && <span className="badge s-ref" title={t('Reported on')} style={{ marginLeft: 6 }}>{e.complaintsAgainst}</span>}</td>
               </tr>))}
           </tbody>
         </table>

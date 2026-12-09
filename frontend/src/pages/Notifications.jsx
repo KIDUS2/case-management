@@ -27,8 +27,8 @@ export default function Notifications({ onOpen, onChanged, channel = null }) {
 
   return (
     <>
-      <div className="head"><div><h1>{sub ? '🏙️ ' + t('From sub-cities') : 'Notifications'}</h1><p className="muted">{sub ? t('Cases, solutions and news sent by the sub-city offices. They come only to you.') : 'News about the cases you registered or the issues sent to your department.'}</p></div>
-        {data?.unread > 0 && <button className="btn ghost" onClick={readAll}>✔ Mark all as read</button>}</div>
+      <div className="head"><div><h1>{sub ? '' + t('From sub-cities') : 'Notifications'}</h1><p className="muted">{sub ? t('Cases, solutions and news sent by the sub-city offices. They come only to you.') : 'News about the cases you registered or the issues sent to your department.'}</p></div>
+        {data?.unread > 0 && <button className="btn ghost" onClick={readAll}>Mark all as read</button>}</div>
       {err && <div className="err">{err}</div>}
       <div className="lbar"><div className="tabs" style={{ margin: 0 }}>
         <button className={'chip' + (tab === 'unread' ? ' on' : '')} onClick={() => setTab('unread')}>{data ? t('Unread ({n})', { n: data.unread }) : t('Unread')}</button>
@@ -36,10 +36,10 @@ export default function Notifications({ onOpen, onChanged, channel = null }) {
       </div><DateFilter value={period} onChange={setPeriod} /></div>
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {!data && !err && <Skeleton rows={5} />}
-        {data && data.items.length === 0 && <div className="empty">🔔<br />{tab === 'unread' ? 'You are all caught up.' : 'No notifications yet.'}</div>}
+        {data && data.items.length === 0 && <div className="empty"><br />{tab === 'unread' ? 'You are all caught up.' : 'No notifications yet.'}</div>}
         {data && data.items.map(n => (
           <button key={n.id} className={'nitem' + (n.read ? '' : ' unread') + (n.channel === 'SUBCITY' ? ' subc' : '')} onClick={() => click(n)} title={fmtDate(n.createdAt)}>
-            <span className="nicon">{NOTE_ICON[n.type] || '🔔'}</span>
+            <span className="nicon">{NOTE_ICON[n.type] || ''}</span>
             <span className="grow"><b>{n.title}</b>{n.body && <span className="nbody">{n.body}</span>}<small>{n.subCity ? n.subCity + ' · ' : ''}{ago(n.createdAt)}</small></span>
             {!n.read && <span className="udot" />}
           </button>

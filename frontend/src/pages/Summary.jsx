@@ -115,7 +115,7 @@ export default function Summary({ me, onOpen }) {
             <option value="">{t('Any department')}</option>
             {depts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'🔍 ' + t('Name, church or case code')} />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'' + t('Name, church or case code')} />
         </div>
       </div>
 
@@ -140,7 +140,7 @@ export default function Summary({ me, onOpen }) {
               <h2>{me.role === 'ADMIN' ? t('Waiting for your decision') : t('Church replies waiting for the administrator')} <span className="count">{d.waitingForAdmin.length}</span></h2>
               {d.waitingForAdmin.map(w => (
                 <button key={w.id} className="mini" onClick={() => onOpen(w.caseId)}>
-                  <span className="mrow"><span className="avatar sm">💬</span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>
+                  <span className="mrow"><span className="avatar sm"></span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>
                     <small>{w.departmentName ? w.departmentName + ' · ' : ''}{(w.finding || '').slice(0, 110)}{(w.finding || '').length > 110 ? '…' : ''}</small></span></span>
                   <span className="badge s-ref">{t('Decide')}</span>
                 </button>
@@ -150,20 +150,20 @@ export default function Summary({ me, onOpen }) {
 
           {d.escalations.length > 0 && (
             <div className="card pending esc">
-              <h2>🚨 {t('Late: not solved by the date')} <span className="count">{d.escalations.length}</span></h2>
+              <h2>{t('Late: not solved by the date')} <span className="count">{d.escalations.length}</span></h2>
               <p className="hint">{t('These issues passed their date in the department. The administrator was told automatically.')}</p>
               {d.escalations.map(e => (
                 <button key={e.caseId + e.department + e.category} className="mini" onClick={() => onOpen(e.caseId)}>
                   <span className="mrow"><span className="avatar sm">{CATEGORY[e.category].icon}</span><span><b>{fmtCode(e.code)} · {e.churchName}{e.subCity ? ' · ' + e.subCity : ''}</b>
                     <small>{e.department} · {t(CATEGORY[e.category].label)}</small></span></span>
-                  <span className="flag late">⏰ {t('{n} days late', { n: e.daysLate })}{e.urgent ? ' · 🔥' : ''}</span>
+                  <span className="flag late">{t('{n} days late', { n: e.daysLate })}{e.urgent ? ' · ' : ''}</span>
                 </button>
               ))}
             </div>
           )}
 
           <div className="card">
-            <h2>📍 {t('Issues by sub-city')}</h2>
+            <h2>{t('Issues by sub-city')}</h2>
             <p className="hint">{t('Where the issues come from, and what kind they are.')}</p>
             <SubCityTable rows={d.subCities} />
           </div>
@@ -179,7 +179,7 @@ export default function Summary({ me, onOpen }) {
 
           {d.leaders.length > 0 && (
             <div className="card">
-              <h2>✝️ {t('Issues involving leaders and priests')} <span className="count">{d.leaders.length}</span></h2>
+              <h2>{t('Issues involving leaders and priests')} <span className="count">{d.leaders.length}</span></h2>
               <div className="tablewrap">
                 <table className="sumtable">
                   <thead><tr><th>{t('Leader')}</th><th>{t('Church')}</th><th>{t('Case')}</th><th>{t('In the case')}</th><th>{t('Issues')}</th><th>{t('Resolved')}</th><th>{t('Status')}</th></tr></thead>
@@ -202,7 +202,7 @@ export default function Summary({ me, onOpen }) {
           <div className="card">
             <div className="sumhead">
               <h2>{t('All cases in this view')} <span className="count">{d.total}</span></h2>
-              <button className="btn ghost sm" style={{ margin: 0 }} onClick={exportAll}>⬇ {t('Download as CSV')}</button>
+              <button className="btn ghost sm" style={{ margin: 0 }} onClick={exportAll}>{t('Download as CSV')}</button>
             </div>
             {d.rows.length === 0 ? <p className="muted">{t('No cases match these filters.')}</p> : (
               <div className="tablewrap">
@@ -218,7 +218,7 @@ export default function Summary({ me, onOpen }) {
                       <td><span className={'badge ' + STATUS[r.status].cls}>{t(STATUS[r.status].label)}</span></td>
                       <td>{r.resolvedCount}/{r.issueCount}</td>
                       <td>{r.departments.join(', ') || '—'}</td>
-                      <td>{r.openInquiries > 0 && <span className="badge s-ref" title={t('Church comment in progress')}>💬 {r.openInquiries}</span>}</td>
+                      <td>{r.openInquiries > 0 && <span className="badge s-ref" title={t('Church comment in progress')}>{r.openInquiries}</span>}</td>
                     </tr>))}
                   </tbody>
                 </table>

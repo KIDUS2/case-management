@@ -3,7 +3,7 @@ import { getLang, setLang, t } from '../i18n.js'
 import { getCal, setCal } from '../ethcal.js'
 
 const ORDER = ['system', 'light', 'dark']
-const ICON = { system: '🖥️', light: '☀️', dark: '🌙' }
+const ICON = { system: '', light: '', dark: '' }
 const LABEL = { system: 'Same as device', light: 'Light mode', dark: 'Dark mode' }
 
 export const getTheme = () => { try { const v = localStorage.getItem('theme'); return ORDER.includes(v) ? v : 'system' } catch { return 'system' } }

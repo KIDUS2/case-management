@@ -1,4 +1,5 @@
 import { previewFile, kindOf } from '../preview.js'
+import Icon from '../components/Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload, downloadPath } from '../api.js'
 import { t, locale } from '../i18n.js'
@@ -10,9 +11,9 @@ const money = n => Number(n || 0).toLocaleString(locale(), { maximumFractionDigi
 
 /** Pulls latitude and longitude out of "9.03, 38.74" or out of a pasted Google Maps / OpenStreetMap link. */
 const FAC = {
-  HALL: { icon: '🏛️', label: 'Hall' }, SCHOOL: { icon: '🏫', label: 'School' }, CLINIC: { icon: '🏥', label: 'Clinic' },
-  LIBRARY: { icon: '📚', label: 'Library' }, CEMETERY: { icon: '🪦', label: 'Cemetery' }, GUEST_HOUSE: { icon: '🛏️', label: 'Guest house' },
-  HOLY_WATER: { icon: '💧', label: 'Holy water (tsebel)' }, RENTAL: { icon: '🏬', label: 'Rental property' }, PARKING: { icon: '🅿️', label: 'Parking' }, OTHER: { icon: '🧱', label: 'Other' },
+  HALL: { icon: '', label: 'Hall' }, SCHOOL: { icon: '', label: 'School' }, CLINIC: { icon: '', label: 'Clinic' },
+  LIBRARY: { icon: '', label: 'Library' }, CEMETERY: { icon: '', label: 'Cemetery' }, GUEST_HOUSE: { icon: '', label: 'Guest house' },
+  HOLY_WATER: { icon: '', label: 'Holy water (tsebel)' }, RENTAL: { icon: '', label: 'Rental property' }, PARKING: { icon: '🅿', label: 'Parking' }, OTHER: { icon: '', label: 'Other' },
 }
 const COND = { GOOD: 'Good', FAIR: 'Fair', NEEDS_REPAIR: 'Needs repair' }
 export function parseLocation(text) {
@@ -32,8 +33,8 @@ function MapView({ lat, lng }) {
     <div className="cmap">
       <iframe title={t('Map')} src={src} loading="lazy" referrerPolicy="no-referrer" />
       <div className="cmap-links">
-        <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noreferrer">📍 {t('Open in Google Maps')}</a>
-        <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noreferrer">🧭 {t('Directions')}</a>
+        <a href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`} target="_blank" rel="noreferrer">{t('Open in Google Maps')}</a>
+        <a href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`} target="_blank" rel="noreferrer">{t('Directions')}</a>
         <small>{lat.toFixed(5)}, {lng.toFixed(5)}</small>
       </div>
     </div>
@@ -124,8 +125,8 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
     <>
       <button className="btn ghost back" onClick={onBack}>← {t('Churches')}</button>
       <div className="cp-head card">
-        <div className="cp-title"><span className="cp-icon">⛪</span>
-          <div><h1>{p.name}</h1><p className="muted">{p.subCity ? '📍 ' + p.subCity : t('Sub-city not set')}{p.patronSaint ? ' · ' + p.patronSaint : ''}{p.establishedYear ? ' · ' + t('since {y}', { y: p.establishedYear }) : ''}</p></div></div>
+        <div className="cp-title"><span className="cp-icon"></span>
+          <div><h1>{p.name}</h1><p className="muted">{p.subCity ? '' + p.subCity : t('Sub-city not set')}{p.patronSaint ? ' · ' + p.patronSaint : ''}{p.establishedYear ? ' · ' + t('since {y}', { y: p.establishedYear }) : ''}</p></div></div>
         <div className="cp-stats">
           <div><b>{staff ? leaders.length + others.length : '–'}</b><span>{t('Employees on staff')}</span></div>
           <div><b>{staff ? leaders.length : '–'}</b><span>{t('Leaders and priests')}</span></div>
@@ -144,7 +145,7 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
                 <Row k={t('Established')} v={p.establishedYear} /><Row k={t('Land area')} v={p.landArea} /><Row k={t('Carta number')} v={p.cartaNumber} />
                 {p.notes && <p className="notes" style={{ marginTop: 10 }}>{p.notes}</p>}
                 {!p.address && !p.phone && !p.cartaNumber && !p.notes && <p className="muted">{t('Nothing recorded yet.')}</p>}
-                {canWrite && <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={start}>✏️ {t('Edit details and location')}</button>}
+                {canWrite && <button className="btn ghost sm" style={{ marginTop: 12 }} onClick={start}>{t('Edit details and location')}</button>}
               </>
             ) : (
               <form onSubmit={save}>
@@ -164,8 +165,8 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
                   <div><label>{t('Latitude')}</label><input inputMode="decimal" value={form.latitude} onChange={f('latitude')} placeholder="9.0300" /></div>
                   <div><label>{t('Longitude')}</label><input inputMode="decimal" value={form.longitude} onChange={f('longitude')} placeholder="38.7400" /></div>
                 </div>
-                <div className="phtools"><button type="button" className="btn ghost sm" onClick={here}>🎯 {t('Use my current location')}</button>
-                  {(form.latitude !== '' || form.longitude !== '') && <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, latitude: '', longitude: '' })}>✕ {t('Remove location')}</button>}</div>
+                <div className="phtools"><button type="button" className="btn ghost sm" onClick={here}>{t('Use my current location')}</button>
+                  {(form.latitude !== '' || form.longitude !== '') && <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, latitude: '', longitude: '' })}>✕{t('Remove location')}</button>}</div>
                 <label>{t('Notes')}</label><textarea rows={3} value={form.notes} onChange={f('notes')} maxLength={4000} />
                 <div className="iact"><button className="btn sm">{t('Save')}</button><button type="button" className="btn ghost sm" onClick={() => setForm(null)}>{t('Cancel')}</button></div>
               </form>
@@ -177,10 +178,10 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
               <div className="filerow" key={x.id}><span className="iicon">{(FAC[x.kind] || FAC.OTHER).icon}</span>
                 <div className="grow"><div className="fname">{x.name || t((FAC[x.kind] || FAC.OTHER).label)}</div>
                   <small>{t((FAC[x.kind] || FAC.OTHER).label)}{x.capacity != null ? ' · ' + t('{n} people', { n: x.capacity }) : ''}{x.condition ? ' · ' + t(COND[x.condition]) : ''}{x.notes ? ' · ' + x.notes : ''}</small></div>
-                {canWrite && <button className="btn x" aria-label={t('Edit')} onClick={() => setFac({ id: x.id, kind: x.kind, name: x.name || '', capacity: x.capacity ?? '', condition: x.condition || '', notes: x.notes || '' })}>✏️</button>}
-                {canWrite && <button className="btn x" aria-label={t('Delete')} onClick={() => removeFac(x)}>🗑️</button>}</div>))}
+                {canWrite && <button className="btn x" aria-label={t('Edit')} onClick={() => setFac({ id: x.id, kind: x.kind, name: x.name || '', capacity: x.capacity ?? '', condition: x.condition || '', notes: x.notes || '' })}><Icon name="edit" /></button>}
+                {canWrite && <button className="btn x" aria-label={t('Delete')} onClick={() => removeFac(x)}><Icon name="trash" /></button>}</div>))}
             {facs && facs.length === 0 && !fac && <p className="muted">{t('No facilities recorded yet.')}</p>}
-            {canWrite && !fac && <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={() => setFac({ kind: 'HALL', name: '', capacity: '', condition: '', notes: '' })}>➕ {t('Add a facility')}</button>}
+            {canWrite && !fac && <button className="btn ghost sm" style={{ marginTop: 10 }} onClick={() => setFac({ kind: 'HALL', name: '', capacity: '', condition: '', notes: '' })}>{t('Add a facility')}</button>}
             {fac && (
               <form onSubmit={saveFac} style={{ marginTop: 10 }}>
                 <div className="grid">
@@ -197,10 +198,10 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
 
           <div className="card"><h2>{t('Documents')} <span className="count">{files ? files.length : 0}</span> <small className="inl">{t('carta, maps, letters')}</small></h2>
             {(files || []).map(d => (
-              <div className="filerow" key={d.id}><span className="iicon">{d.kind === 'CARTA' ? '📜' : d.kind === 'MAP' ? '🗺️' : d.kind === 'PHOTO' ? '🖼️' : '📄'}</span>
+              <div className="filerow" key={d.id}><span className="iicon">{d.kind === 'CARTA' ? '' : d.kind === 'MAP' ? '' : d.kind === 'PHOTO' ? '' : ''}</span>
                 <div className="grow"><div className="fname">{d.title}</div><small>{t(KINDS[d.kind])} · {fmtSize(d.sizeBytes)} · @{d.uploadedBy}</small></div>
-                {kindOf(d.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/church-files/' + d.id, d.originalName, d.sizeBytes)}>👁️ {t('Preview')}</button>}<button className="btn x" title={t('Download')} onClick={() => downloadPath('/church-files/' + d.id, d.originalName).catch(x => setErr(x.message))}>⬇️</button>
-                {canWrite && <button className="btn x" onClick={() => remove(d)}>🗑️</button>}</div>))}
+                {kindOf(d.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/church-files/' + d.id, d.originalName, d.sizeBytes)}>{t('Preview')}</button>}<button className="btn x" title={t('Download')} onClick={() => downloadPath('/church-files/' + d.id, d.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
+                {canWrite && <button className="btn x" onClick={() => remove(d)}><Icon name="trash" /></button>}</div>))}
             {files && files.length === 0 && <p className="muted">{t('No documents yet.')}</p>}
             {canWrite && (
               <>
@@ -208,7 +209,7 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
                   <div><label>{t('Type')}</label><select value={kind} onChange={e => setKind(e.target.value)}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>
                   <div><label>{t('Document name (optional)')}</label><input value={title} onChange={e => setTitle(e.target.value)} maxLength={160} /></div>
                 </div>
-                <label className="drop">{busy ? t('Uploading…') : '📎 ' + t('Add a document (PDF, image, Word, Excel · up to 10 MB)')}<input type="file" disabled={busy} onChange={pick} accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" /></label>
+                <label className="drop">{busy ? t('Uploading…') : '' + t('Add a document (PDF, image, Word, Excel · up to 10 MB)')}<input type="file" disabled={busy} onChange={pick} accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.txt" /></label>
               </>
             )}
           </div>
@@ -217,7 +218,7 @@ export default function ChurchProfile({ church, canWrite, isAdmin, onBack, onCha
         <div>
           <div className="card"><h2>{t('Location on the map')}</h2>
             {located ? <MapView lat={p.latitude} lng={p.longitude} />
-              : <div className="cmap-empty"><span>🗺️</span><p className="muted">{t('No location yet.')}</p>{canWrite && <button className="btn ghost sm" onClick={start}>➕ {t('Add the location')}</button>}</div>}
+              : <div className="cmap-empty"><span></span><p className="muted">{t('No location yet.')}</p>{canWrite && <button className="btn ghost sm" onClick={start}>{t('Add the location')}</button>}</div>}
           </div>
           <div className="card"><h2>{t('Leaders and staff')} <span className="count">{staff ? leaders.length + others.length : 0}</span></h2>
             {staff === null && <p className="muted">…</p>}

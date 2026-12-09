@@ -75,7 +75,7 @@ public class SubcityReferralService {
         // addressed to the administrator (and to whoever sent the case), on the sub-city channel
         List<AppUser> who = new ArrayList<>(users.findByRoleAndActiveTrue(Role.ADMIN));
         users.findByUsername(s.getSentBy()).ifPresent(who::add);
-        notifier.sendFromSubCity(who, "SUBCITY_REPLY", s.getSubCity(), "🏙️ " + s.getSubCity() + " sent its solution · case " + code(c), s.getSolution(), c.getId(), c.getCode(), actor.getUsername());
+        notifier.sendFromSubCity(who, "SUBCITY_REPLY", s.getSubCity(), "" + s.getSubCity() + " sent its solution · case " + code(c), s.getSolution(), c.getId(), c.getCode(), actor.getUsername());
         return toDto(s, c);
     }
 

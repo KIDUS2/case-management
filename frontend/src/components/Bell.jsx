@@ -26,17 +26,17 @@ export default function Bell({ unread, ring, onOpenCase, onSeeAll, onChanged }) 
   return (
     <div className="bellwrap" ref={wrap}>
       <button className={'bellbtn' + (ring ? ' ring' : '')} onClick={() => setOpen(o => !o)} aria-label={`Notifications, ${unread} unread`}>
-        🔔{unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
+        {unread > 0 && <span className="dot">{unread > 99 ? '99+' : unread}</span>}
       </button>
       {open && (
         <div className="bpanel">
           <div className="bhead"><b>Notifications</b>{unread > 0 && <button className="linkbtn" onClick={readAll}>Mark all read</button>}</div>
           <div className="blist">
             {items === null && <div className="gmsg">Loading…</div>}
-            {items && items.length === 0 && <div className="gmsg">You are all caught up. 🎉</div>}
+            {items && items.length === 0 && <div className="gmsg">You are all caught up. </div>}
             {items && items.map(n => (
               <button key={n.id} className={'nitem' + (n.read ? '' : ' unread')} onClick={() => click(n)}>
-                <span className="nicon">{NOTE_ICON[n.type] || '🔔'}</span>
+                <span className="nicon">{NOTE_ICON[n.type] || ''}</span>
                 <span className="grow"><b>{n.title}</b>{n.body && <span className="nbody">{n.body}</span>}<small>{ago(n.createdAt)}</small></span>
                 {!n.read && <span className="udot" />}
               </button>

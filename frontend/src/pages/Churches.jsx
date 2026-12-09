@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { readSheetFile, gridFromText, downloadCsv, SHEET_ACCEPT } from '../sheet.js'
@@ -52,7 +53,7 @@ export default function Churches({ me }) {
 
   const add = async e => {
     e.preventDefault(); setErr(''); setOk('')
-    try { await api('/churches', { method: 'POST', body: { name, subCity: sub || null } }); setName(''); setOk(t('Church added ⛪')); load() } catch (x) { setErr(x.message) }
+    try { await api('/churches', { method: 'POST', body: { name, subCity: sub || null } }); setName(''); setOk(t('Church added ')); load() } catch (x) { setErr(x.message) }
   }
   const addBulk = async () => {
     setErr(''); setOk('')
@@ -99,8 +100,8 @@ export default function Churches({ me }) {
       <div className="chx-head">
         <div><h1>{t('Churches')}</h1><p className="muted">{t('These appear when registering a case.')}</p></div>
         {admin && <div className="chx-actions">
-          <button className={'btn ghost' + (panel === 'file' || panel === 'paste' ? ' on' : '')} onClick={() => toggle('file')}>📥 {t('Import')}</button>
-          <button className="btn" style={{ margin: 0 }} onClick={() => toggle('one')}>➕ {t('Add church')}</button>
+          <button className={'btn ghost' + (panel === 'file' || panel === 'paste' ? ' on' : '')} onClick={() => toggle('file')}>{t('Import')}</button>
+          <button className="btn" style={{ margin: 0 }} onClick={() => toggle('one')}>{t('Add church')}</button>
         </div>}
       </div>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
@@ -117,7 +118,7 @@ export default function Churches({ me }) {
             <button role="tab" className={panel === 'one' ? 'on' : ''} onClick={() => setPanel('one')}>{t('One church')}</button>
             <button role="tab" className={panel === 'file' ? 'on' : ''} onClick={() => setPanel('file')}>{t('From a file')}</button>
             <button role="tab" className={panel === 'paste' ? 'on' : ''} onClick={() => setPanel('paste')}>{t('Paste a list')}</button>
-            <button className="chx-close" onClick={() => setPanel(null)} aria-label={t('Close')}>✕</button>
+            <button className="chx-close" onClick={() => setPanel(null)} aria-label={t('Close')}><Icon name="close" /></button>
           </div>
           {panel === 'one' && (
             <form className="chx-form" onSubmit={add}>
@@ -131,8 +132,8 @@ export default function Churches({ me }) {
             <>
               <p className="hint">{t('Upload an Excel (.xlsx) or CSV file with one church per row. Use a column called “name” and a column called “subcity” (sub-city), or put the names in the first column. Churches already on the list are skipped, but get their sub-city filled in if it was empty.')}</p>
               <div className="filepick">
-                <label className="drop">📂 {t('Choose an Excel (.xlsx) or CSV file')}<input type="file" accept={SHEET_ACCEPT} onChange={pickFile} /></label>
-                <button type="button" className="btn ghost sm" onClick={() => downloadCsv('churches-template.csv', ['name', 'subcity'], [['Kidist Selassie Church', 'Bole'], ['Medhane Alem Church', 'Arada']])}>⬇ {t('Download the template')}</button>
+                <label className="drop">{t('Choose an Excel (.xlsx) or CSV file')}<input type="file" accept={SHEET_ACCEPT} onChange={pickFile} /></label>
+                <button type="button" className="btn ghost sm" onClick={() => downloadCsv('churches-template.csv', ['name', 'subcity'], [['Kidist Selassie Church', 'Bole'], ['Medhane Alem Church', 'Arada']])}>{t('Download the template')}</button>
               </div>
             </>
           )}
@@ -161,7 +162,7 @@ export default function Churches({ me }) {
             {rows.map((c, i) => (
               <tr key={c.id}>
                 <td className="n">{cur * PAGE + i + 1}</td>
-                <td><button type="button" className="chx-link" onClick={() => setOpenId(c.id)}>⛪ {c.name}{c.located && <span title={t('Has a location on the map')}> 📍</span>}</button></td>
+                <td><button type="button" className="chx-link" onClick={() => setOpenId(c.id)}>{c.name}{c.located && <span title={t('Has a location on the map')}></span>}</button></td>
                 <td><select disabled={!admin} className={'chx-sub' + (c.subCity ? '' : ' none')} aria-label={t('Sub-city')} value={c.subCity || ''} onChange={e => setSubCity(c, e.target.value)}>
                   <option value="">{t('Not set')}</option>{known.map(k => <option key={k}>{k}</option>)}</select></td>
               </tr>))}

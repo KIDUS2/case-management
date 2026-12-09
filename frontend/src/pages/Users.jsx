@@ -27,7 +27,7 @@ export default function Users({ me }) {
     e.preventDefault(); setErr(''); setOk('')
     try {
       await api('/users', { method: 'POST', body: { ...form, departmentId: form.role === 'DEPARTMENT' ? Number(form.departmentId) || null : null, subCity: form.role === 'SUBCITY' ? form.subCity : null, canViewAll: form.role !== 'ADMIN' && form.canViewAll } })
-      setForm(empty); setOk('User added 🎉'); setShowAdd(false); load()
+      setForm(empty); setOk('User added '); setShowAdd(false); load()
     } catch (x) { setErr(x.message) }
   }
   const patch = async (u, body) => {
@@ -53,7 +53,7 @@ export default function Users({ me }) {
   return (
     <>
       <div className="head"><div><h1>Users</h1><p className="muted">Add staff and choose what each person can do. Department staff only see the issues sent to their own department.</p></div>
-        <button className="btn" onClick={() => setShowAdd(v => !v)}>{showAdd ? '✕ ' + t('Close') : '➕ ' + t('Add user')}</button></div>
+        <button className="btn" onClick={() => setShowAdd(v => !v)}>{showAdd ? '✕' + t('Close') : '' + t('Add user')}</button></div>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
       {showAdd && <form className="card grid addform" onSubmit={add}>
         <div><label>Full name</label><input value={form.fullName} onChange={set('fullName')} required /></div>
@@ -78,8 +78,8 @@ export default function Users({ me }) {
         <div><label>Job title (optional)</label><input value={form.jobTitle} onChange={set('jobTitle')} maxLength={120} /></div>
         <div><label>Phone (optional)</label><input value={form.phone} onChange={set('phone')} inputMode="tel" maxLength={40} /></div>
         <div className="span"><label>Email (optional)</label><input type="email" value={form.email} onChange={set('email')} maxLength={120} /></div>
-        {form.role !== 'ADMIN' && form.role !== 'SUBCITY' && <label className="check span"><input type="checkbox" checked={form.canViewAll} onChange={e => setForm({ ...form, canViewAll: e.target.checked })} /> 🔓 Can see every case (otherwise only cases they registered or are added to)</label>}
-        <button className="btn addbtn">➕ Add user</button>
+        {form.role !== 'ADMIN' && form.role !== 'SUBCITY' && <label className="check span"><input type="checkbox" checked={form.canViewAll} onChange={e => setForm({ ...form, canViewAll: e.target.checked })} /> Can see every case (otherwise only cases they registered or are added to)</label>}
+        <button className="btn addbtn">Add user</button>
       </form>}
 
       <div className="card list">
@@ -94,7 +94,7 @@ export default function Users({ me }) {
             <div className="avatar">{u.fullName[0]}</div>
             <div className="grow" style={{ minWidth: 160 }}><b>{u.fullName}</b><small>@{u.username}{u.jobTitle ? ' · ' + u.jobTitle : ''}{u.departmentName ? ' · ' + u.departmentName : ''}{u.subCity ? ' · ' + u.subCity : ''}{u.active ? '' : ' · deactivated'}</small>
               {(u.phone || u.email) && <small>{[u.phone, u.email].filter(Boolean).join(' · ')}</small>}
-              {u.role !== 'ADMIN' && u.role !== 'SUBCITY' && <small>{u.canViewAll ? '🔓 Can see every case' : '🔒 Sees only cases they registered or were added to'}</small>}</div>
+              {u.role !== 'ADMIN' && u.role !== 'SUBCITY' && <small>{u.canViewAll ? 'Can see every case' : 'Sees only cases they registered or were added to'}</small>}</div>
             <select value={u.role} disabled={u.username === me.username} onChange={e => changeRole(u, e.target.value)}>
               {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -108,8 +108,8 @@ export default function Users({ me }) {
                 {departments.filter(d => d.active || d.id === u.departmentId).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
               </select>
             )}
-            <button className="btn ghost sm" title="Edit details" onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>✏️ Details</button>
-            <button className="btn ghost sm" title="Reset password" onClick={() => reset(u)}>🔑</button>
+            <button className="btn ghost sm" title="Edit details" onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>Details</button>
+            <button className="btn ghost sm" title="Reset password" onClick={() => reset(u)}></button>
             <button className={'btn ghost sm' + (u.active ? ' danger' : '')} disabled={u.username === me.username} onClick={() => patch(u, { active: !u.active })}>{u.active ? 'Deactivate' : 'Activate'}</button>
           </div>
         ))}
@@ -122,7 +122,7 @@ export default function Users({ me }) {
               <div><label>Phone</label><input value={edit.phone} onChange={e => setEdit({ ...edit, phone: e.target.value })} inputMode="tel" /></div>
               <div><label>Email</label><input type="email" value={edit.email} onChange={e => setEdit({ ...edit, email: e.target.value })} /></div>
             </div>
-            {users.find(x => x.id === edit.id)?.role !== 'ADMIN' && <label className="check"><input type="checkbox" checked={edit.canViewAll} onChange={e => setEdit({ ...edit, canViewAll: e.target.checked })} /> 🔓 Can see every case</label>}
+            {users.find(x => x.id === edit.id)?.role !== 'ADMIN' && <label className="check"><input type="checkbox" checked={edit.canViewAll} onChange={e => setEdit({ ...edit, canViewAll: e.target.checked })} /> Can see every case</label>}
             <div className="iact"><button className="btn sm" onClick={saveDetails}>Save</button><button className="btn ghost sm" onClick={() => setEdit(null)}>Cancel</button></div>
           </div>
         )}

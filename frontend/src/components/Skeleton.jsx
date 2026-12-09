@@ -17,5 +17,5 @@ export function Waiting({ since }) {
   const days = Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 86400000))
   const cls = days >= 14 ? 'late' : days >= 7 ? 'slow' : 'fresh'
   const label = days === 0 ? 'Today' : days === 1 ? '1 day' : days + ' days'
-  return <span className={'waiting ' + cls} title="Time since this case was registered">⏳ {label}</span>
+  return <span className={'waiting ' + cls} title="Time since this case was registered">{label}</span>
 }

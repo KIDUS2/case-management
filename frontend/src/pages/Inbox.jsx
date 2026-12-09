@@ -50,7 +50,7 @@ export default function Inbox({ me, onOpen }) {
       await api(`/cases/${it.caseId}/issues/${it.issueId}/resolve`, { method: 'POST', body: { note } })
       const failed = []
       for (const f of picked) { try { await upload(`/cases/${it.caseId}/files?issueId=${it.issueId}`, f) } catch (x) { failed.push(f.name + ': ' + x.message) } }
-      setOk(t('Done. The person who registered the case and the admin have been told. ✅'))
+      setOk(t('Done. The person who registered the case and the admin have been told. '))
       if (failed.length) setErr('These files were not saved: ' + failed.join(' · '))
       setOpen(null); setNote(''); setPicked([]); load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
@@ -85,11 +85,11 @@ export default function Inbox({ me, onOpen }) {
       </div>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
       <div className="lbar">{!isBoss && <div className="tabs" style={{ margin: 0 }}>
-        <button className={'chip' + (tab === 'pending' ? ' on' : '')} onClick={() => setTab('pending')}>⏳ {data ? t('Waiting ({n})', { n: data.pending }) : t('Waiting')}</button>
-        <button className={'chip' + (tab === 'done' ? ' on' : '')} onClick={() => setTab('done')}>✅ {t('Finished')}</button>
+        <button className={'chip' + (tab === 'pending' ? ' on' : '')} onClick={() => setTab('pending')}>{data ? t('Waiting ({n})', { n: data.pending }) : t('Waiting')}</button>
+        <button className={'chip' + (tab === 'done' ? ' on' : '')} onClick={() => setTab('done')}>{t('Finished')}</button>
       </div>}<DateFilter value={period} onChange={setPeriod} />{data && <span className="lcount">{t('Showing {a} of {b}', { a: data.items.length, b: data.total })}</span>}</div>
       {!data && !err && <Skeleton rows={4} tall />}
-      {data && data.items.length === 0 && <div className="card empty">{tab === 'pending' ? '🎉 ' + t('Nothing is waiting. Great work!') : t('Nothing finished yet.')}</div>}
+      {data && data.items.length === 0 && <div className="card empty">{tab === 'pending' ? '' + t('Nothing is waiting. Great work!') : t('Nothing finished yet.')}</div>}
       {data && data.items.map(it => {
         const st = ISSUE_STATUS[it.status]
         const d = it.returnOn ? dayDiff(it.returnOn) : null
@@ -98,11 +98,11 @@ export default function Inbox({ me, onOpen }) {
             <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div className="avatar">{initial(it.complainants[0])}</div>
               <div className="grow">
-                <div className="ctitle"><b>{CATEGORY[it.category].icon} {CATEGORY[it.category].label}</b><span className={'badge ' + st.cls}>{st.label}</span><IssueFlags i={it} />{it.handlerLevel > 0 && <span className="idept lvl">⬆️ {it.handlerLevel === 1 ? t('With Sera Askiyajie') : t('With Papas')}</span>}{it.held && <span className="idept hold">⏸️ {t('Set aside')}</span>}{it.subCity && <span className="idept">📍 {it.subCity}</span>}</div>
+                <div className="ctitle"><b>{CATEGORY[it.category].icon} {CATEGORY[it.category].label}</b><span className={'badge ' + st.cls}>{st.label}</span><IssueFlags i={it} />{it.handlerLevel > 0 && <span className="idept lvl">{it.handlerLevel === 1 ? t('With Sera Askiyajie') : t('With Papas')}</span>}{it.held && <span className="idept hold">{t('Set aside')}</span>}{it.subCity && <span className="idept">{it.subCity}</span>}</div>
                 <p style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}>{it.description || <span className="muted">No detail written.</span>}</p>
-                <small>👤 {names(it.complainants)} · ⛪ {it.churchName}{it.subjects.length ? ' · about ' + names(it.subjects) : ''}</small>
+                <small>{names(it.complainants)} · {it.churchName}{it.subjects.length ? ' · about ' + names(it.subjects) : ''}</small>
                 {it.status !== 'RESOLVED' && <small>{t('Received {x}', { x: it.referredAt ? ago(it.referredAt) : '' })}{it.returnOn ? <> · {t('person returns')} <b className={'iret' + (d < 0 ? ' late' : d <= 1 ? ' soon' : '')}>{fmtDay(it.returnOn)}</b></> : ''}</small>}
-                {it.status === 'RESOLVED' && <div className="resbox">✅ {t('Resolved {when} by @{who}{note}', { when: ago(it.resolvedAt), who: it.resolvedBy, note: it.resolutionNote ? ' — ' + it.resolutionNote : '' })}</div>}
+                {it.status === 'RESOLVED' && <div className="resbox">{t('Resolved {when} by @{who}{note}', { when: ago(it.resolvedAt), who: it.resolvedBy, note: it.resolutionNote ? ' — ' + it.resolutionNote : '' })}</div>}
               </div>
               <div className="cside"><span className="codechip">{fmtCode(it.code)}</span></div>
             </div>
@@ -110,27 +110,27 @@ export default function Inbox({ me, onOpen }) {
               <div className="panel">
                 <label>What was done? (this is sent to the desk)</label>
                 <textarea rows={3} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} placeholder="e.g. Salary difference paid on 12 Nov." />
-                <label className="drop" style={{ marginTop: 8, padding: 10 }}>📎 {picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
+                <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
                   <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = Array.from(e.target.files); e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
-                <div className="iact"><button className="btn ok sm" disabled={busy} aria-busy={busy} onClick={() => resolve(it)}>{busy ? t('Saving…') : '✅ ' + t('Confirm finished')}</button><button className="btn ghost sm" onClick={() => setOpen(null)}>Cancel</button></div>
+                <div className="iact"><button className="btn ok sm" disabled={busy} aria-busy={busy} onClick={() => resolve(it)}>{busy ? t('Saving…') : '' + t('Confirm finished')}</button><button className="btn ghost sm" onClick={() => setOpen(null)}>Cancel</button></div>
               </div>
             )}
             {act?.id === it.issueId && (
               <div className="panel">
                 <label>{act.kind === 'hold' ? t('What is it waiting for?') : t('Why does it need a higher decision?')}</label>
                 <textarea rows={2} autoFocus value={reason} maxLength={500} onChange={e => setReason(e.target.value)} />
-                <div className="iact"><button className="btn sm" disabled={busy || !reason.trim()} onClick={() => doAct(it)}>{act.kind === 'hold' ? '⏸️ ' + t('Set aside') : '⬆️ ' + t('Pass it up')}</button>
+                <div className="iact"><button className="btn sm" disabled={busy || !reason.trim()} onClick={() => doAct(it)}>{act.kind === 'hold' ? '' + t('Set aside') : '' + t('Pass it up')}</button>
                   <button className="btn ghost sm" onClick={() => setAct(null)}>{t('Cancel')}</button></div>
                 {act.kind === 'hold' && <small>{t('A long case should not keep simple cases waiting. Set it aside and serve the next one. It keeps its place and can be put back in line.')}</small>}
               </div>
             )}
             <div className="iact">
               {it.status === 'REFERRED' && open !== it.issueId && (isDept && it.queuePosition > 1
-                ? <small className="muted">⏳ {t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>
-                : <button className="btn ok sm" onClick={() => { setOpen(it.issueId); setNote(''); setPicked([]) }}>{it.handlerLevel === 2 || me.role === 'PAPAS' ? '⚖️ ' + t('Give the final decision') : '✅ ' + t('Finished')}</button>)}
-              {it.status === 'REFERRED' && !it.held && (isDept ? it.handlerLevel === 0 : me.role === 'SERA_ASKIYAJIE') && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'hold' }); setReason('') }}>⏸️ {t('Set aside for now')}</button>}
-              {it.held && (isDept || isBoss) && <button className="btn ghost sm" disabled={busy} onClick={() => putBack(it)}>▶️ {t('Put back in line')}</button>}
-              {it.status === 'REFERRED' && ((isDept && it.handlerLevel === 0) || me.role === 'SERA_ASKIYAJIE') && it.handlerLevel < 2 && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'up' }); setReason('') }}>⬆️ {me.role === 'SERA_ASKIYAJIE' ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
+                ? <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>
+                : <button className="btn ok sm" onClick={() => { setOpen(it.issueId); setNote(''); setPicked([]) }}>{it.handlerLevel === 2 || me.role === 'PAPAS' ? '' + t('Give the final decision') : '' + t('Finished')}</button>)}
+              {it.status === 'REFERRED' && !it.held && (isDept ? it.handlerLevel === 0 : me.role === 'SERA_ASKIYAJIE') && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'hold' }); setReason('') }}>{t('Set aside for now')}</button>}
+              {it.held && (isDept || isBoss) && <button className="btn ghost sm" disabled={busy} onClick={() => putBack(it)}>▶ {t('Put back in line')}</button>}
+              {it.status === 'REFERRED' && ((isDept && it.handlerLevel === 0) || me.role === 'SERA_ASKIYAJIE') && it.handlerLevel < 2 && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'up' }); setReason('') }}>{me.role === 'SERA_ASKIYAJIE' ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
               <button className="btn ghost sm" onClick={() => onOpen(it.caseId)}>Open case</button>
             </div>
           </div>

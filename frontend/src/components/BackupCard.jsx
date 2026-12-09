@@ -25,10 +25,10 @@ export default function BackupCard({ setErr }) {
           <h2>{t('Backups')}</h2>
           <p className="muted">{t('Every night at 02:00 the database and all uploaded documents are saved automatically. Keep a copy away from this computer too.')}</p>
         </div>
-        <button type="button" className="btn" disabled={busy} onClick={run}>{busy ? t('Backing up…') : '💾 ' + t('Back up now')}</button>
+        <button type="button" className="btn" disabled={busy} onClick={run}>{busy ? t('Backing up…') : '' + t('Back up now')}</button>
       </div>
       <div className={'bkstate ' + (s.lastError || stale ? 'bad' : 'good')}>
-        <span aria-hidden="true">{s.lastError || stale ? '⚠️' : '✅'}</span>
+        <span aria-hidden="true">{s.lastError || stale ? '' : ''}</span>
         <div>
           {s.lastOk ? <b>{t('Last backup: {d}', { d: fmtDate(s.lastOk) })}</b> : <b>{t('No backup has been made yet.')}</b>}
           {s.lastError && <small>{s.lastError}</small>}
@@ -40,9 +40,9 @@ export default function BackupCard({ setErr }) {
         <div className="bklist">
           {s.items.slice(0, 12).map(i => (
             <div className="bkrow" key={i.name}>
-              <span aria-hidden="true">{i.kind === 'database' ? '🗄️' : '📎'}</span>
+              <span aria-hidden="true">{i.kind === 'database' ? '' : ''}</span>
               <div className="grow"><b>{i.kind === 'database' ? t('Database') : t('Documents')}</b><small>{fmtDate(i.createdAt)} · {fmtSize(i.sizeBytes)}</small></div>
-              <button type="button" className="btn ghost sm" onClick={() => downloadPath('/backups/' + i.name, i.name).catch(e => setErr(e.message))}>⬇ {t('Download')}</button>
+              <button type="button" className="btn ghost sm" onClick={() => downloadPath('/backups/' + i.name, i.name).catch(e => setErr(e.message))}>{t('Download')}</button>
             </div>
           ))}
         </div>

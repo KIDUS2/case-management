@@ -10,8 +10,8 @@ const saveTab = v => { try { sessionStorage.setItem('hrTab', v) } catch { /* pri
 export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
   const admin = me.role === 'ADMIN'
   const tabs = [
-    { key: 'people', icon: '🪪', label: 'Employees', hint: 'Directory and profiles' },
-    ...(admin ? [{ key: 'payroll', icon: '🧾', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
+    { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
+    ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
   const pick = k => { setTab(k); saveTab(k) }
@@ -20,7 +20,7 @@ export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
     <div className="hr">
       <header className="hr-band">
         <div className="hr-title">
-          <span className="hr-mark" aria-hidden="true">👥</span>
+          <span className="hr-mark" aria-hidden="true"></span>
           <div><h1>{t('HR management')}</h1><p>{t('Everyone who serves in the diocese: who they are, where they serve, what they are paid and what cases they are part of.')}</p></div>
         </div>
         <div className="hr-tabs" role="tablist" aria-label={t('HR management')}>

@@ -38,7 +38,7 @@ export default function SyncBar({ me }) {
   return (
     <div className={'syncbar' + (bad ? ' bad' : down ? ' down' : '')} role="status">
       <div className="synchead">
-        <span aria-hidden="true">{bad ? '⚠️' : down ? '📴' : sending ? '🔄' : '🕓'}</span>
+        <span aria-hidden="true">{bad ? '' : down ? '' : sending ? '' : ''}</span>
         <div className="grow">
           <b>{down ? t('No internet connection') : bad ? t('A saved case could not be registered') : t('Sending saved cases…')}</b>
           <small>

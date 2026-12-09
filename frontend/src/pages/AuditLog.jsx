@@ -1,12 +1,13 @@
 import Skeleton from '../components/Skeleton.jsx'
+import Icon from '../components/Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { fmtDate } from '../ui.js'
 
 const LABEL = {
-  LOGIN: ['🔑', 'Signed in'], LOGIN_FAILED: ['⚠️', 'Wrong password'], LOGIN_BLOCKED: ['⛔', 'Blocked (locked)'],
-  CASE_VIEW: ['👁️', 'Opened a case'], FILE_DOWNLOAD: ['📥', 'Downloaded a file'], STATUS_LOOKUP: ['🔎', 'Case checked by the public'], STATUS_MISS: ['❔', 'Wrong case check'],
+  LOGIN: ['', 'Signed in'], LOGIN_FAILED: ['', 'Wrong password'], LOGIN_BLOCKED: ['', 'Blocked (locked)'],
+  CASE_VIEW: ['', 'Opened a case'], FILE_DOWNLOAD: ['', 'Downloaded a file'], STATUS_LOOKUP: ['', 'Case checked by the public'], STATUS_MISS: ['', 'Wrong case check'],
 }
 
 /** Who did what: sign-ins, wrong passwords, cases opened, files downloaded. Only the administrator sees this. */
@@ -28,7 +29,7 @@ export default function AuditLog() {
       <input className="search" placeholder={t('Search by person, action or case…')} value={q} onChange={e => setQ(e.target.value)} />
       <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
         {!data && !err && <Skeleton rows={6} />}
-        {data && data.items.length === 0 && <div className="empty">🗒️<br />{t('Nothing recorded yet.')}</div>}
+        {data && data.items.length === 0 && <div className="empty"><Icon name="file" /><br />{t('Nothing recorded yet.')}</div>}
         {data && data.items.map(a => {
           const [icon, label] = LABEL[a.action] || ['•', a.action]
           return (

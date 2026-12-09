@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from '../components/Icon.jsx'
 import { api, upload } from '../api.js'
 import { t } from '../i18n.js'
 import GroupSheet, { blankRow } from '../components/GroupSheet.jsx'
@@ -25,7 +26,7 @@ function ChipPicker({ all, value, onChange, none }) {
   const list = all.filter(([, v]) => v.toLowerCase().includes(q.trim().toLowerCase()) || t(v).toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <div className="spick">
-      {all.length > 5 && <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'🔎 ' + t('Search')} aria-label={t('Search')} />}
+      {all.length > 5 && <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'' + t('Search')} aria-label={t('Search')} />}
       <div className="chips">
         {list.map(([k, v]) => <button type="button" key={k} aria-pressed={value === k} className={'chip' + (value === k ? ' on' : '')} onClick={() => onChange(none && value === k ? '' : k)}>{t(v)}</button>)}
         {list.length === 0 && <span className="muted">{t('Nothing found')}</span>}
@@ -73,7 +74,7 @@ function AddTitle({ onAdded }) {
       setOpen(false); setEn(''); setAm(''); onAdded && made?.code && onAdded(made.code)
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
-  if (!open) return <button type="button" className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setOpen(true)}>➕ {t('Add a title')}</button>
+  if (!open) return <button type="button" className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setOpen(true)}>{t('Add a title')}</button>
   return (
     <div className="banner" style={{ marginTop: 6 }}>
       <div className="two">
@@ -145,10 +146,10 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       <div style={{ display: 'flex', gap: 8 }}>
         <input data-f="id" value={party.employeeId} onChange={e => { setFound(null); setIdMsg(''); set({ employeeId: e.target.value }) }} onBlur={() => !found && findById()}
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findById() } }} maxLength={40} placeholder="0000 0000 0000" autoCapitalize="characters" />
-        <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={findById} disabled={!party.employeeId.trim()}>🔎 Find</button>
+        <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={findById} disabled={!party.employeeId.trim()}>Find</button>
       </div></>}
-      {found && <div className="banner"><b>✅ {t('Employee found')} 🪪 {fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
-        {found.complaintsAgainst > 0 && <div className="warn">⚠️ {t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}</div>}
+      {found && <div className="banner"><b>{t('Employee found')} {fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
+        {found.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}</div>}
       {idMsg && <small className="muted">{idMsg}</small>}
       {(titleOptions().length > 0 || isAdmin) && <>
         <label>{t('Title')} <span className="opt">({t('optional')})</span></label>
@@ -162,14 +163,14 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       {party.fullName.trim() && <div className="namecard" aria-live="polite"><span className="avatar sm">{initial(party.fullName)}</span><div><small>{t('Will appear as')}</small><b>{personName(party)}</b></div></div>}
       {exact.map(m => (
         <div className="banner" key={m.id}>
-          <b>👋 {t('Already on record:')}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(m), b: m.churchName, c: m.totalCases, d: m.openCases })}
-          {m.complaintsAgainst > 0 && <div className="warn">⚠️ {t('{n} earlier cases are about this person', { n: m.complaintsAgainst })}</div>}
+          <b>{t('Already on record:')}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(m), b: m.churchName, c: m.totalCases, d: m.openCases })}
+          {m.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: m.complaintsAgainst })}</div>}
           <div><button type="button" className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => use(m)}>Use these details</button></div>
         </div>
       ))}
       <div className="grid">
         <div><label>Church</label><input data-f="church" list="church-list" value={party.churchName} onChange={e => set({ churchName: e.target.value })} placeholder="Start typing…" />
-          {chosen && <small className={'subnote' + (chosen.subCity ? '' : ' warn')}>📍 {chosen.subCity ? t('Sub-city: {x}', { x: chosen.subCity }) : t('Sub-city not set for this church yet. Ask the administrator to set it in Churches.')}</small>}</div>
+          {chosen && <small className={'subnote' + (chosen.subCity ? '' : ' warn')}>{chosen.subCity ? t('Sub-city: {x}', { x: chosen.subCity }) : t('Sub-city not set for this church yet. Ask the administrator to set it in Churches.')}</small>}</div>
         <div><label>{t('Phone number')}{!party.phoneExempt && <span className="req"> *</span>}</label>
           <input data-f="phone" value={party.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" maxLength={40} required={!party.phoneExempt} placeholder="09…" /></div>
       </div>
@@ -184,11 +185,11 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       {(party.extraPhones || []).map((ph, k) => (
         <div className="phrow" key={k}>
           <input value={ph} onChange={e => set({ extraPhones: party.extraPhones.map((x, j) => (j === k ? e.target.value : x)) })} inputMode="tel" maxLength={40} placeholder={t('Another phone number (optional)')} aria-label={t('Another phone number (optional)')} />
-          <button type="button" className="btn ghost sm" onClick={() => set({ extraPhones: party.extraPhones.filter((_, j) => j !== k) })} aria-label={t('Remove')}>✕</button>
+          <button type="button" className="btn ghost sm" onClick={() => set({ extraPhones: party.extraPhones.filter((_, j) => j !== k) })} aria-label={t('Remove')}><Icon name="close" /></button>
         </div>
       ))}
       <div className="phtools">
-        {(party.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => set({ extraPhones: [...(party.extraPhones || []), ''] })}>➕ {t('Add another phone number')}</button>}
+        {(party.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => set({ extraPhones: [...(party.extraPhones || []), ''] })}>{t('Add another phone number')}</button>}
         {isAdmin && <label className="chk"><input type="checkbox" checked={!!party.phoneExempt} onChange={e => set({ phoneExempt: e.target.checked })} /> {t('This person has no phone (admin allows it)')}</label>}
       </div>
       <label>This person is</label>
@@ -303,11 +304,11 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       {err && <div className="err">{err}</div>}
       <datalist id="church-list">{churches.map(c => <option key={c.id} value={c.name} label={c.subCity || ''} />)}</datalist>
       {churches.length === 0 && <div className="banner warn">No churches yet. {me.role === 'ADMIN' ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
-      {sub && churches.length > 0 && <div className="banner">📍 {t('You can choose churches of {x} only.', { x: me.subCity || '' })}</div>}
+      {sub && churches.length > 0 && <div className="banner">{t('You can choose churches of {x} only.', { x: me.subCity || '' })}</div>}
 
       <div className="kindpick" role="radiogroup" aria-label={t('What kind of case is it?')}>
-        <button type="button" role="radio" aria-checked={!charity} className={'kind' + (!charity ? ' on' : '')} onClick={() => setCharity(false)}><b>⚖️ {t('A problem to solve')}</b><small>{t('A complaint, a dispute or a matter that needs a decision.')}</small></button>
-        <button type="button" role="radio" aria-checked={charity} className={'kind' + (charity ? ' on' : '')} onClick={() => setCharity(true)}><b>🤝 {t('A charity request')}</b><small>{t('Someone asks the church for help. It is not an issue.')}</small></button>
+        <button type="button" role="radio" aria-checked={!charity} className={'kind' + (!charity ? ' on' : '')} onClick={() => setCharity(false)}><b>{t('A problem to solve')}</b><small>{t('A complaint, a dispute or a matter that needs a decision.')}</small></button>
+        <button type="button" role="radio" aria-checked={charity} className={'kind' + (charity ? ' on' : '')} onClick={() => setCharity(true)}><b>{t('A charity request')}</b><small>{t('Someone asks the church for help. It is not an issue.')}</small></button>
       </div>
 
       <div className="formgrid">
@@ -330,7 +331,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
               <PartyEditor key={i} pk={'c' + i} title={complainants.length > 1 ? t('Person {n}', { n: i + 1 }) : t('Person reporting')} party={p} churches={churches} isAdmin={me.role === 'ADMIN'} sub={sub} needId autoFocus={i === 0}
                 onChange={setAt(setComplainants, i)} onRemove={complainants.length > 1 ? removeAt(setComplainants, i) : null} />
             ))}
-            <button type="button" className="btn ghost" onClick={() => { setComplainants(l => [...l, blankParty(l[0]?.workingStatus)]); if (complainants.length >= 3) setSize('many') }}>➕ Add another person (group)</button>
+            <button type="button" className="btn ghost" onClick={() => { setComplainants(l => [...l, blankParty(l[0]?.workingStatus)]); if (complainants.length >= 3) setSize('many') }}>Add another person (group)</button>
           </>
         )}
       </div>
@@ -342,7 +343,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
           <PartyEditor key={i} pk={'s' + i} title={t('Person {n} it is about', { n: i + 1 })} party={p} churches={churches} isAdmin={me.role === 'ADMIN'} sub={sub}
             onChange={setAt(setSubjects, i)} onRemove={removeAt(setSubjects, i)} />
         ))}
-        <button type="button" className="btn ghost" onClick={() => setSubjects(l => [...l, blankParty()])}>➕ Add an employee or leader</button>
+        <button type="button" className="btn ghost" onClick={() => setSubjects(l => [...l, blankParty()])}>Add an employee or leader</button>
       </div>
 
       <div className="card">
@@ -367,11 +368,11 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
             )}
           </div>
         ))}
-        {issues.length >= 3 && <div className="banner">📎 {t('{n} issues in one case. Consider noting which one is most urgent.', { n: issues.length })}</div>}
-        {!charity && <button type="button" className="btn ghost" onClick={() => setIssues(l => [...l, blankIssue()])}>➕ Add another issue</button>}
+        {issues.length >= 3 && <div className="banner">{t('{n} issues in one case. Consider noting which one is most urgent.', { n: issues.length })}</div>}
+        {!charity && <button type="button" className="btn ghost" onClick={() => setIssues(l => [...l, blankIssue()])}>Add another issue</button>}
         {sub && (
           <div className="solvedbox">
-            <label className="chk"><input type="checkbox" checked={solved} onChange={e => setSolved(e.target.checked)} /> 🏙️ {t('We already solved this at the sub-city')}</label>
+            <label className="chk"><input type="checkbox" checked={solved} onChange={e => setSolved(e.target.checked)} /> {t('We already solved this at the sub-city')}</label>
             {solved && <><textarea data-pk="solution" rows={3} value={solution} maxLength={4000} onChange={e => setSolution(e.target.value)} placeholder={t('What did the sub-city do?')} />
               <small className="muted">{t('The case is shared with the diocese with your solution, so the head diocese knows.')}</small></>}
           </div>
@@ -382,18 +383,18 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         <h2><span className="num">4</span>Discussion &amp; letter</h2>
         <label>Discussion notes</label>
         <textarea rows={4} value={notes} maxLength={8000} onChange={e => setNotes(e.target.value)} placeholder="What was discussed and agreed…" />
-        {!sub && <label className="check"><input type="checkbox" checked={letter} onChange={e => setLetter(e.target.checked)} /> ✉️ A letter has been issued</label>}
+        {!sub && <label className="check"><input type="checkbox" checked={letter} onChange={e => setLetter(e.target.checked)} /> A letter has been issued</label>}
       </div>
 
       <div className="card">
         <h2><span className="num">5</span>Documents <small className="inl">(optional)</small></h2>
         <p className="hint">Attach the letter, scans or evidence. They are saved with the case.</p>
         {files.map((f, k) => (
-          <div className="filerow" key={k}><span className="iicon">📄</span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>
-            <button type="button" className="btn ghost sm" onClick={() => previewFile(null, f.name, f.size, f)}>👁 {t('Preview')}</button>
+          <div className="filerow" key={k}><span className="iicon"><Icon name="file" /></span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>
+            <button type="button" className="btn ghost sm" onClick={() => previewFile(null, f.name, f.size, f)}>{t('Preview')}</button>
             <button type="button" className="btn x" onClick={() => setFiles(l => l.filter((_, j) => j !== k))}>Remove</button></div>
         ))}
-        <label className="drop">📎 Choose files (PDF, image, Word, Excel · up to 10 MB each)
+        <label className="drop">Choose files (PDF, image, Word, Excel · up to 10 MB each)
           <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const picked = Array.from(e.target.files); e.target.value = ''; setFiles(l => [...l, ...picked]) }} /></label>
       </div>
 

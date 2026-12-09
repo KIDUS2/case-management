@@ -20,7 +20,7 @@ export default function Departments() {
   const body = f => ({ name: f.name, handlesCategory: f.handlesCategory || null, morningSpots: n(f.morningSpots), afternoonSpots: n(f.afternoonSpots) })
   const add = async e => {
     e.preventDefault(); setErr(''); setOk('')
-    try { await api('/departments', { method: 'POST', body: body(form) }); setForm(empty); setOk('Department added 🎉'); load() } catch (x) { setErr(x.message) }
+    try { await api('/departments', { method: 'POST', body: body(form) }); setForm(empty); setOk('Department added '); load() } catch (x) { setErr(x.message) }
   }
   const save = async d => {
     setErr(''); setOk('')
@@ -48,12 +48,12 @@ export default function Departments() {
         <div><label>Normally handles</label>{catSelect(form.handlesCategory, v => setForm({ ...form, handlesCategory: v }))}</div>
         <div><label>{t('Morning spots')}</label><input type="number" min={0} max={500} value={form.morningSpots} onChange={e => setForm({ ...form, morningSpots: e.target.value })} placeholder={t('no limit')} /></div>
         <div><label>{t('Afternoon spots')}</label><input type="number" min={0} max={500} value={form.afternoonSpots} onChange={e => setForm({ ...form, afternoonSpots: e.target.value })} placeholder={t('no limit')} /></div>
-        <button className="btn">➕ Add department</button>
+        <button className="btn">Add department</button>
       </form>
       <div className="card list">
         {list.map(d => (
           <div className={'row' + (d.active ? '' : ' off')} key={d.id} style={{ flexWrap: 'wrap' }}>
-            <div className="avatar">🏢</div>
+            <div className="avatar"></div>
             {edit?.id === d.id ? (
               <>
                 <input style={{ flex: '1 1 180px' }} value={edit.name} onChange={e => setEdit({ ...edit, name: e.target.value })} />
@@ -69,7 +69,7 @@ export default function Departments() {
                   <b>{d.name}</b>
                   <small>{d.handlesCategory ? CATEGORY[d.handlesCategory].icon + ' ' + CATEGORY[d.handlesCategory].label : 'Any kind of issue'} · {t('{n} staff accounts', { n: d.staff })}{d.morningSpots || d.afternoonSpots ? ' · ' + t('Spots: morning {a}, afternoon {b}', { a: d.morningSpots || '–', b: d.afternoonSpots || '–' }) : ''}{d.active ? '' : ' · ' + t('switched off')}</small>
                 </div>
-                <button className="btn ghost sm" onClick={() => setEdit({ id: d.id, name: d.name, handlesCategory: d.handlesCategory || '', morningSpots: d.morningSpots || '', afternoonSpots: d.afternoonSpots || '' })}>✏️ Edit</button>
+                <button className="btn ghost sm" onClick={() => setEdit({ id: d.id, name: d.name, handlesCategory: d.handlesCategory || '', morningSpots: d.morningSpots || '', afternoonSpots: d.afternoonSpots || '' })}>Edit</button>
                 <button className={'btn ghost sm' + (d.active ? ' danger' : '')} onClick={() => toggle(d)}>{d.active ? 'Switch off' : 'Switch on'}</button>
               </>
             )}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
 import { blob } from '../api.js'
 import { onPreview, kindOf } from '../preview.js'
 import { fmtSize } from '../ui.js'
@@ -47,16 +48,16 @@ export default function FilePreview() {
     <div className="pvback" ref={back} onMouseDown={e => { if (e.target === back.current) setFile(null) }}>
       <div className="pvpanel" role="dialog" aria-modal="true" aria-label={file.name}>
         <header className="pvhead">
-          <span className="pvico" aria-hidden="true">{file.kind === 'image' ? '🖼️' : file.kind === 'pdf' ? '📕' : '📄'}</span>
+          <span className="pvico" aria-hidden="true">{file.kind === 'image' ? '' : file.kind === 'pdf' ? '' : ''}</span>
           <div className="grow"><b>{file.name}</b>{file.size ? <small>{fmtSize(file.size)}</small> : null}</div>
           {state.url && file.kind === 'pdf' && <a className="btn ghost sm" href={state.url} target="_blank" rel="noreferrer">↗ {t('Open in new tab')}</a>}
-          <button className="btn sm" onClick={download}>⬇️ {t('Download')}</button>
-          <button className="btn ghost sm pvx" onClick={() => setFile(null)} aria-label={t('Close')}>✕</button>
+          <button className="btn sm" onClick={download}>{t('Download')}</button>
+          <button className="btn ghost sm pvx" onClick={() => setFile(null)} aria-label={t('Close')}><Icon name="close" /></button>
         </header>
         <div className="pvbody">
           {state.loading && <div className="pvmsg"><span className="spinner" aria-hidden="true" />{t('Loading…')}</div>}
           {state.err && <div className="pvmsg err">{state.err}</div>}
-          {!state.loading && !state.err && file.kind === 'none' && <div className="pvmsg">📄<b>{t('This kind of file cannot be shown here.')}</b><span>{t('Word and Excel files must be downloaded to open them.')}</span><button className="btn" onClick={download}>⬇️ {t('Download')}</button></div>}
+          {!state.loading && !state.err && file.kind === 'none' && <div className="pvmsg"><Icon name="file" /><b>{t('This kind of file cannot be shown here.')}</b><span>{t('Word and Excel files must be downloaded to open them.')}</span><button className="btn" onClick={download}>{t('Download')}</button></div>}
           {state.url && file.kind === 'pdf' && <iframe title={file.name} src={state.url} />}
           {state.url && file.kind === 'image' && <img src={state.url} alt={file.name} />}
           {!state.loading && file.kind === 'text' && !state.err && <pre>{state.text}</pre>}

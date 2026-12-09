@@ -47,7 +47,7 @@ export default function Login({ onLogin, onBack, onTrack }) {
         <button className="ccd-btn" style={{width:'100%',justifyContent:'center',marginTop:16}} disabled={busy} aria-busy={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         {onTrack && <>
           <div className="lx-or"><span>{t('Are you a church member or customer?')}</span></div>
-          <button type="button" className="ccd-btn line" style={{ width: '100%', justifyContent: 'center' }} onClick={onTrack}>🔎 {t('Check my case')}</button>
+          <button type="button" className="ccd-btn line" style={{ width: '100%', justifyContent: 'center' }} onClick={onTrack}>{t('Check my case')}</button>
         </>}
       </form>
     </div>

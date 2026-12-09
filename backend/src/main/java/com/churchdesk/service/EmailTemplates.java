@@ -43,8 +43,8 @@ final class EmailTemplates {
         // appointments
         for (Appointment a : appts) {
             b.append("<div style=\"margin:14px 0;padding:14px 16px;border-left:5px solid ").append(GREEN).append(";background:#eef4ea;border-radius:8px\">");
-            if (am) b.append("<div style=\"font-weight:700;font-size:15px\">📅 ቀጠሮዎ፦ ").append(a.getDate()).append(" · የቦታ ቁጥር ").append(a.getSpotNo()).append("</div>");
-            if (en) b.append("<div style=\"font-weight:700;font-size:15px\">📅 Your appointment: ").append(a.getDate().format(EN_DATE)).append(" · Spot number ").append(a.getSpotNo()).append("</div>");
+            if (am) b.append("<div style=\"font-weight:700;font-size:15px\">ቀጠሮዎ፦ ").append(a.getDate()).append(" · የቦታ ቁጥር ").append(a.getSpotNo()).append("</div>");
+            if (en) b.append("<div style=\"font-weight:700;font-size:15px\">Your appointment: ").append(a.getDate().format(EN_DATE)).append(" · Spot number ").append(a.getSpotNo()).append("</div>");
             b.append("</div>");
         }
         // button

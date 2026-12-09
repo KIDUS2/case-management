@@ -6,7 +6,7 @@ import { periodOf } from './PeriodFilter.jsx'
 
 const PRESETS = [['all', 'Any time'], ['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['30d', 'Last 30 days']]
 
-/** One compact "📅 This week ▾" control for every list: pick a quick range or choose exact dates. */
+/** One compact "This week ▾" control for every list: pick a quick range or choose exact dates. */
 export default function DateFilter({ value, onChange }) {
   const [open, setOpen] = useState(false)
   const box = useRef(null)
@@ -26,7 +26,7 @@ export default function DateFilter({ value, onChange }) {
   return (
     <div className="dfilter" ref={box}>
       <button type="button" className={'dfbtn' + (active ? ' on' : '')} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        <span aria-hidden="true">📅</span> {label} <i aria-hidden="true">▾</i>
+        <span aria-hidden="true"></span> {label} <i aria-hidden="true">▾</i>
       </button>
       {active && <button type="button" className="dfclear" aria-label={t('Clear dates')} title={t('Clear dates')} onClick={() => onChange(periodOf('all'))}>×</button>}
       {open && (

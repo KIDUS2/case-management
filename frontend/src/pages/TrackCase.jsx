@@ -7,17 +7,17 @@ import { CATEGORY, fmtCode, fmtDay } from '../ui.js'
 
 // Where the case is, in the words a church member would use. Each stage says what is happening and what (if anything) they must do.
 const HEAD = {
-  PENDING: { stage: 0, icon: '📨', tone: 'wait', title: 'We have received your case', text: 'It is waiting for the diocese to look at it. You do not need to do anything now.' },
-  OPEN: { stage: 1, icon: '📝', tone: 'wait', title: 'The diocese is looking at your case', text: 'We will send your case to the right department. You do not need to do anything now.' },
-  REFERRED: { stage: 2, icon: '🏢', tone: 'work', title: 'Your case is being handled', text: 'It is with the department that can solve it. Check here again later to see how it is going.' },
-  COURT: { stage: 2, icon: '⚖️', tone: 'work', title: 'Your case is in the court process', text: 'This part takes longer. Check here again later to see how it is going.' },
-  RESOLVED: { stage: 3, icon: '✅', tone: 'done', title: 'Your case is finished', text: 'Everything has been solved. If something is still wrong, please visit the diocese office with your case number.' },
+  PENDING: { stage: 0, icon: '', tone: 'wait', title: 'We have received your case', text: 'It is waiting for the diocese to look at it. You do not need to do anything now.' },
+  OPEN: { stage: 1, icon: '', tone: 'wait', title: 'The diocese is looking at your case', text: 'We will send your case to the right department. You do not need to do anything now.' },
+  REFERRED: { stage: 2, icon: '', tone: 'work', title: 'Your case is being handled', text: 'It is with the department that can solve it. Check here again later to see how it is going.' },
+  COURT: { stage: 2, icon: '', tone: 'work', title: 'Your case is in the court process', text: 'This part takes longer. Check here again later to see how it is going.' },
+  RESOLVED: { stage: 3, icon: '', tone: 'done', title: 'Your case is finished', text: 'Everything has been solved. If something is still wrong, please visit the diocese office with your case number.' },
 }
-const LINE = { REFERRED: ['🏢', 'With a department'], COURT: ['⚖️', 'In court'], RESOLVED: ['✅', 'Finished'], OPEN: ['📝', 'Being looked at'] }
+const LINE = { REFERRED: ['', 'With a department'], COURT: ['', 'In court'], RESOLVED: ['', 'Finished'], OPEN: ['', 'Being looked at'] }
 
 const STEP = {
-  REGISTERED: ['📨', 'Your case was registered'], REFERRED: ['🏢', 'Your case was sent to a department'], COURT: ['⚖️', 'Your case moved to the court process'],
-  REVIEW: ['🔎', 'A committee is looking into your case'], RESOLVED: ['✅', 'A part of your case was finished'], APPOINTMENT: ['📅', 'An appointment was set for you'],
+  REGISTERED: ['', 'Your case was registered'], REFERRED: ['', 'Your case was sent to a department'], COURT: ['', 'Your case moved to the court process'],
+  REVIEW: ['', 'A committee is looking into your case'], RESOLVED: ['', 'A part of your case was finished'], APPOINTMENT: ['', 'An appointment was set for you'],
 }
 const NEXT = { PENDING: 'Next: the diocese reads your case.', OPEN: 'Next: your case is sent to the right department.', REFERRED: 'Next: the department works on it and finishes it.', COURT: 'Next: the court process continues. This can take time.', RESOLVED: '' }
 const when = iso => fmtDay(String(iso).slice(0, 10))
@@ -36,7 +36,7 @@ function Result({ c }) {
       <p className="tlead">{t(h.text)}</p>
       <Journey stage={h.stage} />
       {c.appointmentDate && (
-        <div className="tappt"><span>📅</span><div><small>{t('Please come to the diocese office')}</small><b>{fmtDay(c.appointmentDate)}</b><small>{t('Your turn number: {n}', { n: c.appointmentSpot })}</small></div></div>
+        <div className="tappt"><span></span><div><small>{t('Please come to the diocese office')}</small><b>{fmtDay(c.appointmentDate)}</b><small>{t('Your turn number: {n}', { n: c.appointmentSpot })}</small></div></div>
       )}
       <dl className="tfacts">
         {c.registeredAt && <div><dt>{t('Registered')}</dt><dd>{when(c.registeredAt)}</dd></div>}
@@ -155,7 +155,7 @@ export default function TrackCase({ onBack }) {
 
         {step === 'result' && res && (
           <div className="tresults" aria-live="polite">
-            <div className="tclock"><span>⏱ {t('This page closes in')} <b>{mmss(left)}</b></span><button type="button" className="btn ghost sm" onClick={reset}>{t('Close')}</button></div>
+            <div className="tclock"><span>{t('This page closes in')} <b>{mmss(left)}</b></span><button type="button" className="btn ghost sm" onClick={reset}>{t('Close')}</button></div>
             <Result c={res.status} />
           </div>
         )}

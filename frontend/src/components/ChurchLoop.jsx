@@ -1,4 +1,5 @@
 import { previewFile, kindOf } from '../preview.js'
+import Icon from './Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload, download } from '../api.js'
 import { t } from '../i18n.js'
@@ -16,8 +17,7 @@ function FileList({ files, setErr }) {
   if (!files.length) return null
   return (
     <div className="lfiles">{files.map(f => (
-      <button type="button" key={f.id} className="lfile" onClick={() => kindOf(f.originalName) !== 'none' ? previewFile('/files/' + f.id, f.originalName, f.size) : download(f.id, f.originalName).catch(x => setErr(x.message))}>
-        📎 <span>{f.originalName}</span><small>{fmtSize(f.size)}</small>
+      <button type="button" key={f.id} className="lfile" onClick={() => kindOf(f.originalName) !== 'none' ? previewFile('/files/' + f.id, f.originalName, f.size) : download(f.id, f.originalName).catch(x => setErr(x.message))}><Icon name="attach" /><span>{f.originalName}</span><small>{fmtSize(f.size)}</small>
       </button>))}
     </div>
   )
@@ -28,9 +28,9 @@ function Picker({ files, setFiles, busy }) {
   return (
     <>
       {files.map((f, k) => (
-        <div className="filerow" key={k}><span className="iicon">📄</span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>
+        <div className="filerow" key={k}><span className="iicon"><Icon name="file" /></span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>
           <button type="button" className="btn x" onClick={() => setFiles(l => l.filter((_, j) => j !== k))}>{t('Remove')}</button></div>))}
-      <label className="drop">{busy ? t('Uploading…') : '📎 ' + t('Attach files (PDF, image, Word, Excel · up to 10 MB each)')}
+      <label className="drop">{busy ? t('Uploading…') : '' + t('Attach files (PDF, image, Word, Excel · up to 10 MB each)')}
         <input type="file" multiple disabled={busy} accept={ACCEPT} onChange={e => { const picked = Array.from(e.target.files); e.target.value = ''; setFiles(l => [...l, ...picked]) }} /></label>
     </>
   )
@@ -68,7 +68,7 @@ function Ask({ c, onDone, setErr }) {
       <label>{t('Comment for the church')}</label>
       <textarea rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={t('What do you need the church to explain, check or send?')} />
       <Picker files={files} setFiles={setFiles} busy={busy} />
-      <button className="btn" disabled={busy || !text.trim()}>📤 {t('Send comment to the church')}</button>
+      <button className="btn" disabled={busy || !text.trim()}>{t('Send comment to the church')}</button>
     </form>
   )
 }
@@ -106,14 +106,14 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
         <small>{q.issueLabel || t('The whole case')}{q.departmentName ? ' · ' + q.departmentName : ''}</small>
       </div>
       <div className="inqstep">
-        <b>💬 {t('Comment sent to the church')}</b>
+        <b>{t('Comment sent to the church')}</b>
         <p>{q.question}</p><small>@{q.askedBy} · {fmtDate(q.askedAt)}</small>
         <FileList files={q.requestFiles} setErr={setErr} />
       </div>
 
       {q.finding && (
         <div className="inqstep">
-          <b>⛪ {t('What the church found and replied')}</b>
+          <b>{t('What the church found and replied')}</b>
           <p>{q.finding}</p><small>{t('Recorded by')} @{q.findingBy} · {fmtDate(q.findingAt)}</small>
           <FileList files={q.findingFiles} setErr={setErr} />
         </div>
@@ -121,7 +121,7 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
 
       {q.decision && (
         <div className={'inqstep decision ' + (q.churchAgreed ? 'agree' : 'disagree')}>
-          <b>🏛️ {t('Administrator’s decision')} — {q.churchAgreed ? t('the church agreed') : t('the church did not agree')}</b>
+          <b>{t('Administrator’s decision')} — {q.churchAgreed ? t('the church agreed') : t('the church did not agree')}</b>
           <p>{q.decision}</p><small>@{q.decidedBy} · {fmtDate(q.decidedAt)}</small>
           {!q.churchAgreed && <small className="warn">{t('Everyone on this case was notified. The church can reply again below and the administrator can decide again.')}</small>}
         </div>
@@ -132,7 +132,7 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
           <label>{q.finding ? t('Record a new reply from the church') : t('Record the church’s reply')}</label>
           <textarea rows={3} maxLength={6000} value={finding} onChange={e => setFinding(e.target.value)} placeholder={t('What did the church find? Write their answer here and attach their letter or evidence.')} />
           <Picker files={files} setFiles={setFiles} busy={busy} />
-          <button className="btn ghost" disabled={busy || !finding.trim()}>💾 {t('Save the church’s reply')}</button>
+          <button className="btn ghost" disabled={busy || !finding.trim()}>{t('Save the church’s reply')}</button>
         </form>
       )}
 
@@ -141,10 +141,10 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
           <label>{t('Your discussion and decision')}</label>
           <textarea rows={3} maxLength={6000} value={decision} onChange={e => setDecision(e.target.value)} placeholder={t('Based on the church’s findings, what is decided?')} />
           <div className="chips">
-            <button type="button" className={'chip' + (agreed === 'yes' ? ' on' : '')} onClick={() => setAgreed('yes')}>✅ {t('The church agrees')}</button>
-            <button type="button" className={'chip' + (agreed === 'no' ? ' on' : '')} onClick={() => setAgreed('no')}>⚠️ {t('The church does not agree')}</button>
+            <button type="button" className={'chip' + (agreed === 'yes' ? ' on' : '')} onClick={() => setAgreed('yes')}>{t('The church agrees')}</button>
+            <button type="button" className={'chip' + (agreed === 'no' ? ' on' : '')} onClick={() => setAgreed('no')}>{t('The church does not agree')}</button>
           </div>
-          <button className="btn" disabled={busy || !decision.trim()}>🏛️ {t('Save the decision and tell everyone')}</button>
+          <button className="btn" disabled={busy || !decision.trim()}>{t('Save the decision and tell everyone')}</button>
         </form>
       )}
     </div>

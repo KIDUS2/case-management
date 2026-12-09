@@ -88,7 +88,7 @@ export default function Workforce({ onOpenEmployees }) {
             {rows.map(c => (
               <Fragment key={c.id}>
                 <tr className="click" onClick={() => setOpen(open === c.id ? null : c.id)}>
-                  <td><span className="chx-name">{open === c.id ? '▾' : '▸'} ⛪ {c.name}</span></td>
+                  <td><span className="chx-name">{open === c.id ? '▾' : '▸'} {c.name}</span></td>
                   <td>{c.subCity === '—' ? '—' : c.subCity}</td><td className="r">{c.employees}</td>
                   <td>{c.leaderList.length ? c.leaderList.map(l => l.fullName).join(', ') : '—'}</td>
                   <td className="r"><b>{money(c.payroll)}</b>{c.withoutSalary > 0 && <small className="warn">{t('{n} without salary', { n: c.withoutSalary })}</small>}</td>

@@ -1,4 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
+import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
 import DateFilter from '../components/DateFilter.jsx'
 import { periodOf, periodQuery } from '../components/PeriodFilter.jsx'
@@ -48,18 +49,18 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
 
   const pages = Math.max(1, Math.ceil(data.total / data.size))
   const tiles = [
-    { key: '', label: 'All cases', n: sum?.total, icon: '📚' },
-    { key: 'OPEN', label: 'Open', n: sum?.open, icon: '🟦' },
-    { key: 'REFERRED', label: 'Referred', n: sum?.referred, icon: '➡️' },
-    { key: 'COURT', label: 'In court', n: sum?.court, icon: '⚖️' },
-    { key: 'RESOLVED', label: 'Resolved', n: sum?.resolved, icon: '✅' },
-    ...((sum?.awaitingReview > 0 || me.role === 'SUBCITY') ? [{ key: '@PENDING', label: 'Awaiting review', n: sum?.awaitingReview, icon: '📨' }] : []),
+    { key: '', label: 'All cases', n: sum?.total, icon: '' },
+    { key: 'OPEN', label: 'Open', n: sum?.open, icon: '' },
+    { key: 'REFERRED', label: 'Referred', n: sum?.referred, icon: '' },
+    { key: 'COURT', label: 'In court', n: sum?.court, icon: '' },
+    { key: 'RESOLVED', label: 'Resolved', n: sum?.resolved, icon: '' },
+    ...((sum?.awaitingReview > 0 || me.role === 'SUBCITY') ? [{ key: '@PENDING', label: 'Awaiting review', n: sum?.awaitingReview, icon: '' }] : []),
   ]
 
   return (
     <>
       <div className="head"><div><h1>Cases</h1><p className="muted">Every report and request that came to the desk.</p></div>
-        {(isStaff(me.role) || me.role === 'SUBCITY') && <button className="btn" onClick={goNew}>➕ {me.role === 'SUBCITY' ? t('Submit a case') : 'Register case'}</button>}</div>
+        {(isStaff(me.role) || me.role === 'SUBCITY') && <button className="btn" onClick={goNew}>{me.role === 'SUBCITY' ? t('Submit a case') : 'Register case'}</button>}</div>
       {err && <div className="err">{err}</div>}
       <div className="seg" role="tablist" aria-label={t('Status')}>
         {tiles.map(x => (
@@ -69,11 +70,11 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
         ))}
       </div>
       <div className="lbar">
-        <label className="lsearch"><span aria-hidden="true">🔍</span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
+        <label className="lsearch"><span aria-hidden="true"><Icon name="search" /></span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
         <DateFilter value={period} onChange={setPeriod} />
         {me.role !== 'SUBCITY' && (
           <select className="lkind" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('Kind')}>
-            <option value="">{t('All kinds')}</option><option value="ISSUE">{t('Issues')}</option><option value="CHARITY">🤝 {t('Charity requests')}</option>
+            <option value="">{t('All kinds')}</option><option value="ISSUE">{t('Issues')}</option><option value="CHARITY">{t('Charity requests')}</option>
           </select>
         )}
         <span className="lcount">{t('Showing {a} of {b}', { a: data.items.length, b: data.total })}</span>
@@ -89,8 +90,8 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
                 <span className="avatar">{initial(c.complainants[0])}</span>
                 <span className="grow">
                   <b>{names(c.complainants)}</b>
-                  <small>⛪ {c.churchName}{c.complainants.length > 1 ? ' · ' + t('group of {n}', { n: c.complainants.length }) : ''}</small>
-                  {c.subjects.length > 0 && <small className="about">👤 {t('About: {x}', { x: names(c.subjects) })}</small>}
+                  <small>{c.churchName}{c.complainants.length > 1 ? ' · ' + t('group of {n}', { n: c.complainants.length }) : ''}</small>
+                  {c.subjects.length > 0 && <small className="about">{t('About: {x}', { x: names(c.subjects) })}</small>}
                 </span>
                 <span className="codechip">{fmtCode(c.code)}</span>
               </span>
@@ -99,11 +100,11 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
                 {c.categories.length > 3 && <span className="cat more">+{c.categories.length - 3}</span>}
               </span>
               <span className="c-prog" title={t('{a}/{b} resolved', { a: c.resolvedCount, b: c.issueCount })}>
-                <span className="pbar"><i style={{ width: pct + '%' }} /></span><small>{c.resolvedCount}/{c.issueCount}{c.letterIssued ? ' · ✉️' : ''}</small>
+                <span className="pbar"><i style={{ width: pct + '%' }} /></span><small>{c.resolvedCount}/{c.issueCount}{c.letterIssued ? ' · ' : ''}</small>
               </span>
               <span className="c-status">
                 <span className={'badge ' + STATUS[c.status].cls}>{STATUS[c.status].label}</span>
-                {c.kind === 'CHARITY' && <span className="badge charity">🤝 {t('Charity')}</span>}
+                {c.kind === 'CHARITY' && <span className="badge charity">{t('Charity')}</span>}
                 {c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && <span className={'badge review ' + c.reviewStatus.toLowerCase()}>{t(REVIEW[c.reviewStatus])}</span>}
               </span>
               <span className="c-wait">{c.status !== 'RESOLVED' ? <Waiting since={c.createdAt} /> : <small>—</small>}</span>
@@ -112,7 +113,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
           )
         })}
         {!loading && !data.items.length && (
-          <div className="card empty">🌿<br />{q || status ? 'No cases match your search.' : me.role === 'SUBCITY' ? t('You have not submitted a case yet.') : me.role === 'ADMIN' ? 'No cases yet. Register the first one!' : 'You only see cases you registered, cases you were added to, or issues sent to your department.'}</div>
+          <div className="card empty"><br />{q || status ? 'No cases match your search.' : me.role === 'SUBCITY' ? t('You have not submitted a case yet.') : me.role === 'ADMIN' ? 'No cases yet. Register the first one!' : 'You only see cases you registered, cases you were added to, or issues sent to your department.'}</div>
         )}
       </div>
       {data.total > data.size && (
@@ -143,12 +144,12 @@ function SendCard({ c, me, fix, setErr }) {
     try { await api(`/cases/${c.id}/sms?channel=${ch}`, { method: 'POST' }); setOk(ch === 'EMAIL' ? t('Email sent.') : t('Text message sent.')); await load() } catch (x) { setErr(x.message) } finally { setBusy('') }
   }
   const addContact = p => { fix.setOpenId(p.id); setTimeout(() => document.getElementById('person-' + p.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60) }
-  const STATE = { SENT: ['ok', '✅', 'Sent'], LOGGED: ['warn', '📝', 'Prepared only (sending is not switched on)'], FAILED: ['bad', '⚠️', 'Not sent'] }
+  const STATE = { SENT: ['ok', '', 'Sent'], LOGGED: ['warn', '', 'Prepared only (sending is not switched on)'], FAILED: ['bad', '', 'Not sent'] }
   const last = items && items[0]
   return (
     <section className="card sendcard" aria-label={t('Send the case number')}>
       <div className="sendhead">
-        <span className="sendico" aria-hidden="true">📨</span>
+        <span className="sendico" aria-hidden="true"></span>
         <div><h2>{t('Send the case number')}</h2><small>{t('The person receives their case number, and any appointment, by text or email.')}</small></div>
       </div>
 
@@ -156,34 +157,34 @@ function SendCard({ c, me, fix, setErr }) {
         {people.map(p => (
           <div className="sendwho" key={p.id}>
             <b>{personName(p)}</b>
-            <span className={'ctag' + (p.phone ? '' : ' none')}>📱 {p.phone || t('no phone number')}</span>
-            {p.email ? <span className="ctag">✉️ {p.email}{p.messageLang === 'EN' ? ' · EN' : ''}</span>
-              : <button type="button" className="ctag add" disabled={!canFix} onClick={() => addContact(p)}>➕ {t('Add email')}</button>}
+            <span className={'ctag' + (p.phone ? '' : ' none')}>{p.phone || t('no phone number')}</span>
+            {p.email ? <span className="ctag">{p.email}{p.messageLang === 'EN' ? ' · EN' : ''}</span>
+              : <button type="button" className="ctag add" disabled={!canFix} onClick={() => addContact(p)}>{t('Add email')}</button>}
           </div>
         ))}
       </div>
 
       <div className="sendbtns">
         <button type="button" className="sendbtn" disabled={!!busy || !phones.length} onClick={() => send('SMS')}>
-          <span aria-hidden="true">📱</span><b>{busy === 'SMS' ? t('Sending…') : t('Send text message')}</b>
+          <span aria-hidden="true"></span><b>{busy === 'SMS' ? t('Sending…') : t('Send text message')}</b>
           <small>{phones.length ? t('to {x}', { x: phones.map(p => p.phone).join(', ') }) : t('No phone number on this case')}</small>
         </button>
         <button type="button" className="sendbtn" disabled={!!busy || !mails.length} onClick={() => send('EMAIL')}>
-          <span aria-hidden="true">✉️</span><b>{busy === 'EMAIL' ? t('Sending…') : t('Send email')}</b>
+          <span aria-hidden="true"></span><b>{busy === 'EMAIL' ? t('Sending…') : t('Send email')}</b>
           <small>{mails.length ? t('to {x}', { x: mails.map(p => p.email).join(', ') }) : t('Add an email first')}</small>
         </button>
       </div>
-      {ok && <div className="sendok">✅ {ok}</div>}
+      {ok && <div className="sendok">{ok}</div>}
 
       <div className="sendlog">
         {!items ? null : items.length === 0 ? <small>{t('Nothing has been sent to the person yet.')}</small> : <>
           <div className="sendlast">
             {(() => { const [k, ic, lab] = STATE[last.status] || STATE.SENT; return <span className={'sstate ' + k}>{ic} {t(lab)}</span> })()}
-            <span>{last.channel === 'EMAIL' ? '✉️' : '📱'} {last.phone}</span><small>{ago(last.sentAt)}</small>
+            <span>{last.channel === 'EMAIL' ? '' : ''} {last.phone}</span><small>{ago(last.sentAt)}</small>
             {last.status === 'FAILED' && last.error && <small className="serr">{last.error}</small>}
           </div>
           {items.length > 1 && <button type="button" className="linkbtn" onClick={() => setAll(!all)}>{all ? t('Hide earlier messages') : t('Show all {n} messages', { n: items.length })}</button>}
-          {all && <ul className="sendall">{items.map((m, k) => { const [cls, ic] = STATE[m.status] || STATE.SENT; return <li key={k}><span className={'sstate ' + cls}>{ic}</span> {m.channel === 'EMAIL' ? '✉️' : '📱'} {m.phone} <small>{ago(m.sentAt)}</small></li> })}</ul>}
+          {all && <ul className="sendall">{items.map((m, k) => { const [cls, ic] = STATE[m.status] || STATE.SENT; return <li key={k}><span className={'sstate ' + cls}>{ic}</span> {m.channel === 'EMAIL' ? '' : ''} {m.phone} <small>{ago(m.sentAt)}</small></li> })}</ul>}
         </>}
       </div>
       <small className="hint">{t('If the person lost their case number, check their ID first. It is only sent to the phone or email already on this case.')}</small>
@@ -204,13 +205,13 @@ function ReviewBanner({ c, me, onChange, setErr }) {
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   if (c.reviewStatus === 'RETURNED') return (
-    <div className="reviewbar returned"><b>↩️ {t('Returned to the sub-city')}</b>
+    <div className="reviewbar returned"><b>↩ {t('Returned to the sub-city')}</b>
       <span>{c.reviewNote}{c.reviewedBy ? ' · @' + c.reviewedBy : ''}</span></div>)
   return (
     <div className="reviewbar pending">
-      <div className="rvtxt"><b>📨 {t('Waiting for review')}</b>
+      <div className="rvtxt"><b>{t('Waiting for review')}</b>
         <span>{canReview ? t('A sub-city sent this case. Nothing can be sent to a department until you accept it.') : t('The diocese has not reviewed this case yet. You will be told when it is accepted or returned.')}</span></div>
-      {canReview && !returning && <div className="rvact"><button className="btn sm" disabled={busy} onClick={() => decide(true)}>✔ {t('Accept case')}</button>
+      {canReview && !returning && <div className="rvact"><button className="btn sm" disabled={busy} onClick={() => decide(true)}>{t('Accept case')}</button>
         <button className="btn ghost sm" disabled={busy} onClick={() => setReturning(true)}>↩ {t('Return to sub-city')}</button></div>}
       {canReview && returning && <div className="rvret">
         <textarea rows={2} value={note} maxLength={1000} onChange={e => setNote(e.target.value)} placeholder={t('Why is it returned? The sub-city will read this.')} />
@@ -286,12 +287,12 @@ function PersonRow({ p, fix }) {
       <div className="avatar">{initial(p.fullName)}</div>
       <div className="grow">
         <b>{personName(p)}</b>
-        <small>{p.employeeId ? '🪪 ' + fmtId(p.employeeId) + ' · ' : ''}⛪ {p.churchName} · {WORKING[p.workingStatus]}{p.phone ? ' · ' + p.phone : ''}{p.email ? ' · ✉️ ' + p.email : ''}</small>
-        {p.involvement && <small className="about">📌 {p.involvement}</small>}
-        {p.complaintsAgainst > 1 && <small className="warn">⚠️ {t('{n} cases are about this person', { n: p.complaintsAgainst })}</small>}
+        <small>{p.employeeId ? '' + fmtId(p.employeeId) + ' · ' : ''}{p.churchName} · {WORKING[p.workingStatus]}{p.phone ? ' · ' + p.phone : ''}{p.email ? ' · ' + p.email : ''}</small>
+        {p.involvement && <small className="about">{p.involvement}</small>}
+        {p.complaintsAgainst > 1 && <small className="warn">{t('{n} cases are about this person', { n: p.complaintsAgainst })}</small>}
         {p.totalCases > 1 && p.complaintsAgainst <= 1 && <small>{t('In {n} cases on record', { n: p.totalCases })}</small>}
       </div>
-      {can && !edit && <button type="button" className="btn ghost sm fixbtn" onClick={() => setEdit(true)}>✏️ {t('Correct details')}</button>}
+      {can && !edit && <button type="button" className="btn ghost sm fixbtn" onClick={() => setEdit(true)}>{t('Correct details')}</button>}
       {can && edit && <div style={{ flexBasis: '100%' }}><FixPerson c={fix.c} p={p} me={fix.me} churches={fix.churches} onChange={fix.onChange} setErr={fix.setErr} onClose={() => setEdit(false)} /></div>}
     </div>
   )
@@ -394,49 +395,49 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
       <div className="iicon">{CATEGORY[i.category].icon}</div>
       <div className="issue-body">
         <div className="ihead"><b>{k + 1}. {CATEGORY[i.category].label}</b><span className={'badge ' + st.cls}>{st.icon} {st.label}</span>
-          {i.departmentName && <span className="idept">🏢 {i.departmentName}</span>}
+          {i.departmentName && <span className="idept">{i.departmentName}</span>}
           <IssueFlags i={i} />
-          {i.handlerLevel > 0 && !done && <span className="idept lvl">⬆️ {i.handlerLevel === 1 ? t('With Sera Askiyajie') : t('With Papas for the final decision')}</span>}
-          {i.held && !done && <span className="idept hold">⏸️ {t('Set aside')}</span>}
-          {i.returnOn && !done && <span className={'iret' + (d < 0 ? ' late' : d <= 1 ? ' soon' : '')}>🚪 {t('Returns {x}', { x: fmtDay(i.returnOn) + (d < 0 ? ' (overdue)' : d === 0 ? ' (today)' : '') })}</span>}</div>
+          {i.handlerLevel > 0 && !done && <span className="idept lvl">{i.handlerLevel === 1 ? t('With Sera Askiyajie') : t('With Papas for the final decision')}</span>}
+          {i.held && !done && <span className="idept hold">{t('Set aside')}</span>}
+          {i.returnOn && !done && <span className={'iret' + (d < 0 ? ' late' : d <= 1 ? ' soon' : '')}>{t('Returns {x}', { x: fmtDay(i.returnOn) + (d < 0 ? ' (overdue)' : d === 0 ? ' (today)' : '') })}</span>}</div>
         <p>{i.description || <span className="muted">No detail written yet.</span>}</p>
-        {canFixCase(me, c) && !fixing && !(done && me.role !== 'ADMIN') && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>✏️ {t('Correct')}</button>}
+        {canFixCase(me, c) && !fixing && !(done && me.role !== 'ADMIN') && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>{t('Correct')}</button>}
         {fixing && <FixIssue c={c} i={i} onChange={onChange} onClose={() => setFixing(false)} setErr={setErr} />}
-        {i.held && !done && <div className="holdbox">⏸️ {t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
-        {done && <div className="resbox">✅ {t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
+        {i.held && !done && <div className="holdbox">{t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
+        {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
         {myFiles.length > 0 && (
           <div style={{ marginTop: 8 }}>
             {myFiles.map(f => (
-              <div className="filerow" key={f.id}><span className="iicon" style={{ width: 32, height: 32 }}>📄</span>
+              <div className="filerow" key={f.id}><span className="iicon" style={{ width: 32, height: 32 }}><Icon name="file" /></span>
                 <div className="grow"><div className="fname">{f.originalName}</div><small>{fmtSize(f.size)} · @{f.uploadedBy} · {ago(f.uploadedAt)}</small></div>
-                {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>👁️ {t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}>⬇️</button></div>
+                {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button></div>
             ))}
           </div>
         )}
         {i.courtAt && (
-          <div className="courtbox">⚖️ {t('In court since {d} ·', { d: fmtDate(i.courtAt) })}{' '}
+          <div className="courtbox">{t('In court since {d} ·', { d: fmtDate(i.courtAt) })}{' '}
             {i.courtAckAt ? <b>{t('acknowledged by @{u}', { u: i.courtAckBy })}</b> : <b className="warn">waiting for the admin to acknowledge</b>}
-            {me.role === 'ADMIN' && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>🖊️ Acknowledge</button></>}
+            {me.role === 'ADMIN' && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
           </div>
         )}
         <div className="iact">
-          {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? '🔁 Send to another department' : '📤 Send to department'}</button>}
-          {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">⏳ {t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
-          {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '⚖️ ' + t('Give the final decision') : '✅ ' + t('Mark as finished')}</button>}
-          {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>⏸️ {t('Set aside for now')}</button>}
-          {i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶️ {t('Put back in line')}</button>}
-          {canPassUp && <button className="btn ghost sm" onClick={() => open('passup')}>⬆️ {upTo === 2 ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
-          {canCourt && <button className="btn court sm" onClick={() => open('court')}>⚖️ Take to court</button>}
-          {me.role === 'ADMIN' && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '🔥 ' + t('Mark urgent')}</button>}
-          {me.role === 'ADMIN' && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>⚖️ {t('Weight')}
+          {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? 'Send to another department' : 'Send to department'}</button>}
+          {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
+          {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
+          {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>{t('Set aside for now')}</button>}
+          {i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
+          {canPassUp && <button className="btn ghost sm" onClick={() => open('passup')}>{upTo === 2 ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
+          {canCourt && <button className="btn court sm" onClick={() => open('court')}>Take to court</button>}
+          {me.role === 'ADMIN' && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '' + t('Mark urgent')}</button>}
+          {me.role === 'ADMIN' && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>{t('Weight')}
             <select value={i.weight || 1} disabled={busy} onChange={e => changeWeight(e.target.value)}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
-          {(desk || me.role === 'DEPARTMENT') && <label className="btn ghost sm" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>📎 Attach file<input type="file" multiple hidden disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={attach} /></label>}
+          {(desk || me.role === 'DEPARTMENT') && <label className="btn ghost sm" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>Attach file<input type="file" multiple hidden disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={attach} /></label>}
         </div>
         {panel === 'hold' && (
           <div className="panel">
             <label>{t('What is it waiting for?')}</label>
             <textarea rows={2} autoFocus value={note} maxLength={500} onChange={e => setNote(e.target.value)} placeholder={t('e.g. papers from the church, a meeting with the priest')} />
-            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('hold', { hold: true, reason: note })}>{busy ? t('Saving…') : '⏸️ ' + t('Set aside')}</button>
+            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('hold', { hold: true, reason: note })}>{busy ? t('Saving…') : '' + t('Set aside')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
             <small>{t('A long case should not keep simple cases waiting. Set it aside and serve the next one. It keeps its place and can be put back in line.')}</small>
           </div>
@@ -445,7 +446,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           <div className="panel">
             <label>{upTo === 2 ? t('Why does Papas need to decide this?') : t('Why does Sera Askiyajie need to see this?')}</label>
             <textarea rows={3} autoFocus value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
-            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('escalate', { text: note })}>{busy ? t('Sending…') : '⬆️ ' + t('Pass it up')}</button>
+            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('escalate', { text: note })}>{busy ? t('Sending…') : '' + t('Pass it up')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
             <small>{t('The department can no longer close it. You will see it again when it is decided.')}</small>
           </div>
@@ -456,14 +457,14 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
               <div><label>Department</label>
                 <select value={dept} onChange={e => setDept(e.target.value)}>
                   <option value="">Choose…</option>
-                  {departments.filter(x => x.active).map(x => <option key={x.id} value={x.id}>{t('{x}{s}', { x: x.name, s: x.id === suggested?.id ? ' ★ suggested' : '' })}</option>)}
+                  {departments.filter(x => x.active).map(x => <option key={x.id} value={x.id}>{t('{x}{s}', { x: x.name, s: x.id === suggested?.id ? ' ★suggested' : '' })}</option>)}
                 </select></div>
               </div>
             <label>{t('Appointment day')}</label>
             <AppointmentPicker value={ret} onChange={setRet} />
             <label>Note for the department (optional)</label>
             <textarea rows={2} value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
-            <div className="iact"><button className="btn sm" disabled={busy || !dept} onClick={() => run('refer', { departmentId: Number(dept), returnOn: ret || null, note })}>{busy ? 'Sending…' : '📤 Send now'}</button>
+            <div className="iact"><button className="btn sm" disabled={busy || !dept} onClick={() => run('refer', { departmentId: Number(dept), returnOn: ret || null, note })}>{busy ? 'Sending…' : 'Send now'}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
             <small>The department is notified straight away. The person gets an appointment spot on that day and a text message.</small>
           </div>
@@ -472,9 +473,9 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           <div className="panel">
             <label>{finalWord ? t('What is your decision?') : t('What was done? (the desk and admin are notified)')}</label>
             <textarea rows={3} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} />
-            <label className="drop" style={{ marginTop: 8, padding: 10 }}>📎 {picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
+            <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
               <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = Array.from(e.target.files); e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
-            <div className="iact"><button className="btn ok sm" disabled={busy} onClick={resolveNow}>{busy ? t('Saving…') : finalWord ? '⚖️ ' + t('Save the decision') : '✅ ' + t('Confirm finished')}</button>
+            <div className="iact"><button className="btn ok sm" disabled={busy} onClick={resolveNow}>{busy ? t('Saving…') : finalWord ? '' + t('Save the decision') : '' + t('Confirm finished')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
           </div>
         )}
@@ -482,7 +483,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           <div className="panel">
             <label>Court details (optional)</label>
             <textarea rows={2} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} placeholder="Court, case number, next hearing…" />
-            <div className="iact"><button className="btn court sm" disabled={busy} onClick={() => run('court', { note })}>{busy ? 'Saving…' : '⚖️ Mark as in court'}</button>
+            <div className="iact"><button className="btn court sm" disabled={busy} onClick={() => run('court', { note })}>{busy ? 'Saving…' : 'Mark as in court'}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
             <small>The admin is notified and must acknowledge it.</small>
           </div>
@@ -524,7 +525,7 @@ function AddPerson({ c, churches, onChange, setErr, onDone }) {
       <select value={f.workingStatus} onChange={e => set({ workingStatus: e.target.value })}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <label>What are they involved in? (what they said or provided)</label>
       <textarea rows={3} value={f.involvement} maxLength={1000} onChange={e => set({ involvement: e.target.value })} placeholder="e.g. Cashier in 2024, handed over the cash book." />
-      <div className="iact"><button className="btn sm" disabled={busy}>{busy ? 'Adding…' : '➕ Add to case'}</button><button type="button" className="btn ghost sm" onClick={onDone}>Cancel</button></div>
+      <div className="iact"><button className="btn sm" disabled={busy}>{busy ? 'Adding…' : 'Add to case'}</button><button type="button" className="btn ghost sm" onClick={onDone}>Cancel</button></div>
       <small>Add their paper afterwards with “Attach file” on the issue, or in Documents.</small>
     </form>
   )
@@ -539,7 +540,7 @@ function InvolvedCard({ c, me, churches, onChange, setErr }) {
       {c.involved.map(p => <PersonRow key={p.id} p={p} fix={{ c, me, churches, onChange, setErr }} />)}
       <datalist id="church-list-detail">{churches.map(x => <option key={x.id} value={x.name} />)}</datalist>
       {open ? <AddPerson c={c} churches={churches} onChange={onChange} setErr={setErr} onDone={() => setOpen(false)} />
-        : <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setOpen(true)}>➕ Call in another person</button>}
+        : <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => setOpen(true)}>Call in another person</button>}
     </div>
   )
 }
@@ -578,7 +579,7 @@ function AccessCard({ c, setErr }) {
           <option value="">Add a person…</option>
           {options.map(u => <option key={u.id} value={u.id}>{u.fullName} (@{u.username})</option>)}
         </select>
-        <button className="btn sm" style={{ margin: 0 }} disabled={!pick || busy} onClick={add}>🔓 Give access</button>
+        <button className="btn sm" style={{ margin: 0 }} disabled={!pick || busy} onClick={add}>Give access</button>
       </div>
     </div>
   )
@@ -600,7 +601,7 @@ function AddIssue({ c, departments, onChange, setErr }) {
       setDesc(''); setDept(''); setOpen(false)
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
-  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>➕ Add a sub-case</button>
+  if (!open) return <button className="btn ghost" onClick={() => setOpen(true)}>Add a sub-case</button>
   return (
     <form className="panel" onSubmit={save}>
       <h2>New sub-case</h2>
@@ -618,7 +619,7 @@ function AddIssue({ c, departments, onChange, setErr }) {
           {dept && <div style={{ gridColumn: '1 / -1' }}><label>{t('Appointment day')}</label><AppointmentPicker value={ret} onChange={setRet} /></div>}
         </div>
       )}
-      <div className="iact"><button className="btn sm" disabled={busy}>💾 Add sub-case</button><button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Cancel</button></div>
+      <div className="iact"><button className="btn sm" disabled={busy}>Add sub-case</button><button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>Cancel</button></div>
     </form>
   )
 }
@@ -641,19 +642,19 @@ function RelatedCard({ c, onOpen, onChange, setErr }) {
       {c.relatedCases.map(o => (
         <div key={o.id} style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
           <button className="mini" style={{ flex: 1 }} onClick={() => onOpen(o.id)}>
-            <span><b>{fmtCode(o.code)}</b><small>{names(o.complainants)}{o.subjects.length ? ' → ' + names(o.subjects) : ''}{linked.has(o.id) ? ' · 🔗' : ''}</small></span>
+            <span><b>{fmtCode(o.code)}</b><small>{names(o.complainants)}{o.subjects.length ? ' → ' + names(o.subjects) : ''}{linked.has(o.id) ? ' · ' : ''}</small></span>
             <span className={'badge ' + STATUS[o.status].cls}>{STATUS[o.status].label}</span>
           </button>
-          {linked.has(o.id) && <button className="btn x" title="Remove link" onClick={() => unlink(o)}>✕</button>}
+          {linked.has(o.id) && <button className="btn x" title="Remove link" onClick={() => unlink(o)}><Icon name="close" /></button>}
         </div>
       ))}
       {open ? (
         <form onSubmit={link} style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           <input style={{ flex: '1 1 160px' }} placeholder="Case code, e.g. K7M-2QX" value={code} onChange={e => setCode(e.target.value)} autoFocus autoCapitalize="characters" />
-          <button className="btn sm" style={{ margin: 0 }} disabled={busy || !code.trim()}>🔗 Link</button>
+          <button className="btn sm" style={{ margin: 0 }} disabled={busy || !code.trim()}>Link</button>
           <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={() => { setOpen(false); setCode('') }}>Cancel</button>
         </form>
-      ) : <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => setOpen(true)}>🔗 Link another case</button>}
+      ) : <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => setOpen(true)}>Link another case</button>}
     </div>
   )
 }
@@ -680,13 +681,13 @@ function Files({ c, me, onChange, setErr }) {
       {c.files.length === 0 && <p className="muted">No files yet. Add the letter, scans or evidence.</p>}
       {c.files.map(f => (
         <div className="filerow" key={f.id}>
-          <span className="iicon">📄</span>
+          <span className="iicon"><Icon name="file" /></span>
           <div className="grow"><div className="fname">{f.originalName}</div><small>{f.stage === 'REQUEST' ? t('Comment to the church') + ' · ' : f.stage === 'FINDING' ? t('Church reply') + ' · ' : ''}{f.issueId ? 'Issue ' + (c.issues.findIndex(i => i.id === f.issueId) + 1) + ' · ' : ''}{fmtSize(f.size)} · @{f.uploadedBy} · {ago(f.uploadedAt)}</small></div>
-          {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>👁️ {t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}>⬇️</button>
-          {['ADMIN', 'OFFICER'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file">🗑️</button>}
+          {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
+          {['ADMIN', 'OFFICER'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file"><Icon name="trash" /></button>}
         </div>
       ))}
-      <label className="drop">{busy ? 'Uploading…' : '📎 Add files (PDF, image, Word, Excel · up to 10 MB each)'}
+      <label className="drop">{busy ? 'Uploading…' : 'Add files (PDF, image, Word, Excel · up to 10 MB each)'}
         <input type="file" multiple disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label>
     </div>
   )
@@ -705,7 +706,7 @@ function Timeline({ c, onChange, setErr }) {
       <h2>History</h2>
       <form onSubmit={add} style={{ marginBottom: 16 }}>
         <textarea rows={2} value={text} maxLength={4000} placeholder="Add a note to the history…" onChange={e => setText(e.target.value)} />
-        <button className="btn sm" disabled={busy || !text.trim()} style={{ marginTop: 8 }}>📝 Add note</button>
+        <button className="btn sm" disabled={busy || !text.trim()} style={{ marginTop: 8 }}>Add note</button>
       </form>
       <ul className="timeline">
         {c.events.map(e => (
@@ -748,10 +749,10 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
     : c.status === 'OPEN' ? (desk ? 'Send each issue to the right department.' : 'The desk is deciding where each issue goes.')
     : waiting === 1 ? 'One issue is still with a department.' : 'Issues are still with departments: {n} to go.'
   const tabs = [
-    ['overview', '📋', 'Overview', null],
-    ['people', '👥', 'People and access', c.complainants.length + c.subjects.length + (c.involved?.length || 0)],
-    ['files', '📎', 'Files and related', c.files.length + (c.relatedCases?.length || 0)],
-    ['activity', '🕒', 'Activity', c.events?.length || 0],
+    ['overview', '', 'Overview', null],
+    ['people', '', 'People and access', c.complainants.length + c.subjects.length + (c.involved?.length || 0)],
+    ['files', '', 'Files and related', c.files.length + (c.relatedCases?.length || 0)],
+    ['activity', '', 'Activity', c.events?.length || 0],
   ]
   const arrived = async () => { setErr(''); try { setC(await api(`/cases/${c.id}/arrived`, { method: 'POST' })) } catch (x) { setErr(x.message) } }
 
@@ -759,29 +760,29 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
     <>
       <nav className="crumbs" aria-label="Breadcrumb"><button onClick={onBack}>{t('Cases')}</button><span aria-hidden="true">›</span><b>{fmtCode(c.code)}</b></nav>
       {fresh && (
-        <div className="fresh">✅ {me.role === 'SUBCITY' ? <><b>{t('Case submitted.')}</b> {t('The diocese will review it. Keep this code to follow it.')}</> : <><b>Case registered.</b> Give this code to the person. They can quote it when they come back, and staff can type it to find the case at once.</>}
-          {fresh.failed?.length > 0 && <div className="warn" style={{ marginTop: 6 }}>⚠️ {t('These files could not be uploaded: {f}. Add them again below.', { f: fresh.failed.join(', ') })}</div>}
+        <div className="fresh">{me.role === 'SUBCITY' ? <><b>{t('Case submitted.')}</b> {t('The diocese will review it. Keep this code to follow it.')}</> : <><b>Case registered.</b> Give this code to the person. They can quote it when they come back, and staff can type it to find the case at once.</>}
+          {fresh.failed?.length > 0 && <div className="warn" style={{ marginTop: 6 }}>{t('These files could not be uploaded: {f}. Add them again below.', { f: fresh.failed.join(', ') })}</div>}
         </div>
       )}
       {err && <div className="err">{err}</div>}
       <ReviewBanner c={c} me={me} onChange={setC} setErr={setErr} />
-      {c.kind === 'CHARITY' && <div className="charitybar">🤝 <b>{t('Charity request')}</b> {t('This is a request for help, not an issue. Decide whether and how the church helps, and write it when you finish.')}</div>}
-      {c.subCitySolved && <div className="charitybar solved">🏙️ <b>{t('Already solved by the sub-city')}</b> {t('Shared with the diocese for your information.')}</div>}
+      {c.kind === 'CHARITY' && <div className="charitybar"><b>{t('Charity request')}</b> {t('This is a request for help, not an issue. Decide whether and how the church helps, and write it when you finish.')}</div>}
+      {c.subCitySolved && <div className="charitybar solved"><b>{t('Already solved by the sub-city')}</b> {t('Shared with the diocese for your information.')}</div>}
       <div className={'hero-card ' + st.cls}>
         <div className="grow">
           <small className="onhero">Case code</small>
           <div className="bigcode">{fmtCode(c.code)}</div>
           <div className="onhero">{names(c.complainants.map(p => personName(p)))}{c.complainants.length > 1 ? ' · ' + t('group of {n}', { n: c.complainants.length }) : ''}</div>
-          {c.expectedPeople && <div className={'onhero expectline' + (c.complainants.length < c.expectedPeople ? ' short' : '')}>👥 {t('{a} of {b} expected people listed', { a: c.complainants.length, b: c.expectedPeople })}{c.complainants.length < c.expectedPeople && desk ? ' · ' + t('Add the others in People and access') : ''}</div>}
+          {c.expectedPeople && <div className={'onhero expectline' + (c.complainants.length < c.expectedPeople ? ' short' : '')}>{t('{a} of {b} expected people listed', { a: c.complainants.length, b: c.expectedPeople })}{c.complainants.length < c.expectedPeople && desk ? ' · ' + t('Add the others in People and access') : ''}</div>}
           <div className="onhero" style={{ marginTop: 6 }}>{t('{a} of {b} issues resolved', { a: resolved, b: c.issues.length })}</div>
           <div className="progress"><i style={{ width: (c.issues.length ? (resolved / c.issues.length) * 100 : 0) + '%' }} /></div>
           <Journey stage={stageOf(c.status, c.reviewStatus === 'PENDING')} dark />
-          <p className="nextstep">➜ <b>{t('Next step')}:</b> {t(nextStep, { n: waiting })}</p>
+          <p className="nextstep"><b>{t('Next step')}:</b> {t(nextStep, { n: waiting })}</p>
         </div>
         <div className="heroside">
           <span className="badge light">{st.icon} {st.label}</span>
-          <button className="btn light sm" onClick={copy}>{copied ? '✔ Copied' : '📋 Copy code'}</button>
-          {desk && comingBack && <button className="btn gold sm" onClick={arrived}>🚪 Person is here</button>}
+          <button className="btn light sm" onClick={copy}>{copied ? 'Copied' : 'Copy code'}</button>
+          {desk && comingBack && <button className="btn gold sm" onClick={arrived}>Person is here</button>}
         </div>
       </div>
 
@@ -802,7 +803,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
             <div className="card">
               <h2>Discussion notes</h2>
               <p className="notes">{c.discussionNotes || <span className="muted">No notes were written.</span>}</p>
-              <span className={'pill ' + (c.letterIssued ? 'yes' : 'no')}>{c.letterIssued ? '✉️ Letter issued' : '✉️ Letter not issued yet'}</span>
+              <span className={'pill ' + (c.letterIssued ? 'yes' : 'no')}>{c.letterIssued ? 'Letter issued' : 'Letter not issued yet'}</span>
               {desk && <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setLetter(!c.letterIssued)}>{c.letterIssued ? 'Undo' : 'Mark as issued'}</button>}
               <small style={{ marginTop: 12 }}>{t('Registered {d} by @{u}', { d: fmtDate(c.createdAt), u: c.createdBy })}</small>
             </div>

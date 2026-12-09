@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Icon from './Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { STATUS, fmtCode, initial, names } from '../ui.js'
@@ -58,7 +59,7 @@ export default function SearchBar({ onOpen, onSeeAll }) {
   const showPanel = open && q.trim().length >= 1
   return (
     <div className="gsearch" ref={box} role="search">
-      <span className="gicon">🔍</span>
+      <span className="gicon"><Icon name="search" /></span>
       <input ref={input} value={q} placeholder="Search a name, church or case code…" aria-label="Search cases"
         onChange={e => { setQ(e.target.value); setOpen(true) }} onFocus={() => setOpen(true)} onKeyDown={onKey} autoComplete="off" />
       {q ? <button type="button" className="gclear" aria-label="Clear search" onClick={() => { setQ(''); setHits(null); input.current?.focus() }}>×</button> : <kbd>Ctrl K</kbd>}
@@ -73,7 +74,7 @@ export default function SearchBar({ onOpen, onSeeAll }) {
               <span className="avatar sm">{initial(c.complainants[0])}</span>
               <span className="grow">
                 <b>{names(c.complainants)}</b>
-                <small>⛪ {c.churchName}{c.subjects.length ? ' · about ' + names(c.subjects) : ''}</small>
+                <small>{c.churchName}{c.subjects.length ? ' · about ' + names(c.subjects) : ''}</small>
               </span>
               <span style={{ textAlign: 'right' }}>
                 <span className="codechip">{fmtCode(c.code)}</span>

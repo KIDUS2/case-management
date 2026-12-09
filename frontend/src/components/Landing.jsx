@@ -1,12 +1,12 @@
 import Prefs from './Prefs.jsx'
 
 const FEATURES = [
-  ['📝', 'Register a case in minutes', 'Record who came, who it is about and what happened. A short code is created so anyone at the desk can find the case again.'],
-  ['🏢', 'Send issues to the right department', 'Each issue goes to the right main office of the diocese, with a return date. The office sees it in its own inbox.'],
-  ['🔔', 'Everyone is told at once', 'When a department resolves an issue, the person who registered it and the administrator are notified in the app.'],
-  ['🪪', 'Employee directory and ID cards', 'A 12-digit employee ID, photo, spiritual and secular education, service history and a printable card with a QR code.'],
-  ['🔒', 'Each person sees only their cases', 'Cases open only to the people who registered them, the departments they were sent to, and anyone the administrator adds.'],
-  ['📊', 'Reports for the diocese', 'Cases per day, by status, by department and by church, so the diocese can see where help is needed.'],
+  ['', 'Register a case in minutes', 'Record who came, who it is about and what happened. A short code is created so anyone at the desk can find the case again.'],
+  ['', 'Send issues to the right department', 'Each issue goes to the right main office of the diocese, with a return date. The office sees it in its own inbox.'],
+  ['', 'Everyone is told at once', 'When a department resolves an issue, the person who registered it and the administrator are notified in the app.'],
+  ['', 'Employee directory and ID cards', 'A 12-digit employee ID, photo, spiritual and secular education, service history and a printable card with a QR code.'],
+  ['', 'Each person sees only their cases', 'Cases open only to the people who registered them, the departments they were sent to, and anyone the administrator adds.'],
+  ['', 'Reports for the diocese', 'Cases per day, by status, by department and by church, so the diocese can see where help is needed.'],
 ]
 
 const STEPS = [
@@ -48,7 +48,7 @@ export default function Landing({ onLogin, onTrack }) {
             <p className="llead">One place to receive, follow and close the cases that reach the diocese from its churches.</p>
             <div className="lcta">
               <button className="btn gold lbtn big" onClick={onLogin}>Login to the platform</button>
-              {onTrack && <button className="btn ghost lbtn big" onClick={onTrack}>🔎 Check my case</button>}
+              {onTrack && <button className="btn ghost lbtn big" onClick={onTrack}>Check my case</button>}
             </div>
             <a className="lmore" href="#offers">What the platform offers ↓</a>
           </div>

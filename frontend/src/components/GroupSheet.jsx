@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Icon from './Icon.jsx'
 import { t } from '../i18n.js'
 
 export const blankRow = () => ({ fullName: '', idNo: '', phone: '' })
@@ -50,13 +51,13 @@ export default function GroupSheet({ rows, onChange, idLabel, expected }) {
           <input aria-label={t('Full name')} placeholder={t('Full name')} value={r.fullName} maxLength={160} onChange={e => set(i, { fullName: e.target.value })} />
           <input aria-label={idLabel} placeholder={idLabel} value={r.idNo} maxLength={40} onChange={e => set(i, { idNo: e.target.value })} />
           <input aria-label={t('Phone')} placeholder="09…" inputMode="tel" value={r.phone} maxLength={40} onChange={e => set(i, { phone: e.target.value })} />
-          <button type="button" className="btn x" aria-label={t('Remove')} onClick={() => onChange(rows.filter((_, k) => k !== i))}>✕</button>
+          <button type="button" className="btn x" aria-label={t('Remove')} onClick={() => onChange(rows.filter((_, k) => k !== i))}><Icon name="close" /></button>
         </div>
       ))}
       <div className="iact">
-        <button type="button" className="btn ghost sm" onClick={() => onChange([...rows, blankRow()])}>➕ {t('Add a line')}</button>
-        <button type="button" className="btn ghost sm" onClick={() => onChange([...rows, ...Array.from({ length: 5 }, blankRow)])}>➕ {t('Add 5 lines')}</button>
-        <button type="button" className="btn ghost sm" onClick={() => setPaste(p => !p)}>📋 {t('Paste a list')}</button>
+        <button type="button" className="btn ghost sm" onClick={() => onChange([...rows, blankRow()])}>{t('Add a line')}</button>
+        <button type="button" className="btn ghost sm" onClick={() => onChange([...rows, ...Array.from({ length: 5 }, blankRow)])}>{t('Add 5 lines')}</button>
+        <button type="button" className="btn ghost sm" onClick={() => setPaste(p => !p)}>{t('Paste a list')}</button>
       </div>
       {paste && (
         <div className="panel">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Icon from './Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
@@ -32,21 +33,21 @@ export function InvestigationCard({ c, me, setErr }) {
   if (!list || (list.length === 0 && !diocese)) return null
   return (
     <div className="card collab">
-      <h2>🔎 {t('Investigation committee')}</h2>
+      <h2>{t('Investigation committee')}</h2>
       <p className="hint">{t('Some cases need a small team to look into them. The team writes what it found here, and the administrator is told.')}</p>
       {list.length === 0 && <p className="muted">{t('No committee has been asked yet.')}</p>}
       {list.map(inv => {
         const mine = inv.assignedTo === me.username
         return (
           <div className="cbox" key={inv.id}>
-            <div className="chead"><b>{inv.status === 'OPEN' ? '⏳ ' + t('Waiting for the report') : inv.status === 'REPORTED' ? '📄 ' + t('Report received') : '✅ ' + t('Closed')}</b>
+            <div className="chead"><b>{inv.status === 'OPEN' ? '' + t('Waiting for the report') : inv.status === 'REPORTED' ? '' + t('Report received') : '' + t('Closed')}</b>
               <small>{t('Asked {when} by @{who}', { when: ago(inv.requestedAt), who: inv.requestedBy })}</small></div>
             <p style={{ whiteSpace: 'pre-wrap' }}>{inv.instruction}</p>
-            {(inv.team || inv.assignedToName) && <small>👥 {[inv.team, inv.assignedToName && t('Report goes to {x}', { x: inv.assignedToName })].filter(Boolean).join(' · ')}</small>}
-            {inv.report && <div className="resbox">📄 <b>{t('What the committee found')}</b> (@{inv.reportedBy}, {ago(inv.reportedAt)})<div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{inv.report}</div></div>}
+            {(inv.team || inv.assignedToName) && <small>{[inv.team, inv.assignedToName && t('Report goes to {x}', { x: inv.assignedToName })].filter(Boolean).join(' · ')}</small>}
+            {inv.report && <div className="resbox"><Icon name="file" /><b>{t('What the committee found')}</b> (@{inv.reportedBy}, {ago(inv.reportedAt)})<div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{inv.report}</div></div>}
             {inv.status !== 'CLOSED' && reporting !== inv.id && (
               <div className="iact">
-                {(mine || diocese) && <button className="btn sm" onClick={() => { setReporting(inv.id); setText(inv.report || '') }}>✍️ {inv.report ? t('Write the report again') : t('Send the committee report')}</button>}
+                {(mine || diocese) && <button className="btn sm" onClick={() => { setReporting(inv.id); setText(inv.report || '') }}>{inv.report ? t('Write the report again') : t('Send the committee report')}</button>}
                 {diocese && inv.status === 'REPORTED' && <button className="btn ghost sm" disabled={busy} onClick={() => close(inv)}>{t('Close this investigation')}</button>}
               </div>
             )}
@@ -61,7 +62,7 @@ export function InvestigationCard({ c, me, setErr }) {
           </div>
         )
       })}
-      {diocese && !open && <button className="btn ghost" onClick={() => setOpen(true)}>➕ {t('Ask a committee to look into this')}</button>}
+      {diocese && !open && <button className="btn ghost" onClick={() => setOpen(true)}>{t('Ask a committee to look into this')}</button>}
       {open && (
         <form className="panel" onSubmit={ask}>
           <label>{t('What should the committee look into?')}</label>
@@ -106,18 +107,18 @@ export function SubcityCard({ c, me, setErr }) {
   if (!list || (list.length === 0 && !diocese)) return null
   return (
     <div className="card collab">
-      <h2>🏙️ {t('Sub-city')}</h2>
+      <h2>{t('Sub-city')}</h2>
       <p className="hint">{diocese ? t('Send the case to a sub-city to be handled there. The sub-city sends its solution back to the diocese.') : t('The diocese sent this case to your sub-city. Write what you did or decided and send it back.')}</p>
       {list.length === 0 && <p className="muted">{t('Not sent to a sub-city.')}</p>}
       {list.map(s => (
         <div className="cbox" key={s.id}>
-          <div className="chead"><b>{s.status === 'SENT' ? '⏳ ' + t('Waiting for {x}', { x: s.subCity }) : s.status === 'REPLIED' ? '📄 ' + t('Solution from {x}', { x: s.subCity }) : '✅ ' + t('Closed')}</b>
+          <div className="chead"><b>{s.status === 'SENT' ? '' + t('Waiting for {x}', { x: s.subCity }) : s.status === 'REPLIED' ? '' + t('Solution from {x}', { x: s.subCity }) : '' + t('Closed')}</b>
             <small>{t('Sent {when} by @{who}', { when: ago(s.sentAt), who: s.sentBy })}</small></div>
           <p style={{ whiteSpace: 'pre-wrap' }}>{s.instruction}</p>
-          {s.solution && <div className="resbox">📄 <b>{t('Solution')}</b> (@{s.repliedBy}, {ago(s.repliedAt)})<div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{s.solution}</div></div>}
+          {s.solution && <div className="resbox"><Icon name="file" /><b>{t('Solution')}</b> (@{s.repliedBy}, {ago(s.repliedAt)})<div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{s.solution}</div></div>}
           {s.status !== 'CLOSED' && replying !== s.id && (
             <div className="iact">
-              {(me.role === 'SUBCITY' || diocese) && <button className="btn sm" onClick={() => { setReplying(s.id); setText(s.solution || '') }}>✍️ {s.solution ? t('Change the solution') : t('Send the solution')}</button>}
+              {(me.role === 'SUBCITY' || diocese) && <button className="btn sm" onClick={() => { setReplying(s.id); setText(s.solution || '') }}>{s.solution ? t('Change the solution') : t('Send the solution')}</button>}
               {diocese && s.status === 'REPLIED' && <button className="btn ghost sm" disabled={busy} onClick={() => close(s)}>{t('Close')}</button>}
             </div>
           )}
@@ -131,7 +132,7 @@ export function SubcityCard({ c, me, setErr }) {
           )}
         </div>
       ))}
-      {diocese && !open && <button className="btn ghost" onClick={() => setOpen(true)}>➕ {t('Send to a sub-city')}</button>}
+      {diocese && !open && <button className="btn ghost" onClick={() => setOpen(true)}>{t('Send to a sub-city')}</button>}
       {open && (
         <form className="panel" onSubmit={send}>
           <div className="two">

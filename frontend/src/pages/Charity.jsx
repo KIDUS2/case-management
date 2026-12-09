@@ -19,7 +19,7 @@ export default function Charity({ me }) {
   const [err, setErr] = useState('')
   const types = OPTION_LISTS.requestTypes || []
   const name = x => (getLang() === 'am' && x.labelAm ? x.labelAm : x.label)
-  const typeOf = code => { const x = types.find(o => o.code === code); return x ? (x.icon || '🗂️') + ' ' + name(x) : code }
+  const typeOf = code => { const x = types.find(o => o.code === code); return x ? (x.icon || '') + ' ' + name(x) : code }
   const canAdd = ['ADMIN', 'OFFICER', 'RECEPTION', 'SUBCITY'].includes(me.role)
 
   const load = () => api('/charity').then(d => { setList(d); setErr('') }).catch(e => setErr(e.message))
@@ -58,8 +58,8 @@ export default function Charity({ me }) {
   return (
     <>
       <div className="head">
-        <div><h1>🤝 {t('Charity requests')}</h1><p className="muted">{t('Churches ask the diocese for help here. Leaders approve or decline, and the office marks when the help is given.')}</p></div>
-        {canAdd && !form && <button className="btn" onClick={open}>➕ {t('New request')}</button>}
+        <div><h1>{t('Charity requests')}</h1><p className="muted">{t('Churches ask the diocese for help here. Leaders approve or decline, and the office marks when the help is given.')}</p></div>
+        {canAdd && !form && <button className="btn" onClick={open}>{t('New request')}</button>}
       </div>
       {err && <div className="err">{err}</div>}
 
@@ -99,17 +99,17 @@ export default function Charity({ me }) {
             return (
               <article className="card" key={r.id}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
-                  <div><b>⛪ {r.churchName}</b>{r.subCity ? <small className="muted"> · {r.subCity}</small> : null}<br /><small className="muted">{r.code} · {typeOf(r.requestType)} · {ago(r.createdAt)}</small></div>
+                  <div><b>{r.churchName}</b>{r.subCity ? <small className="muted"> · {r.subCity}</small> : null}<br /><small className="muted">{r.code} · {typeOf(r.requestType)} · {ago(r.createdAt)}</small></div>
                   <span className={'badge ' + cls}>{t(label)}</span>
                 </div>
                 <p style={{ margin: '10px 0 4px', whiteSpace: 'pre-wrap' }}>{r.details}</p>
                 {r.amount != null && <p style={{ margin: '4px 0' }}><b>{money(r.amount)}</b></p>}
-                {r.decisionNote && <p className="muted" style={{ margin: '4px 0' }}>💬 {r.decisionNote}</p>}
+                {r.decisionNote && <p className="muted" style={{ margin: '4px 0' }}>{r.decisionNote}</p>}
                 <div className="row" style={{ marginTop: 10 }}>
                   {r.status === 'NEW' && LEADERS.includes(me.role) && <>
-                    <button className="btn sm" onClick={() => decide(r, true)}>✅ {t('Approve')}</button>
-                    <button className="btn ghost sm" onClick={() => decide(r, false)}>✖ {t('Decline')}</button></>}
-                  {r.status === 'APPROVED' && OFFICE.includes(me.role) && <button className="btn sm" onClick={() => given(r)}>🤝 {t('Mark help as given')}</button>}
+                    <button className="btn sm" onClick={() => decide(r, true)}>{t('Approve')}</button>
+                    <button className="btn ghost sm" onClick={() => decide(r, false)}>{t('Decline')}</button></>}
+                  {r.status === 'APPROVED' && OFFICE.includes(me.role) && <button className="btn sm" onClick={() => given(r)}>{t('Mark help as given')}</button>}
                 </div>
               </article>
             )
