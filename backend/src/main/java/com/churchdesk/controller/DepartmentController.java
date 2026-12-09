@@ -35,6 +35,7 @@ public class DepartmentController {
         Department d = new Department();
         d.setName(name);
         d.setHandlesCategory(r.handlesCategory() == null || r.handlesCategory().isBlank() ? null : options.requireIssueType(r.handlesCategory()));
+        applySpots(d, r);
         return dto(repo.save(d));
     }
 
@@ -47,10 +48,17 @@ public class DepartmentController {
         d.setName(name);
         d.setHandlesCategory(r.handlesCategory() == null || r.handlesCategory().isBlank() ? null : options.requireIssueType(r.handlesCategory()));
         if (r.active() != null) d.setActive(r.active());
+        applySpots(d, r);
         return dto(d);
     }
 
+    /** Left out of the request means unchanged; 0 means no limit. */
+    private void applySpots(Department d, DepartmentRequest r) {
+        if (r.morningSpots() != null) d.setMorningSpots(r.morningSpots() == 0 ? null : r.morningSpots());
+        if (r.afternoonSpots() != null) d.setAfternoonSpots(r.afternoonSpots() == 0 ? null : r.afternoonSpots());
+    }
+
     private DepartmentDto dto(Department d) {
-        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()));
+        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()), d.getMorningSpots(), d.getAfternoonSpots());
     }
 }

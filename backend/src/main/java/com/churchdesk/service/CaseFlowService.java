@@ -76,6 +76,7 @@ public class CaseFlowService {
             events.save(new CaseEvent(c.getId(), i.getId(), EventType.APPOINTMENT,
                     "Appointment on " + returnOn + ", spot " + ap.getSpotNo(), actor.getUsername()));
         }
+        warnIfOverSpots(c, i, d, returnOn);
         i.setEscalationLevel(0); i.setEscalatedAt(null);
         i.setHandlerLevel(0); i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
         i.setResolvedAt(null); i.setResolvedBy(null); i.setResolutionNote(null);
@@ -90,6 +91,18 @@ public class CaseFlowService {
                 "Case " + code(c) + " · " + complainant(c) + (note == null || note.isBlank() ? "" : " — " + note.trim()),
                 c.getId(), c.getCode(), actor.getUsername());
         refreshStatus(c);
+    }
+
+    /** A department's spots are a guide, not a wall: the referral goes through and only the administrator is told. */
+    private void warnIfOverSpots(ChurchCase c, CaseIssue i, Department d, LocalDate day) {
+        Integer cap = d.dailySpots();
+        if (day == null || cap == null || cap <= 0) return;
+        long booked = issueRepo.countBookedFor(d.getId(), day, IssueStatus.RESOLVED, i.getId() == null ? -1L : i.getId());
+        if (booked + 1 <= cap) return;
+        notifier.send(users.findByRoleAndActiveTrue(Role.ADMIN), "OVER_SPOTS",
+                "⚠️ " + d.getName() + " is over its spots on " + day,
+                (booked + 1) + " people for " + cap + " spots (morning " + (d.getMorningSpots() == null ? "-" : d.getMorningSpots()) + ", afternoon " + (d.getAfternoonSpots() == null ? "-" : d.getAfternoonSpots()) + "). Case " + code(c) + " was still booked.",
+                c.getId(), c.getCode(), null);
     }
 
     /** Tells the administrator and the officers that a sub-city sent a case and it is waiting for them. */

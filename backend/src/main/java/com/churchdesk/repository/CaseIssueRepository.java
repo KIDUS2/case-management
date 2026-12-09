@@ -12,6 +12,10 @@ import com.churchdesk.enums.IssueStatus;
 import com.churchdesk.model.CaseIssue;
 
 public interface CaseIssueRepository extends JpaRepository<CaseIssue, Long> {
+    /** How many open issues a department already has for a given day (the one being referred is left out). */
+    @Query("select count(i) from CaseIssue i where i.department.id = :did and i.returnOn = :day and i.status <> :resolved and i.id <> :id")
+    long countBookedFor(@Param("did") Long departmentId, @Param("day") LocalDate day, @Param("resolved") IssueStatus resolved, @Param("id") Long id);
+
     /** People expected back at the door on or before the given day (overdue ones included). */
     @Query("select i from CaseIssue i join fetch i.churchCase c where i.returnOn is not null and i.returnOn <= :until and i.status <> :resolved order by i.returnOn, c.id")
     List<CaseIssue> findExpected(@Param("until") LocalDate until, @Param("resolved") IssueStatus resolved);

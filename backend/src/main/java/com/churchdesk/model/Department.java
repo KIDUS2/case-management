@@ -11,11 +11,19 @@ public class Department {
     /** The kind of issue this department normally handles (used to suggest it when referring). */
     @Column(name = "handles_category") private String handlesCategory;
     @Column(nullable = false) private boolean active = true;
+    @Column(name = "morning_spots") private Integer morningSpots;
+    @Column(name = "afternoon_spots") private Integer afternoonSpots;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
     public String getName() { return name; }
     public void setName(String v) { name = v; }
+    public Integer getMorningSpots() { return morningSpots; }
+    public void setMorningSpots(Integer v) { morningSpots = v; }
+    public Integer getAfternoonSpots() { return afternoonSpots; }
+    public void setAfternoonSpots(Integer v) { afternoonSpots = v; }
+    /** People per day the department can see, or null when no limit is set. */
+    public Integer dailySpots() { return morningSpots == null && afternoonSpots == null ? null : (morningSpots == null ? 0 : morningSpots) + (afternoonSpots == null ? 0 : afternoonSpots); }
     public String getHandlesCategory() { return handlesCategory; }
     public void setHandlesCategory(String v) { handlesCategory = v; }
     public boolean isActive() { return active; }
