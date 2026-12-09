@@ -39,7 +39,7 @@ public class AppointmentController {
     @GetMapping("/appointments/settings") @PreAuthorize(STAFF)
     public AppointmentSettingsDto settings() { return appointments.currentSettings(sms.mode(), sms.emailMode()); }
 
-    @PutMapping("/appointments/settings") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/appointments/settings") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public AppointmentSettingsDto saveSettings(@Valid @RequestBody AppointmentSettingsRequest r) {
         appointments.saveSettings(r);
         return appointments.currentSettings(sms.mode(), sms.emailMode());

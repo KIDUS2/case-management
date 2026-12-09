@@ -47,7 +47,7 @@ public class BrandController {
         return m;
     }
 
-    @PutMapping("/api/brand/names") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/api/brand/names") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public Map<String, Object> saveNames(@Valid @RequestBody NamesIn in) {
         Map<String, String> vals = Map.of("name", in.name() == null ? "" : in.name().trim(), "nameAm", in.nameAm() == null ? "" : in.nameAm().trim(),
                 "org", in.org() == null ? "" : in.org().trim(), "orgAm", in.orgAm() == null ? "" : in.orgAm().trim());
@@ -64,7 +64,7 @@ public class BrandController {
                 .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(30)).cachePublic()).body((byte[]) r.get(0)[1]);
     }
 
-    @PutMapping("/api/brand/logo") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/api/brand/logo") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public Map<String, Object> save(@Valid @RequestBody LogoIn in) {
         String s = in.dataUrl();
         int comma = s.indexOf(',');
@@ -82,7 +82,7 @@ public class BrandController {
         return info();
     }
 
-    @DeleteMapping("/api/brand/logo") @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/api/brand/logo") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public Map<String, Object> reset() {
         jdbc.update("delete from app_brand where id = 1");
         return info();

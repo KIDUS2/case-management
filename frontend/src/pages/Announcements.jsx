@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isFull } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago } from '../ui.js'
@@ -79,7 +80,7 @@ export default function Announcements({ me }) {
         <label>{t('Start from a saved text')}</label>
         <div className="row"><select value={tplId} onChange={e => pick(e.target.value)} style={{ maxWidth: 360 }}>
           <option value="">{t('Write my own')}</option>{tpls.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {me.role === 'ADMIN' && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>{t('Delete template')}</button>}</div>
+          {isFull(me.role) && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>{t('Delete template')}</button>}</div>
         <small className="hint">{t('You can write {name}, {code} and {date}. They are filled in for each person.')}</small>
         <div className="grid" style={{ marginTop: 10 }}>
           <div><label>አማርኛ · {t('Title')}</label><input value={f.subjectAm} onChange={set('subjectAm')} maxLength={160} />
@@ -96,7 +97,7 @@ export default function Announcements({ me }) {
         </select>
         <div className="row" style={{ marginTop: 16 }}>
           <button className="btn" disabled={busy || !reach || reach.cases === 0}>{busy ? t('Sending…') : '' + t('Send the announcement')}</button>
-          {me.role === 'ADMIN' && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
+          {isFull(me.role) && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
         </div>
       </form>
 

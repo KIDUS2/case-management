@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isFull } from '../ui.js'
 import Icon from '../components/Icon.jsx'
 import Select from '../components/Select.jsx'
 import { api, upload } from '../api.js'
@@ -295,7 +296,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       <p className="muted">{sub ? t('Cases from {x} are sent to the diocese for review. You will be told when it is accepted or returned.', { x: me.subCity || '' }) : 'Listen first, then record. A short code is created when you save.'}</p>
       {err && <div className="err">{err}</div>}
       <datalist id="church-list">{churches.map(c => <option key={c.id} value={c.name} label={c.subCity || ''} />)}</datalist>
-      {churches.length === 0 && <div className="banner warn">No churches yet. {me.role === 'ADMIN' ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
+      {churches.length === 0 && <div className="banner warn">No churches yet. {isFull(me.role) ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
       {sub && churches.length > 0 && <div className="banner">{t('You can choose churches of {x} only.', { x: me.subCity || '' })}</div>}
 
       <div className="formgrid">
@@ -309,13 +310,13 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         </div>
         {many ? (
           <>
-            <PartyEditor title={t('Person 1')} party={complainants[0]} churches={churches} isAdmin={me.role === 'ADMIN'} sub={sub} pk="c0" needId autoFocus onChange={setAt(setComplainants, 0)} onRemove={null} />
+            <PartyEditor title={t('Person 1')} party={complainants[0]} churches={churches} isAdmin={isFull(me.role)} sub={sub} pk="c0" needId autoFocus onChange={setAt(setComplainants, 0)} onRemove={null} />
             <GroupSheet rows={rows} onChange={setRows} expected={expected} idLabel={complainants[0].workingStatus === 'CHURCH_MEMBER' ? t('Sebeka Gubaye number') : t('Employee ID')} />
           </>
         ) : (
           <>
             {complainants.map((p, i) => (
-              <PartyEditor key={i} pk={'c' + i} title={complainants.length > 1 ? t('Person {n}', { n: i + 1 }) : t('Person reporting')} party={p} churches={churches} isAdmin={me.role === 'ADMIN'} sub={sub} needId autoFocus={i === 0}
+              <PartyEditor key={i} pk={'c' + i} title={complainants.length > 1 ? t('Person {n}', { n: i + 1 }) : t('Person reporting')} party={p} churches={churches} isAdmin={isFull(me.role)} sub={sub} needId autoFocus={i === 0}
                 onChange={setAt(setComplainants, i)} onRemove={complainants.length > 1 ? removeAt(setComplainants, i) : null} />
             ))}
             <button type="button" className="btn ghost" onClick={() => { setComplainants(l => [...l, blankParty(l[0]?.workingStatus)]); if (complainants.length >= 3) setSize('many') }}>Add another person (group)</button>
@@ -327,7 +328,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         <h2><span className="num">2</span>Who is it about? <small className="inl">(optional)</small></h2>
         <p className="hint">If the report is about an employee or a leader, add them here. Leave empty for a request or general matter.</p>
         {subjects.map((p, i) => (
-          <PartyEditor key={i} pk={'s' + i} title={t('Person {n} it is about', { n: i + 1 })} party={p} churches={churches} isAdmin={me.role === 'ADMIN'} sub={sub}
+          <PartyEditor key={i} pk={'s' + i} title={t('Person {n} it is about', { n: i + 1 })} party={p} churches={churches} isAdmin={isFull(me.role)} sub={sub}
             onChange={setAt(setSubjects, i)} onRemove={removeAt(setSubjects, i)} />
         ))}
         <button type="button" className="btn ghost" onClick={() => setSubjects(l => [...l, blankParty()])}>Add an employee or leader</button>

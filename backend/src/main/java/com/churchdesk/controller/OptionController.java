@@ -21,16 +21,16 @@ public class OptionController {
     @GetMapping
     public OptionLists lists() { return service.lists(); }
 
-    @PostMapping("/{list}") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/{list}") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public OptionDto add(@PathVariable String list, @Valid @RequestBody OptionRequest r) {
         return service.add(list.toUpperCase(), new OptionEdit(r.label(), r.labelAm(), r.icon(), r.active()));
     }
 
-    @PutMapping("/item/{id}") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/item/{id}") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public OptionDto edit(@PathVariable Long id, @Valid @RequestBody OptionRequest r) {
         return service.edit(id, new OptionEdit(r.label(), r.labelAm(), r.icon(), r.active()));
     }
 
-    @DeleteMapping("/item/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/item/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public void delete(@PathVariable Long id) { service.delete(id); }
 }

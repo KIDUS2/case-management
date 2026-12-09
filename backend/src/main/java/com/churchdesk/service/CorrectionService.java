@@ -54,7 +54,7 @@ public class CorrectionService {
     public CaseDetail correctPerson(Long caseId, Long personId, PartyFix in, AppUser actor) {
         ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
         access.assertCanView(c, actor);
-        if (c.getStatus() == CaseStatus.RESOLVED && actor.getRole() != Role.ADMIN)
+        if (c.getStatus() == CaseStatus.RESOLVED && !actor.getRole().hasFullAccess())
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This case is finished. Only the administrator can correct it now.");
         CaseParty party = c.getParties().stream().filter(p -> p.getPerson().getId().equals(personId)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "That person is not in this case"));
@@ -112,7 +112,7 @@ public class CorrectionService {
         access.assertCanView(c, actor);
         CaseIssue i = c.getIssues().stream().filter(x -> x.getId().equals(issueId)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Issue not found"));
-        if (i.getStatus() == IssueStatus.RESOLVED && actor.getRole() != Role.ADMIN)
+        if (i.getStatus() == IssueStatus.RESOLVED && !actor.getRole().hasFullAccess())
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This issue is finished. Only the administrator can correct it now.");
         String category = options.requireIssueType(in.category());
         String description = blank(in.description());

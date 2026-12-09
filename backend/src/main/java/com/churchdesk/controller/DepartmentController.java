@@ -35,7 +35,7 @@ public class DepartmentController {
     public List<DepartmentDto> list(Authentication auth) {
         AppUser me = current.get(auth);
         return repo.findAllByOrderByNameAsc().stream().filter(d -> switch (me.getRole()) {
-            case ADMIN -> true;
+            case ADMIN, SERA_ASKIYAJIE, PAPAS -> true;
             case SUBCITY -> me.getSubCity() != null && me.getSubCity().equalsIgnoreCase(d.getSubCity());
             default -> d.getSubCity() == null;
         }).map(this::dto).toList();
@@ -43,12 +43,12 @@ public class DepartmentController {
 
     /** The administrator may touch any department; a sub-city office only its own. */
     private void assertCanEdit(AppUser me, Department d) {
-        if (me.getRole() == Role.ADMIN) return;
+        if (me.getRole().hasFullAccess()) return;
         if (me.getRole() == Role.SUBCITY && me.getSubCity() != null && me.getSubCity().equalsIgnoreCase(d.getSubCity())) return;
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only change your own sub-city's departments");
     }
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SUBCITY')") @Transactional
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS','SUBCITY')") @Transactional
     public DepartmentDto create(@Valid @RequestBody DepartmentRequest r, Authentication auth) {
         AppUser me = current.get(auth);
         String name = r.name().trim();
@@ -64,7 +64,7 @@ public class DepartmentController {
         return dto(repo.save(d));
     }
 
-    @PutMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','SUBCITY')") @Transactional
+    @PutMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS','SUBCITY')") @Transactional
     public DepartmentDto update(@PathVariable Long id, @Valid @RequestBody DepartmentRequest r, Authentication auth) {
         Department d = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found"));
         assertCanEdit(current.get(auth), d);

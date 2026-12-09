@@ -13,7 +13,7 @@ public class AuditController {
     private final AuditService audit;
     public AuditController(AuditService audit) { this.audit = audit; }
 
-    @GetMapping @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public PageDto<AuditDto> search(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         return audit.search(q, page, size);
     }

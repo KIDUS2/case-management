@@ -16,7 +16,7 @@ import java.util.NoSuchElementException;
 /** Backups: see them, make one now, download one. Only the administrator. */
 @RestController
 @RequestMapping("/api/backups")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class BackupController {
     private final BackupService backups; private final AuditService audit;
     public BackupController(BackupService backups, AuditService audit) { this.backups = backups; this.audit = audit; }

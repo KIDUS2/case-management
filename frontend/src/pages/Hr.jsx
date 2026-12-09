@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isFull } from '../ui.js'
 import Employees from './Employees.jsx'
 import Workforce from './Workforce.jsx'
 import { t } from '../i18n.js'
@@ -8,7 +9,7 @@ const saveTab = v => { try { sessionStorage.setItem('hrTab', v) } catch { /* pri
 
 /** One home for everything about the people who serve: the directory and the payroll. */
 export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
-  const admin = me.role === 'ADMIN'
+  const admin = isFull(me.role)
   const tabs = [
     { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),

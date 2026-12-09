@@ -13,6 +13,9 @@ public enum Role {
     /** Sera Askiyajie and Papas. */
     public boolean isLeadership() { return this == SERA_ASKIYAJIE || this == PAPAS; }
 
+    /** Full access like the administrator: the administrator, Sera Askiyajie and Papas. */
+    public boolean hasFullAccess() { return this == ADMIN || isLeadership(); }
+
     /** The people at the diocese who can take decisions about a case. */
     public boolean isDiocese() { return this == ADMIN || this == OFFICER || isLeadership(); }
 }

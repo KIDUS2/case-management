@@ -86,7 +86,7 @@ public class FileService {
 
     @Transactional
     public void delete(Long id, AppUser actor) throws IOException {
-        if (actor.getRole() != Role.ADMIN && actor.getRole() != Role.OFFICER)
+        if (!actor.getRole().hasFullAccess() && actor.getRole() != Role.OFFICER)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an officer or admin can remove files");
         CaseFile f = files.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found"));
         Files.deleteIfExists(root.resolve(f.getStoredName()).normalize());

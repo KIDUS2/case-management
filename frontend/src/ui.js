@@ -118,3 +118,6 @@ export function applyOptions(o) {
   OPTION_LISTS.subCities = o.subCities
   OPTION_LISTS.requestTypes = o.requestTypes || []
 }
+
+/** The administrator, Sera Askiyajie and Papas have full access. */
+export const isFull = role => ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)

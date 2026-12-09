@@ -42,7 +42,7 @@ public class ChurchController {
                 .map(c -> new ChurchDto(c.getId(), c.getName(), c.getSubCity(), c.getLatitude() != null)).toList();
     }
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public ChurchDto create(@Valid @RequestBody CreateChurch r) {
         String name = r.name().trim();
         if (repo.existsByNameIgnoreCase(name)) throw new ResponseStatusException(HttpStatus.CONFLICT, "That church is already in the list");
@@ -53,7 +53,7 @@ public class ChurchController {
         return new ChurchDto(c.getId(), c.getName(), c.getSubCity(), c.getLatitude() != null);
     }
 
-    @PutMapping("/{id}") @PreAuthorize("hasRole('ADMIN')") @Transactional
+    @PutMapping("/{id}") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')") @Transactional
     public ChurchDto update(@PathVariable Long id, @Valid @RequestBody UpdateChurch r) {
         Church c = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Church not found"));
         c.setSubCity(options.requireSubCity(r.subCity()));
@@ -61,7 +61,7 @@ public class ChurchController {
     }
 
     /** Many churches at once (pasted or from a file). Names already there are skipped, but get their kefle ketema filled in if it was empty. */
-    @PostMapping("/bulk") @PreAuthorize("hasRole('ADMIN')") @Transactional
+    @PostMapping("/bulk") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')") @Transactional
     public BulkResult bulk(@Valid @RequestBody BulkRequest r) {
         List<BulkItem> items = new java.util.ArrayList<>();
         if (r.items() != null) items.addAll(r.items());

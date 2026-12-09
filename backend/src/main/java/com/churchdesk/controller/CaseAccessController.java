@@ -25,7 +25,7 @@ import com.churchdesk.service.NotificationService;
 /** The admin decides who else may open a case. */
 @RestController
 @RequestMapping("/api/cases/{caseId}/access")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class CaseAccessController {
 
     private final CaseGrantRepository grants;

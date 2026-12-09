@@ -13,7 +13,7 @@ import com.churchdesk.service.UserService;
 
 @RestController
 @RequestMapping("/api/users")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class UserController {
     private final UserService service;
     public UserController(UserService service) { this.service = service; }

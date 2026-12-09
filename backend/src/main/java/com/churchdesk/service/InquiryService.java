@@ -115,7 +115,7 @@ public class InquiryService {
     /** The administrator discusses the church's findings and decides; if the church does not agree, everyone is updated. */
     @Transactional
     public InquiryDto decide(Long id, String decision, boolean churchAgreed, AppUser actor) {
-        if (actor.getRole() != Role.ADMIN) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can decide");
+        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can decide");
         if (decision == null || decision.isBlank()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write the decision");
         ChurchInquiry i = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
         if (i.getFinding() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Record the church's findings first");

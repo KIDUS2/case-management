@@ -218,7 +218,7 @@ public class CaseService {
         if (in.messageLang() != null && !in.messageLang().isBlank()) person.setMessageLang(in.messageLang());
         if (in.extraPhones() != null) person.setExtraPhoneList(in.extraPhones());
         // the phone number is mandatory; only the administrator can allow a person to have none
-        if (in.phoneExempt() != null && actor.getRole() == Role.ADMIN) person.setPhoneExempt(in.phoneExempt());
+        if (in.phoneExempt() != null && actor.getRole().hasFullAccess()) person.setPhoneExempt(in.phoneExempt());
         if (person.getPhone() == null && !person.isPhoneExempt())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a phone number for " + name + ". Only the administrator can allow a person without one.");
         if (person.getEmployeeId() == null && !WorkingStatus.CHURCH_MEMBER.equals(in.workingStatus()))

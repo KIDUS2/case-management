@@ -1,4 +1,5 @@
 import DateInput from '../components/DateInput.jsx'
+import { isFull } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import { previewFile, kindOf } from '../preview.js'
@@ -369,7 +370,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
 }
 
 export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
-  const canWrite = ['ADMIN', 'OFFICER'].includes(me.role)
+  const canWrite = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const [data, setData] = useState({ items: [], total: 0, size: 20 })
   const [churches, setChurches] = useState([])
   const [q, setQ] = useState('')
@@ -528,7 +529,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
             <div><label>Working status</label><select value={form.workingStatus} onChange={f('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
             <div><label>Position at the church</label><input value={form.position} onChange={f('position')} maxLength={120} /></div>
-            {me.role === 'ADMIN' && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
+            {isFull(me.role) && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
             <div><label>{t('Phone number')}{!form.phoneExempt && <span className="req"> *</span>}</label><input value={form.phone} onChange={f('phone')} inputMode="tel" maxLength={40} required={!form.phoneExempt} /></div>
             <div className="span">
               {(form.extraPhones || []).map((ph, k) => (
@@ -539,7 +540,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
               ))}
               <div className="phtools">
                 {(form.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => setForm({ ...form, extraPhones: [...(form.extraPhones || []), ''] })}>{t('Add another phone number')}</button>}
-                {me.role === 'ADMIN' && <label className="chk"><input type="checkbox" checked={!!form.phoneExempt} onChange={e => setForm({ ...form, phoneExempt: e.target.checked })} /> {t('This person has no phone (admin allows it)')}</label>}
+                {isFull(me.role) && <label className="chk"><input type="checkbox" checked={!!form.phoneExempt} onChange={e => setForm({ ...form, phoneExempt: e.target.checked })} /> {t('This person has no phone (admin allows it)')}</label>}
               </div>
             </div>
             <div><label>Email</label><input type="email" value={form.email} onChange={f('email')} maxLength={120} /></div>

@@ -1,4 +1,5 @@
 import Skeleton from '../components/Skeleton.jsx'
+import { isFull } from '../ui.js'
 import Select from '../components/Select.jsx'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
@@ -132,7 +133,7 @@ export default function Summary({ me, onOpen }) {
 
           {d.waitingForAdmin.length > 0 && (
             <div className="card pending">
-              <h2>{me.role === 'ADMIN' ? t('Waiting for your decision') : t('Church replies waiting for the administrator')} <span className="count">{d.waitingForAdmin.length}</span></h2>
+              <h2>{isFull(me.role) ? t('Waiting for your decision') : t('Church replies waiting for the administrator')} <span className="count">{d.waitingForAdmin.length}</span></h2>
               {d.waitingForAdmin.map(w => (
                 <button key={w.id} className="mini" onClick={() => onOpen(w.caseId)}>
                   <span className="mrow"><span className="avatar sm">{(w.churchName || "?").trim()[0]}</span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>

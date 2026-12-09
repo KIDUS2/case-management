@@ -22,7 +22,7 @@ import com.churchdesk.model.Person;
 /** Who works where, in what position, and what each church and sub-city pays. Salaries are the administrator's alone. */
 @RestController
 @RequestMapping("/api/workforce")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class WorkforceController {
     /** People on the payroll side of the church: not church members, retired people or volunteers. */
     private static final List<String> NOT_STAFF = List.of(WorkingStatus.CHURCH_MEMBER, WorkingStatus.RETIRED, WorkingStatus.VOLUNTEER);

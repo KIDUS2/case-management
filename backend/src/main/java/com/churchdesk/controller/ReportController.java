@@ -12,7 +12,7 @@ import com.churchdesk.service.ReportService;
 
 @RestController
 @RequestMapping("/api/reports")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class ReportController {
     private final ReportService service;
     public ReportController(ReportService service) { this.service = service; }

@@ -28,7 +28,7 @@ public class WeightController {
         return out;
     }
 
-    @PutMapping @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public List<Row> save(@RequestBody Map<String, Integer> body) {
         weights.save(new LinkedHashMap<>(body));
         return list();

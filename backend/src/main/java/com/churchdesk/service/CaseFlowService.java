@@ -304,7 +304,7 @@ public class CaseFlowService {
     /** Only the administrator decides what jumps the queue. */
     @Transactional
     public void setUrgent(Long caseId, Long issueId, boolean urgent, AppUser actor) {
-        if (actor.getRole() != Role.ADMIN) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can mark an issue urgent");
+        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can mark an issue urgent");
         ChurchCase c = load(caseId);
         CaseIssue i = issue(c, issueId);
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
@@ -322,7 +322,7 @@ public class CaseFlowService {
     /** Only the administrator decides how much time an issue takes; heavier issues are served first. */
     @Transactional
     public void setWeight(Long caseId, Long issueId, int weight, AppUser actor) {
-        if (actor.getRole() != Role.ADMIN) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can change the weight of an issue");
+        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can change the weight of an issue");
         if (weight < WeightService.MIN || weight > WeightService.MAX) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The weight must be between " + WeightService.MIN + " and " + WeightService.MAX);
         ChurchCase c = load(caseId);
         CaseIssue i = issue(c, issueId);

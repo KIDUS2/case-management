@@ -38,7 +38,7 @@ public class InquiryController {
         return service.recordFinding(id, r.finding(), current.get(auth));
     }
 
-    @PostMapping("/inquiries/{id}/decision") @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/inquiries/{id}/decision") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public InquiryDto decision(@PathVariable Long id, @Valid @RequestBody DecisionRequest r, Authentication auth) {
         return service.decide(id, r.decision(), r.churchAgreed(), current.get(auth));
     }

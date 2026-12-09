@@ -25,10 +25,10 @@ public class AnnouncementController {
     @GetMapping("/templates")
     public List<AnnouncementDto.Template> templates() { return service.templates(); }
 
-    @PostMapping("/templates") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/templates") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public AnnouncementDto.Template add(@Valid @RequestBody AnnouncementTemplateIn in, Authentication auth) { return service.addTemplate(in, current.get(auth)); }
 
-    @DeleteMapping("/templates/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/templates/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public void delete(@PathVariable Long id, Authentication auth) { service.deleteTemplate(id, current.get(auth)); }
 
     @GetMapping("/reach")

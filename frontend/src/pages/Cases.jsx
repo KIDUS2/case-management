@@ -1,4 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
+import { isFull } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
@@ -104,7 +105,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
           )
         })}
         {!loading && !data.items.length && (
-          <div className="card empty"><br />{q || status ? 'No cases match your search.' : me.role === 'SUBCITY' ? t('You have not submitted a case yet.') : me.role === 'ADMIN' ? 'No cases yet. Register the first one!' : 'You only see cases you registered, cases you were added to, or issues sent to your department.'}</div>
+          <div className="card empty"><br />{q || status ? 'No cases match your search.' : me.role === 'SUBCITY' ? t('You have not submitted a case yet.') : isFull(me.role) ? 'No cases yet. Register the first one!' : 'You only see cases you registered, cases you were added to, or issues sent to your department.'}</div>
         )}
       </div>
       {data.total > data.size && (
@@ -226,7 +227,7 @@ function ReviewBanner({ c, me, onChange, setErr }) {
 }
 
 /** Who may fix a typing mistake: the administrator any time; officers and reception until the case is finished. */
-const canFixCase = (me, c) => me.role === 'ADMIN' || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED')
+const canFixCase = (me, c) => isFull(me.role) || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED')
 
 function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
   const [f, setF] = useState({
@@ -347,7 +348,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
   const canResolve = !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
-  const canCourt = ['ADMIN', 'OFFICER'].includes(me.role) && !done && !held && i.status !== 'COURT'
+  const canCourt = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
   const canHold = !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
   const canPassUp = !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
@@ -407,7 +408,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {i.held && !done && <span className="idept hold">{t('Set aside')}</span>}
           {i.returnOn && !done && <span className={'iret' + (d < 0 ? ' late' : d <= 1 ? ' soon' : '')}>{t('Returns {x}', { x: fmtDay(i.returnOn) + (d < 0 ? ' (overdue)' : d === 0 ? ' (today)' : '') })}</span>}</div>
         <p>{i.description || <span className="muted">No detail written yet.</span>}</p>
-        {canFixCase(me, c) && !fixing && !(done && me.role !== 'ADMIN') && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>{t('Correct')}</button>}
+        {canFixCase(me, c) && !fixing && !(done && !isFull(me.role)) && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>{t('Correct')}</button>}
         {fixing && <FixIssue c={c} i={i} onChange={onChange} onClose={() => setFixing(false)} setErr={setErr} />}
         {i.held && !done && <div className="holdbox">{t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
         {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
@@ -423,7 +424,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         {i.courtAt && (
           <div className="courtbox">{t('In court since {d} ·', { d: fmtDate(i.courtAt) })}{' '}
             {i.courtAckAt ? <b>{t('acknowledged by @{u}', { u: i.courtAckBy })}</b> : <b className="warn">waiting for the admin to acknowledge</b>}
-            {me.role === 'ADMIN' && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
+            {isFull(me.role) && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
           </div>
         )}
         <div className="iact">
@@ -434,8 +435,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
           {canPassUp && <button className="btn ghost sm" onClick={() => open('passup')}>{upTo === 2 ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
           {canCourt && <button className="btn court sm" onClick={() => open('court')}>Take to court</button>}
-          {me.role === 'ADMIN' && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '' + t('Mark urgent')}</button>}
-          {me.role === 'ADMIN' && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>{t('Weight')}
+          {isFull(me.role) && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '' + t('Mark urgent')}</button>}
+          {isFull(me.role) && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>{t('Weight')}
             <select value={i.weight || 1} disabled={busy} onChange={e => changeWeight(e.target.value)}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
           {(desk || me.role === 'DEPARTMENT') && <label className="btn ghost sm" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>Attach file<input type="file" multiple hidden disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={attach} /></label>}
         </div>
@@ -690,7 +691,7 @@ function Files({ c, me, onChange, setErr }) {
           <span className="iicon"><Icon name="file" /></span>
           <div className="grow"><div className="fname">{f.originalName}</div><small>{f.stage === 'REQUEST' ? t('Comment to the church') + ' · ' : f.stage === 'FINDING' ? t('Church reply') + ' · ' : ''}{f.issueId ? 'Issue ' + (c.issues.findIndex(i => i.id === f.issueId) + 1) + ' · ' : ''}{fmtSize(f.size)} · @{f.uploadedBy} · {ago(f.uploadedAt)}</small></div>
           {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
-          {['ADMIN', 'OFFICER'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file"><Icon name="trash" /></button>}
+          {['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file"><Icon name="trash" /></button>}
         </div>
       ))}
       <label className="drop">{busy ? 'Uploading…' : 'Add files (PDF, image, Word, Excel · up to 10 MB each)'}
@@ -847,7 +848,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
           </div>
           <div>
             {me.role !== 'SUBCITY' && <InvolvedCard c={c} me={me} churches={churches} onChange={setC} setErr={setErr} />}
-            {me.role === 'ADMIN' && <AccessCard c={c} setErr={setErr} />}
+            {isFull(me.role) && <AccessCard c={c} setErr={setErr} />}
           </div>
         </div>
       )}

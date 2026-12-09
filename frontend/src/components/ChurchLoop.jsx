@@ -1,4 +1,5 @@
 import { previewFile, kindOf } from '../preview.js'
+import { isFull } from '../ui.js'
 import Icon from './Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload, download } from '../api.js'
@@ -136,7 +137,7 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
         </form>
       )}
 
-      {me.role === 'ADMIN' && q.finding && q.status === 'ANSWERED' && (
+      {isFull(me.role) && q.finding && q.status === 'ANSWERED' && (
         <form onSubmit={decide} className="loopform">
           <label>{t('Your discussion and decision')}</label>
           <textarea rows={3} maxLength={6000} value={decision} onChange={e => setDecision(e.target.value)} placeholder={t('Based on the church’s findings, what is decided?')} />
@@ -154,8 +155,8 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
 /** Department → church → administrator, with files at each step. */
 export default function ChurchLoop({ c, me, onChanged, setErr }) {
   const [list, setList] = useState(null)
-  const canAsk = ['ADMIN', 'OFFICER', 'RECEPTION', 'DEPARTMENT'].includes(me.role)
-  const canReply = ['ADMIN', 'OFFICER', 'RECEPTION'].includes(me.role)
+  const canAsk = ['ADMIN', 'OFFICER', 'RECEPTION', 'DEPARTMENT', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const canReply = ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const load = () => api(`/cases/${c.id}/inquiries`).then(setList).catch(x => setErr(x.message))
   useEffect(() => { load() }, [c.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const done = () => { load(); onChanged && onChanged() }

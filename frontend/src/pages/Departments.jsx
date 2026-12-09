@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isFull } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { CATEGORY, catOptions, SUB_CITIES } from '../ui.js'
@@ -7,7 +8,7 @@ const empty = { name: '', handlesCategory: '', morningSpots: '', afternoonSpots:
 
 /** The admin decides which departments exist. Issues can only be sent to active ones. */
 export default function Departments({ me }) {
-  const admin = !me || me.role === 'ADMIN'
+  const admin = !me || isFull(me.role)
   const [list, setList] = useState([])
   const [form, setForm] = useState(empty)
   const [edit, setEdit] = useState(null) // { id, name, handlesCategory }

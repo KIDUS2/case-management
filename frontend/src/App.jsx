@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { isFull } from './ui.js'
 import { useBrandName } from './brand.js'
 import { api, forgetKept } from './api.js'
 import SyncBar from './components/SyncBar.jsx'
@@ -37,7 +38,7 @@ const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
 const NAV = [
-  { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN'] },
+  { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN', ...BOSS] },
   { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
   { group: 'work', key: 'inbox', icon: '', label: 'Department inbox', roles: ['DEPARTMENT', 'ADMIN', 'OFFICER', ...BOSS] },
   { group: 'work', key: 'queue', icon: '', label: 'Appointments', roles: DESK },
@@ -45,15 +46,15 @@ const NAV = [
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
   { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
-  { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN'], badge: 'sub' },
+  { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
-  { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', 'SUBCITY'], subLabel: 'My departments' },
+  { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', ...BOSS, 'SUBCITY'], subLabel: 'My departments' },
   { group: 'admin', key: 'substaff', icon: '', label: 'Department staff', roles: ['SUBCITY'] },
-  { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN'] },
-  { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN'] },
-  { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN'] },
+  { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN', ...BOSS] },
+  { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN', ...BOSS] },
+  { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN', ...BOSS] },
   { group: 'me', key: 'account', icon: '', label: 'My account', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
 ]
 /** Switching language reloads the page; remember where the person was so they come back to the same place. */
@@ -200,7 +201,7 @@ export default function App() {
             {n.group !== items[i - 1]?.group && GROUP[n.group] && <div className="navhead">{t(GROUP[n.group])}</div>}
             <button className={'nav' + (current === n.key ? ' on' : '')} onClick={() => go(n.key)}>
               <span className="nlabel">{user.role === 'SUBCITY' && n.subLabel ? n.subLabel : n.label}</span>
-              {n.badge === true && (user.role === 'ADMIN' ? counts.general : unread) > 0 && <span className="nbadge">{Math.min(user.role === 'ADMIN' ? counts.general : unread, 99)}</span>}
+              {n.badge === true && (isFull(user.role) ? counts.general : unread) > 0 && <span className="nbadge">{Math.min(isFull(user.role) ? counts.general : unread, 99)}</span>}
               {n.badge === 'sub' && counts.subCity > 0 && <span className="nbadge sub">{Math.min(counts.subCity, 99)}</span>}
             </button>
             </Fragment>
@@ -224,7 +225,7 @@ export default function App() {
         {current === 'cases' && <Cases me={user} openId={openId} setOpenId={id => { setOpenId(id); setFresh(null) }} goNew={() => go('new')} fresh={fresh} initialQuery={query} />}
         {current === 'new' && <NewCase key={newKey} me={user} onQueued={() => setNewKey(k => k + 1)} onCreated={(id, failed) => openCase(id, true, failed)} goChurches={() => go('churches')} />}
         {current === 'summary' && <Summary me={user} onOpen={id => openCase(id)} />}
-        {current === 'notifications' && <Notifications channel={user.role === 'ADMIN' ? 'GENERAL' : null} onOpen={id => openCase(id)} onChanged={refreshUnread} />}
+        {current === 'notifications' && <Notifications channel={isFull(user.role) ? 'GENERAL' : null} onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'subinbox' && <Notifications channel="SUBCITY" onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'audit' && <AuditLog />}
         {current === 'churches' && <Churches me={user} />}

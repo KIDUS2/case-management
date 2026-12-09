@@ -143,14 +143,14 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @PutMapping("/cases/{id}/issues/{issueId}/urgent") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/cases/{id}/issues/{issueId}/urgent") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail urgent(@PathVariable Long id, @PathVariable Long issueId, @RequestBody UrgentRequest r, Authentication auth) {
         AppUser u = current.get(auth);
         flow.setUrgent(id, issueId, r.urgent(), u);
         return service.get(id, u);
     }
 
-    @PutMapping("/cases/{id}/issues/{issueId}/weight") @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/cases/{id}/issues/{issueId}/weight") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail weight(@PathVariable Long id, @PathVariable Long issueId, @RequestBody com.churchdesk.dto.request.WeightRequest r, Authentication auth) {
         AppUser u = current.get(auth);
         flow.setWeight(id, issueId, r.weight(), u);
@@ -164,7 +164,7 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @PostMapping("/cases/{id}/issues/{issueId}/acknowledge") @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/cases/{id}/issues/{issueId}/acknowledge") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail acknowledge(@PathVariable Long id, @PathVariable Long issueId, Authentication auth) {
         AppUser u = current.get(auth);
         flow.acknowledgeCourt(id, issueId, u);

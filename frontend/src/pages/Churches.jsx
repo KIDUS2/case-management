@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { isFull } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
@@ -27,7 +28,7 @@ const PAGE = 25
 
 export default function Churches({ me }) {
   const [openId, setOpenId] = useState(null)
-  const admin = me?.role === 'ADMIN'
+  const admin = isFull(me?.role)
   const [list, setList] = useState([])
   const [name, setName] = useState('')
   const [sub, setSub] = useState('')
@@ -92,7 +93,7 @@ export default function Churches({ me }) {
   if (opened) return (
     <>
       {err && <div className="err">{err}</div>}
-      <ChurchProfile church={opened} canWrite={['ADMIN', 'OFFICER'].includes(me?.role)} isAdmin={me?.role === 'ADMIN'} onBack={() => setOpenId(null)} onChanged={load} setErr={setErr} />
+      <ChurchProfile church={opened} canWrite={['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me?.role)} isAdmin={isFull(me?.role)} onBack={() => setOpenId(null)} onChanged={load} setErr={setErr} />
     </>
   )
 

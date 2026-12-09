@@ -16,8 +16,7 @@ public final class CaseAccess {
         // a sub-city office closes issues of the cases it is handling itself
         if (u.getRole() == Role.SUBCITY) return i.getStatus() != IssueStatus.RESOLVED && i.getChurchCase() != null
                 && i.getChurchCase().getReviewStatus() == com.churchdesk.enums.ReviewStatus.AT_SUBCITY;
-        if (u.getRole() == Role.ADMIN || u.getRole() == Role.OFFICER || u.getRole() == Role.PAPAS) return true;
-        if (u.getRole() == Role.SERA_ASKIYAJIE) return i.getHandlerLevel() <= 1;
+        if (u.getRole().hasFullAccess() || u.getRole() == Role.OFFICER) return true;
         Long d = departmentId(u);
         // once an issue is passed up, the department can no longer close it
         return u.getRole() == Role.DEPARTMENT && d != null && i.getDepartment() != null
