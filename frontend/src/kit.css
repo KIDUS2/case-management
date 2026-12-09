@@ -87,3 +87,9 @@ aside{background:linear-gradient(180deg,var(--grape) 0%,#2c0f0f 100%)}
 .lx-foot p{margin:0;color:var(--mute);align-self:end;text-align:right}
 @media (max-width:900px){.lx-facts{grid-template-columns:1fr}.lx-steps{grid-template-columns:1fr 1fr}.lx-foot{grid-template-columns:1fr 1fr}.lx-foot p{grid-column:1/-1;text-align:left}}
 .lx-faq+.lband{margin-top:48px}
+
+/* Sign-in: the same example card as the landing page, and a quiet divider before "Check my case" */
+.lpanel .lx-mock{margin:22px auto 0}
+.lx-or{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--mute);font-size:.85rem}
+.lx-or::before,.lx-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.track .ccd-in.otpin{text-align:center;letter-spacing:.4em;font-size:1.4rem}

@@ -125,12 +125,12 @@ export default function TrackCase({ onBack }) {
             <h1>{t('Check my case')}</h1>
             <p className="muted">{t('Type your case number and the email or phone number you gave us. We will send you a code to make sure it is you.')}</p>
             <form onSubmit={ask}>
-              <label htmlFor="tc">{t('Case number')}</label>
-              <input id="tc" value={code} onChange={e => setCode(e.target.value.toUpperCase())} autoFocus placeholder="K7M-2QX" autoCapitalize="characters" autoComplete="off" maxLength={12} />
-              <label htmlFor="tp">{t('Email or phone number')}</label>
-              <input id="tp" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" placeholder={t('name@example.com or 0912 34 56 78')} maxLength={120} />
-              {err && <div className="err" role="alert">{err}</div>}
-              <button className="btn" disabled={busy} aria-busy={busy}>{busy ? t('Sending…') : t('Send me a code')}</button>
+              <label className="ccd-field" htmlFor="tc"><span>{t('Case number')}</span>
+              <input className="ccd-in" id="tc" value={code} onChange={e => setCode(e.target.value.toUpperCase())} autoFocus placeholder="K7M-2QX" autoCapitalize="characters" autoComplete="off" maxLength={12} /></label>
+              <label className="ccd-field" htmlFor="tp"><span>{t('Email or phone number')}</span>
+              <input className="ccd-in" id="tp" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" placeholder={t('name@example.com or 0912 34 56 78')} maxLength={120} /></label>
+              {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}
+              <button className="ccd-btn" style={{ width: '100%', justifyContent: 'center', marginTop: 16 }} disabled={busy} aria-busy={busy}>{busy ? t('Sending…') : t('Send me a code')}</button>
             </form>
           </div>
         )}
@@ -141,10 +141,10 @@ export default function TrackCase({ onBack }) {
             <h1>{t('Enter the code')}</h1>
             <p className="muted">{t('If the details match a case, we have sent a 6-digit code to that email or phone. It works for {n} minutes.', { n: valid })}</p>
             <form onSubmit={verify}>
-              <label htmlFor="to">{t('Code')}</label>
-              <input id="to" className="otpin" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" maxLength={6} />
-              {err && <div className="err" role="alert">{err}</div>}
-              <button className="btn" disabled={busy} aria-busy={busy}>{busy ? t('Checking…') : t('Show my case')}</button>
+              <label className="ccd-field" htmlFor="to"><span>{t('Code')}</span>
+              <input id="to" className="ccd-in otpin" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" maxLength={6} /></label>
+              {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}
+              <button className="ccd-btn" style={{ width: '100%', justifyContent: 'center', marginTop: 16 }} disabled={busy} aria-busy={busy}>{busy ? t('Checking…') : t('Show my case')}</button>
             </form>
             <div className="otplinks">
               <button type="button" className="linkbtn" disabled={wait > 0 || busy} onClick={ask}>{wait > 0 ? t('Send a new code in {s}s', { s: wait }) : t('Send a new code')}</button>
@@ -165,7 +165,7 @@ export default function TrackCase({ onBack }) {
             <img className="tlogo" src="/logo.png" alt="" />
             <h1>{t('Time is over')}</h1>
             <p className="muted">{t('To keep your case private, this page has closed. You can check again with a new code.')}</p>
-            <button className="btn" onClick={reset}>{t('Check again')}</button>
+            <button className="ccd-btn" onClick={reset}>{t('Check again')}</button>
           </div>
         )}
       </div>
