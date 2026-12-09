@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api } from '../api.js'
+import { api, upload, downloadPath } from '../api.js'
 import { t, getLang } from '../i18n.js'
-import { OPTION_LISTS, ago } from '../ui.js'
+import { OPTION_LISTS, ago, fmtSize } from '../ui.js'
+import Select from '../components/Select.jsx'
+import { previewFile, kindOf } from '../preview.js'
 import { askConfirm, askText, notify } from '../dialog.js'
 
 const STATUS = { NEW: ['s-new', 'Waiting for a decision'], APPROVED: ['s-ref', 'Approved'], DECLINED: ['s-court', 'Declined'], DONE: ['s-ok', 'Help given'] }
 const LEADERS = ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS']
+const WHO = [['CHURCH', 'A church'], ['DIOCESE', 'Another diocese'], ['ORGANISATION', 'An organisation'], ['PERSON', 'A person']]
+const FORMS = [['MONEY', 'Money'], ['IN_KIND', 'Goods (in kind)'], ['BOTH', 'Money and goods']]
 const OFFICE = ['ADMIN', 'OFFICER']
 const money = n => (n == null ? '' : Number(n).toLocaleString(getLang() === 'am' ? 'am-ET' : undefined) + ' ' + t('Birr'))
 
@@ -15,6 +19,7 @@ export default function Charity({ me }) {
   const [churches, setChurches] = useState([])
   const [filter, setFilter] = useState('NEW')
   const [form, setForm] = useState(null)
+  const [picked, setPicked] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const types = OPTION_LISTS.requestTypes || []
@@ -28,14 +33,21 @@ export default function Charity({ me }) {
   const shown = useMemo(() => (list || []).filter(r => filter === 'ALL' || r.status === filter), [list, filter])
   const counts = useMemo(() => { const c = { ALL: (list || []).length }; (list || []).forEach(r => { c[r.status] = (c[r.status] || 0) + 1 }); return c }, [list])
 
-  const open = () => setForm({ church: '', requestType: (types.find(x => x.active) || {}).code || '', details: '', amount: '' })
+  const open = () => setPicked([]); setForm({ who: 'CHURCH', church: '', name: '', phone: '', email: '', helpForm: 'MONEY', items: '', requestType: (types.find(x => x.active) || {}).code || '', details: '', amount: '' })
   const submit = async e => {
     e.preventDefault(); setErr('')
-    const ch = churches.find(c => c.name.trim().toLowerCase() === form.church.trim().toLowerCase())
-    if (!ch) return setErr(t('Please choose the church from the list (start typing its name).'))
+    const ch = form.who === 'CHURCH' ? churches.find(c => c.name.trim().toLowerCase() === form.church.trim().toLowerCase()) : null
+    if (form.who === 'CHURCH' && !ch) return setErr(t('Please choose the church from the list (start typing its name).'))
+    if (form.who !== 'CHURCH' && !form.name.trim()) return setErr(t('Please write the name of who is asking.'))
+    if (form.helpForm !== 'MONEY' && !form.items.trim()) return setErr(t('Please list the goods that are needed and how many.'))
     setBusy(true)
     try {
-      await api('/charity', { method: 'POST', body: { churchId: ch.id, requestType: form.requestType, details: form.details.trim(), amount: form.amount === '' ? null : Number(form.amount) } })
+      const made = await api('/charity', { method: 'POST', body: { requesterType: form.who, churchId: ch ? ch.id : null, requesterName: form.who === 'CHURCH' ? null : form.name.trim(),
+        requesterPhone: form.phone.trim() || null, requesterEmail: form.email.trim() || null, requestType: form.requestType, helpForm: form.helpForm,
+        details: form.details.trim(), items: form.helpForm === 'MONEY' ? null : form.items.trim(), amount: form.helpForm === 'IN_KIND' || form.amount === '' ? null : Number(form.amount) } })
+      const failed = []
+      for (const f of picked) { try { await upload(`/charity/${made.id}/files`, f) } catch (x) { failed.push(f.name + ': ' + x.message) } }
+      if (failed.length) setErr(t('The request was recorded, but these files were not saved: {f}', { f: failed.join(' · ') }))
       setForm(null); setFilter('NEW'); load(); notify(t('The request was recorded.'), 'success')
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
@@ -67,18 +79,32 @@ export default function Charity({ me }) {
         <form className="card" onSubmit={submit}>
           <h2>{t('New charity request')}</h2>
           <div className="grid">
-            <div><label>{t('Church')} <span className="req">*</span></label>
-              <input list="charity-churches" value={form.church} onChange={e => setForm({ ...form, church: e.target.value })} placeholder={t('Start typing…')} required autoFocus />
-              <datalist id="charity-churches">{churches.map(c => <option key={c.id} value={c.name} />)}</datalist></div>
+            <div><label>{t('Who is asking?')} <span className="req">*</span></label>
+              <Select block value={form.who} onChange={v => setForm({ ...form, who: v })} options={WHO.map(([v, l]) => ({ value: v, label: t(l) }))} /></div>
+            {form.who === 'CHURCH'
+              ? <div><label>{t('Church')} <span className="req">*</span></label>
+                  <input list="charity-churches" value={form.church} onChange={e => setForm({ ...form, church: e.target.value })} placeholder={t('Start typing…')} required autoFocus />
+                  <datalist id="charity-churches">{churches.map(c => <option key={c.id} value={c.name} />)}</datalist></div>
+              : <div><label>{form.who === 'PERSON' ? t('Full name') : form.who === 'DIOCESE' ? t('Name of the diocese') : t('Name of the organisation')} <span className="req">*</span></label>
+                  <input value={form.name} maxLength={160} onChange={e => setForm({ ...form, name: e.target.value })} required autoFocus /></div>}
+            <div><label>{t('Phone')}</label><input value={form.phone} maxLength={40} inputMode="tel" onChange={e => setForm({ ...form, phone: e.target.value })} /></div>
+            <div><label>{t('Email')}</label><input type="email" value={form.email} maxLength={160} onChange={e => setForm({ ...form, email: e.target.value })} /></div>
             <div><label>{t('Kind of request')} <span className="req">*</span></label>
-              <select value={form.requestType} onChange={e => setForm({ ...form, requestType: e.target.value })} required>
-                {types.filter(x => x.active).map(x => <option key={x.code} value={x.code}>{(x.icon || '') + ' ' + name(x)}</option>)}
-              </select></div>
-            <div><label>{t('Amount asked (Birr), if any')}</label>
-              <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} inputMode="decimal" /></div>
+              <Select block value={form.requestType} onChange={v => setForm({ ...form, requestType: v })} options={types.filter(x => x.active).map(x => ({ value: x.code, label: name(x) }))} /></div>
+            <div><label>{t('Form of help')} <span className="req">*</span></label>
+              <Select block value={form.helpForm} onChange={v => setForm({ ...form, helpForm: v })} options={FORMS.map(([v, l]) => ({ value: v, label: t(l) }))} /></div>
+            {form.helpForm !== 'IN_KIND' && <div><label>{t('Amount asked (Birr), if any')}</label>
+              <input type="number" min="0" step="0.01" value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} inputMode="decimal" /></div>}
           </div>
-          <label>{t('What does the church need, and why?')} <span className="req">*</span></label>
+          {form.helpForm !== 'MONEY' && <><label>{t('Goods needed and how many')} <span className="req">*</span></label>
+            <textarea rows={3} maxLength={4000} value={form.items} placeholder={t('For example: 50 sacks of flour, 20 blankets')} onChange={e => setForm({ ...form, items: e.target.value })} required /></>}
+          <label>{t('What is needed, and why?')} <span className="req">*</span></label>
           <textarea rows={4} maxLength={4000} value={form.details} onChange={e => setForm({ ...form, details: e.target.value })} required />
+          <label>{t('Documents')}</label>
+          {picked.map((f, k) => <div className="row" key={k} style={{ gap: 8, margin: '4px 0' }}><span className="grow">{f.name} <small className="muted">{fmtSize(f.size)}</small></span>
+            <button type="button" className="btn ghost sm" onClick={() => setPicked(l => l.filter((_, i) => i !== k))}>{t('Remove')}</button></div>)}
+          <label className="drop">{t('Add the request letter or other documents (PDF, image, Word, Excel)')}
+            <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = [...e.target.files]; e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
           <div className="row" style={{ marginTop: 12 }}>
             <button className="btn" disabled={busy}>{busy ? t('Saving…') : t('Save request')}</button>
             <button type="button" className="btn ghost" onClick={() => { setForm(null); setErr('') }}>{t('Cancel')}</button>
@@ -99,11 +125,17 @@ export default function Charity({ me }) {
             return (
               <article className="card" key={r.id}>
                 <div className="row" style={{ justifyContent: 'space-between', gap: 12 }}>
-                  <div><b>{r.churchName}</b>{r.subCity ? <small className="muted"> · {r.subCity}</small> : null}<br /><small className="muted">{r.code} · {typeOf(r.requestType)} · {ago(r.createdAt)}</small></div>
+                  <div><b>{r.churchName}</b>{r.subCity ? <small className="muted"> · {r.subCity}</small> : null}{r.requesterType && r.requesterType !== 'CHURCH' ? <small className="muted"> · {t((WHO.find(w => w[0] === r.requesterType) || [0, r.requesterType])[1])}</small> : null}<br /><small className="muted">{r.code} · {typeOf(r.requestType)} · {ago(r.createdAt)}</small></div>
                   <span className={'badge ' + cls}>{t(label)}</span>
                 </div>
                 <p style={{ margin: '10px 0 4px', whiteSpace: 'pre-wrap' }}>{r.details}</p>
+                {(r.requesterPhone || r.requesterEmail) && <p className="muted" style={{ margin: '4px 0' }}>{[r.requesterPhone, r.requesterEmail].filter(Boolean).join(' · ')}</p>}
+                {r.items && <p style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}><b>{t('Goods')}:</b> {r.items}</p>}
                 {r.amount != null && <p style={{ margin: '4px 0' }}><b>{money(r.amount)}</b></p>}
+                {r.files?.length > 0 && <div style={{ margin: '6px 0' }}>{r.files.map(f => (
+                  <div className="row" key={f.id} style={{ gap: 8 }}><span className="grow">{f.originalName} <small className="muted">{fmtSize(f.size)}</small></span>
+                    {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/charity/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}
+                    <button className="btn ghost sm" onClick={() => downloadPath('/charity/files/' + f.id, f.originalName).catch(x => setErr(x.message))}>{t('Download')}</button></div>))}</div>}
                 {r.decisionNote && <p className="muted" style={{ margin: '4px 0' }}>{r.decisionNote}</p>}
                 <div className="row" style={{ marginTop: 10 }}>
                   {r.status === 'NEW' && LEADERS.includes(me.role) && <>

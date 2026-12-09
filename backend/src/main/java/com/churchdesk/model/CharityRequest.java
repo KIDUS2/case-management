@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** A church's request for charity (help) from the diocese. The kind of request is a code from the REQUEST_TYPE list in Settings. */
+/** A request for charity (help) from the diocese. The requester is a church, another diocese, an organisation or a person; the help is money, goods or both. The kind of request is a code from the REQUEST_TYPE list in Settings. */
 @Entity
 @Table(name = "charity_request")
 public class CharityRequest {
@@ -12,7 +12,13 @@ public class CharityRequest {
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
     @Column(nullable = false, unique = true) private String code;
-    @Column(name = "church_id", nullable = false) private Long churchId;
+    @Column(name = "church_id") private Long churchId;
+    @Column(name = "requester_type", nullable = false) private String requesterType = "CHURCH";
+    @Column(name = "requester_name") private String requesterName;
+    @Column(name = "requester_phone") private String requesterPhone;
+    @Column(name = "requester_email") private String requesterEmail;
+    @Column(name = "help_form", nullable = false) private String helpForm = "MONEY";
+    @Column(columnDefinition = "text") private String items;
     @Column(name = "request_type", nullable = false) private String requestType;
     @Column(nullable = false, columnDefinition = "text") private String details;
     private BigDecimal amount;
@@ -25,6 +31,18 @@ public class CharityRequest {
     @Column(name = "done_by") private String doneBy;
     @Column(name = "done_at") private Instant doneAt;
 
+    public String getRequesterType() { return requesterType; }
+    public void setRequesterType(String v) { requesterType = v; }
+    public String getRequesterName() { return requesterName; }
+    public void setRequesterName(String v) { requesterName = v; }
+    public String getRequesterPhone() { return requesterPhone; }
+    public void setRequesterPhone(String v) { requesterPhone = v; }
+    public String getRequesterEmail() { return requesterEmail; }
+    public void setRequesterEmail(String v) { requesterEmail = v; }
+    public String getHelpForm() { return helpForm; }
+    public void setHelpForm(String v) { helpForm = v; }
+    public String getItems() { return items; }
+    public void setItems(String v) { items = v; }
     public Long getId() { return id; }
     public String getCode() { return code; }
     public void setCode(String v) { code = v; }

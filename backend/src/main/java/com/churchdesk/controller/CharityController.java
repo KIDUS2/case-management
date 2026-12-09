@@ -6,6 +6,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.multipart.MultipartFile;
+import com.churchdesk.dto.common.Download;
+import com.churchdesk.dto.response.CharityFileDto;
 import com.churchdesk.dto.request.CharityDecisionIn;
 import com.churchdesk.dto.request.CharityRequestIn;
 import com.churchdesk.dto.response.CharityDto;
@@ -31,4 +41,20 @@ public class CharityController {
 
     @PostMapping("/{id}/given") @PreAuthorize("hasAnyRole('ADMIN','OFFICER')")
     public CharityDto given(@PathVariable Long id, Authentication auth) { return service.done(id, current.get(auth)); }
+
+    @PostMapping("/{id}/files") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY')")
+    public CharityFileDto addFile(@PathVariable Long id, @RequestParam("file") MultipartFile file, Authentication auth) throws IOException { return service.addFile(id, file, current.get(auth)); }
+
+    @GetMapping("/files/{fileId}") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
+    public ResponseEntity<Resource> file(@PathVariable Long fileId, Authentication auth) {
+        Download d = service.loadFile(fileId, current.get(auth));
+        MediaType type;
+        try { type = d.contentType() == null ? MediaType.APPLICATION_OCTET_STREAM : MediaType.parseMediaType(d.contentType()); }
+        catch (Exception e) { type = MediaType.APPLICATION_OCTET_STREAM; }
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(d.name(), StandardCharsets.UTF_8).build().toString())
+                .contentType(type).body(d.resource());
+    }
+
+    @DeleteMapping("/files/{fileId}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY')")
+    public void deleteFile(@PathVariable Long fileId, Authentication auth) throws IOException { service.deleteFile(fileId, current.get(auth)); }
 }
