@@ -3,6 +3,7 @@ import { api, forgetKept } from './api.js'
 import SyncBar from './components/SyncBar.jsx'
 import { ROLES, NOTE_ICON, applyOptions } from './ui.js'
 import Login from './pages/Login.jsx'
+import ForcePassword from './pages/ForcePassword.jsx'
 import Landing from './components/Landing.jsx'
 import TrackCase from './pages/TrackCase.jsx'
 import AuditLog from './pages/AuditLog.jsx'
@@ -174,6 +175,7 @@ export default function App() {
     ? <Login onBack={() => setSignIn(false)} onTrack={() => setTrack(true)} onLogin={(t, u) => { localStorage.setItem('token', t); setUser(u) }} />
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} />
 
+  if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
   const items = NAV.filter(n => n.roles.includes(user.role))
   const current = items.some(n => n.key === page) ? page : HOME[user.role]
 

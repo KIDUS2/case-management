@@ -28,11 +28,21 @@ public class JwtFilter extends OncePerRequestFilter {
             try {
                 Claims c = jwt.parse(h.substring(7));
                 // re-check the account on every request so deactivated users lose access immediately
-                users.findByUsername(c.getSubject()).filter(u -> u.isActive()).ifPresent(u -> {
+                var found = users.findByUsername(c.getSubject()).filter(u -> u.isActive());
+                if (found.isPresent()) {
+                    var u = found.get();
+                    // until the person has chosen their own password, only the password change and "who am I" are open
+                    String path = req.getRequestURI();
+                    if (u.isMustChangePassword() && !path.equals("/api/auth/password") && !path.equals("/api/auth/me")) {
+                        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"Please choose your own password first.\"}");
+                        return;
+                    }
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
                     SecurityContextHolder.getContext().setAuthentication(auth);
-                });
+                }
             } catch (Exception ignored) { /* invalid or expired token: stay unauthenticated */ }
         }
         chain.doFilter(req, res);

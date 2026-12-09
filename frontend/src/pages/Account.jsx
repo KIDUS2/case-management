@@ -53,8 +53,8 @@ export default function Account({ me, onUser }) {
           <h2>Change password</h2>
           {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
           <label>Current password</label><PasswordInput value={cur} onChange={e => setCur(e.target.value)} required autoComplete="current-password" />
-          <label>New password (at least 6 characters)</label><PasswordInput value={next} onChange={e => setNext(e.target.value)} required minLength={6} autoComplete="new-password" />
-          <label>New password again</label><PasswordInput value={again} onChange={e => setAgain(e.target.value)} required minLength={6} autoComplete="new-password" />
+          <label>New password (at least 8 characters)</label><PasswordInput value={next} onChange={e => setNext(e.target.value)} required minLength={8} autoComplete="new-password" />
+          <label>New password again</label><PasswordInput value={again} onChange={e => setAgain(e.target.value)} required minLength={8} autoComplete="new-password" />
           <button className="btn" disabled={busy}>{busy ? 'Saving…' : '🔑 Change password'}</button>
         </form>
       </div>

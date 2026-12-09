@@ -39,6 +39,7 @@ public class UserService {
         u.setUsername(username);
         u.setFullName(r.fullName().trim());
         u.setPasswordHash(encoder.encode(r.password()));
+        u.setMustChangePassword(true);
         u.setRole(r.role());
         u.setDepartment(departmentFor(r.role(), r.departmentId()));
         u.setSubCity(subCityFor(r.role(), r.subCity()));
@@ -64,7 +65,7 @@ public class UserService {
         if (r.email() != null) u.setEmail(blank(r.email()));
         if (r.jobTitle() != null) u.setJobTitle(blank(r.jobTitle()));
         if (r.canViewAll() != null) u.setCanViewAll(r.canViewAll());
-        if (r.password() != null) u.setPasswordHash(encoder.encode(r.password()));
+        if (r.password() != null) { u.setPasswordHash(encoder.encode(r.password())); u.setMustChangePassword(true); u.setFailedAttempts(0); u.setLockedUntil(null); }
         return UserDto.of(u);
     }
 
@@ -90,7 +91,10 @@ public class UserService {
         AppUser u = repo.findById(who.getId()).orElseThrow();
         if (!encoder.matches(r.currentPassword(), u.getPasswordHash()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is not correct");
+        if (encoder.matches(r.newPassword(), u.getPasswordHash()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a password different from the current one");
         u.setPasswordHash(encoder.encode(r.newPassword()));
+        u.setMustChangePassword(false);
     }
 
     /** Only department staff belong to a department, and they must belong to one. */

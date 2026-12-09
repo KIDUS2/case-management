@@ -34,7 +34,7 @@ export default function Users({ me }) {
     setErr(''); setOk('')
     try { await api('/users/' + u.id, { method: 'PUT', body }); load() } catch (x) { setErr(x.message) }
   }
-  const reset = async u => { const p = await askText(t('New password for {n} (min 6 characters):', { n: u.fullName }), { title: 'Reset password', type: 'password', minLength: 6 }); if (p) patch(u, { password: p }) }
+  const reset = async u => { const p = await askText(t('New password for {n} (min 8 characters):', { n: u.fullName }), { title: 'Reset password', type: 'password', minLength: 8 }); if (p) patch(u, { password: p }) }
   const saveDetails = async () => {
     const { id, ...body } = edit
     await patch({ id }, body); setEdit(null)
@@ -58,7 +58,7 @@ export default function Users({ me }) {
       {showAdd && <form className="card grid addform" onSubmit={add}>
         <div><label>Full name</label><input value={form.fullName} onChange={set('fullName')} required /></div>
         <div><label>Username</label><input value={form.username} onChange={set('username')} required minLength={3} autoCapitalize="none" /></div>
-        <div><label>Password</label><PasswordInput value={form.password} onChange={set('password')} required minLength={6} autoComplete="new-password" /></div>
+        <div><label>Password</label><PasswordInput value={form.password} onChange={set('password')} required minLength={8} autoComplete="new-password" /></div>
         <div><label>Role</label><select value={form.role} onChange={set('role')}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
         {form.role === 'DEPARTMENT' && (
           <div className="span"><label>Department</label>
