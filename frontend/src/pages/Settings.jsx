@@ -269,7 +269,7 @@ export default function Settings() {
             {lists && ed('ISSUE_TYPE', 'Types of issue', 'Shown when registering a case or a sub-case, and when choosing what a department handles.', lists.issueTypes, true)}
             <WeightSettings setErr={setErr} setOk={setOk} />
             {lists && ed('TITLE', 'Titles before a name', 'Ato, Kesis, Deacon… shown before the name. Add your own, rename or switch one off.', lists.titles)}
-            {lists && ed('WORKING_STATUS', 'This person is', 'The choices shown when registering a person. Add your own, rename or switch one off. Built-in ones keep their special rules.', lists.workingStatuses)}
+            {lists && ed('WORKING_STATUS', 'Work status', 'The choices shown when registering a person. Add your own, rename or switch one off. Built-in ones keep their special rules.', lists.workingStatuses)}
           </>}
           {sec === 'places' && lists && ed('SUB_CITY', 'Sub-cities', 'Churches are grouped by these. Renaming one moves its churches along.', lists.subCities)}
           {sec === 'charity' && lists && ed('REQUEST_TYPE', 'Kinds of charity request', 'Shown when a church asks the diocese for help. Add your own, rename or switch one off.', lists.requestTypes, true)}

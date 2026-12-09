@@ -511,7 +511,7 @@ function AddPerson({ c, churches, onChange, setErr, onDone }) {
         <div><label>Church</label><input list="church-list-detail" value={f.churchName} onChange={e => set({ churchName: e.target.value })} placeholder="Start typing…" required /></div>
         <div><label>Phone (optional)</label><input value={f.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" maxLength={40} /></div>
       </div>
-      <label>This person is</label>
+      <label>{t('Work status')}</label>
       <select value={f.workingStatus} onChange={e => set({ workingStatus: e.target.value })}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <label>What are they involved in? (what they said or provided)</label>
       <textarea rows={3} value={f.involvement} maxLength={1000} onChange={e => set({ involvement: e.target.value })} placeholder="e.g. Cashier in 2024, handed over the cash book." />

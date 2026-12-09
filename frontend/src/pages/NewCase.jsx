@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Icon from '../components/Icon.jsx'
+import Select from '../components/Select.jsx'
 import { api, upload } from '../api.js'
 import { t } from '../i18n.js'
 import GroupSheet, { blankRow } from '../components/GroupSheet.jsx'
@@ -20,19 +21,10 @@ function Chips({ options, value, onChange }) {
 /** What a found person fills into the name fields. */
 const nameOf = m => ({ title: m.title || '', fullName: m.fullName, ...splitName(m.fullName) })
 
-/** "This person is": type to narrow the list, then pick one. Scrolls when the list is long. */
-function ChipPicker({ all, value, onChange, none }) {
-  const [q, setQ] = useState('')
-  const list = all.filter(([, v]) => v.toLowerCase().includes(q.trim().toLowerCase()) || t(v).toLowerCase().includes(q.trim().toLowerCase()))
-  return (
-    <div className="spick">
-      {all.length > 5 && <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'' + t('Search')} aria-label={t('Search')} />}
-      <div className="chips">
-        {list.map(([k, v]) => <button type="button" key={k} aria-pressed={value === k} className={'chip' + (value === k ? ' on' : '')} onClick={() => onChange(none && value === k ? '' : k)}>{t(v)}</button>)}
-        {list.length === 0 && <span className="muted">{t('Nothing found')}</span>}
-      </div>
-    </div>
-  )
+/** Work status and title: a dropdown, like the other filters. `none` adds an empty first choice. */
+function ChipPicker({ all, value, onChange, none, label }) {
+  const opts = [...(none ? [{ value: '', label: t('No title') }] : []), ...all.map(([k, v]) => ({ value: k, label: t(v) }))]
+  return <Select block value={value || ''} onChange={onChange} label={label} options={opts} />
 }
 
 /** A validation problem that knows which field to point at (a CSS selector). */
@@ -153,7 +145,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       {idMsg && <small className="muted">{idMsg}</small>}
       {(titleOptions().length > 0 || isAdmin) && <>
         <label>{t('Title')} <span className="opt">({t('optional')})</span></label>
-        {titleOptions().length > 0 && <ChipPicker all={titleOptions()} none value={party.title} onChange={v => set({ title: v })} />}
+        {titleOptions().length > 0 && <ChipPicker all={titleOptions()} none label={t('Title')} value={party.title} onChange={v => set({ title: v })} />}
         {isAdmin && <AddTitle onAdded={code => set({ title: code })} />}
       </>}
       <div className="two">
@@ -192,8 +184,8 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
         {(party.extraPhones || []).length < 5 && <button type="button" className="btn ghost sm" onClick={() => set({ extraPhones: [...(party.extraPhones || []), ''] })}>{t('Add another phone number')}</button>}
         {isAdmin && <label className="chk"><input type="checkbox" checked={!!party.phoneExempt} onChange={e => set({ phoneExempt: e.target.checked })} /> {t('This person has no phone (admin allows it)')}</label>}
       </div>
-      <label>This person is</label>
-      <StatusPicker value={party.workingStatus} onChange={v => set({ workingStatus: v })} />
+      <label>{t('Work status')}</label>
+      <StatusPicker label={t('Work status')} value={party.workingStatus} onChange={v => set({ workingStatus: v })} />
     </div>
   )
 }
