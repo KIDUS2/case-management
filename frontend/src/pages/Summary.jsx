@@ -1,4 +1,5 @@
 import Skeleton from '../components/Skeleton.jsx'
+import Select from '../components/Select.jsx'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -107,14 +108,8 @@ export default function Summary({ me, onOpen }) {
       <div className={'card periodbar' + (busy ? ' busy' : '')}>
         <PeriodFilter value={period} onChange={reset(setPeriod)} />
         <div className="sumfilters">
-          <select value={status} onChange={e => reset(setStatus)(e.target.value)} aria-label={t('Status')}>
-            <option value="">{t('Any status')}</option>
-            {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
-          </select>
-          <select value={deptId} onChange={e => reset(setDeptId)(e.target.value)} aria-label={t('Department')}>
-            <option value="">{t('Any department')}</option>
-            {depts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-          </select>
+          <Select block value={status} onChange={v => reset(setStatus)(v)} label={t('Status')} options={[{ value: '', label: t('Any status') }, ...Object.entries(STATUS).map(([k, v]) => ({ value: k, label: t(v.label) }))]} />
+          <Select block value={String(deptId)} onChange={v => reset(setDeptId)(v)} label={t('Department')} options={[{ value: '', label: t('Any department') }, ...depts.map(x => ({ value: String(x.id), label: x.name }))]} />
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={'' + t('Name, church or case code')} />
         </div>
       </div>

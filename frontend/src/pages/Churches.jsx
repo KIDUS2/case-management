@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -150,11 +151,7 @@ export default function Churches({ me }) {
       <div className="card chx-list">
         <div className="chx-bar">
           <input className="chx-search" type="search" placeholder={t('Search churches…')} value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />
-          <select className="chx-filter" value={subFilter} onChange={e => { setSubFilter(e.target.value); setPage(0) }} aria-label={t('Sub-city')}>
-            <option value="">{t('All sub-cities')} ({list.length})</option>
-            {known.filter(k => counts[k]).map(k => <option key={k} value={k}>{k} ({counts[k]})</option>)}
-            {missing > 0 && <option value="-">{t('Not set')} ({missing})</option>}
-          </select>
+          <Select block value={subFilter} onChange={v => { setSubFilter(v); setPage(0) }} label={t('Sub-city')} options={[{ value: '', label: `${t('All sub-cities')} (${list.length})` }, ...known.filter(k => counts[k]).map(k => ({ value: k, label: `${k} (${counts[k]})` })), ...(missing > 0 ? [{ value: '-', label: `${t('Not set')} (${missing})` }] : [])]} />
         </div>
         <table className="chx-table">
           <thead><tr><th className="n">#</th><th>{t('Church')}</th><th>{t('Sub-city')}</th></tr></thead>

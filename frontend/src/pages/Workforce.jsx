@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react'
+import Select from '../components/Select.jsx'
 import { api } from '../api.js'
 import { t, locale } from '../i18n.js'
 import { WORKING } from '../ui.js'
@@ -74,13 +75,8 @@ export default function Workforce({ onOpenEmployees }) {
         <h2>{t('By church')}</h2>
         <div className="chx-bar">
           <input className="chx-search" type="search" placeholder={t('Search churches…')} value={q} onChange={e => setQ(e.target.value)} />
-          <select className="chx-filter" value={sub} onChange={e => setSub(e.target.value)} aria-label={t('Sub-city')}>
-            <option value="">{t('All sub-cities')}</option>
-            {d.subCities.map(s => <option key={s.name} value={s.name}>{s.name === '—' ? t('Not set') : s.name}</option>)}
-          </select>
-          <select className="chx-filter" value={sort} onChange={e => setSort(e.target.value)} aria-label={t('Sort by')}>
-            <option value="payroll">{t('Highest payroll')}</option><option value="employees">{t('Most employees')}</option><option value="name">{t('Name')}</option>
-          </select>
+          <Select block value={sub} onChange={setSub} label={t('Sub-city')} options={[{ value: '', label: t('All sub-cities') }, ...d.subCities.map(s => ({ value: s.name, label: s.name === '—' ? t('Not set') : s.name }))]} />
+          <Select block value={sort} onChange={setSort} label={t('Sort by')} options={[{ value: 'payroll', label: t('Highest payroll') }, { value: 'employees', label: t('Most employees') }, { value: 'name', label: t('Name') }]} />
         </div>
         <table className="chx-table wf-table">
           <thead><tr><th>{t('Church')}</th><th>{t('Sub-city')}</th><th className="r">{t('Employees')}</th><th>{t('Leaders and priests')}</th><th className="r">{t('Monthly payroll (birr)')}</th></tr></thead>

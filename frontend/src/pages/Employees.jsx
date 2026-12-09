@@ -1,4 +1,5 @@
 import DateInput from '../components/DateInput.jsx'
+import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
@@ -476,9 +477,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
       {!form && <div className="emp-bar">
         <div className="emp-total"><b>{data.total}</b><span>{t(data.total === 1 ? 'person on the list' : 'people on the list')}</span></div>
         <input className="emp-search" type="search" placeholder={t('Search by name, ID number, mother’s name, phone or profession…')} value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />
-        <select className="emp-church" value={church} onChange={e => { setChurch(e.target.value); setPage(0) }} aria-label={t('Church')}>
-          <option value="">{t('All churches')}</option>{churches.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
+        <div className="emp-church-wrap"><Select block value={String(church)} onChange={v => { setChurch(v); setPage(0) }} label={t('Church')} options={[{ value: '', label: t('All churches') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
       </div>}
 
       {showBulk && canWrite && !form && (

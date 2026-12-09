@@ -1,4 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
+import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
 import DateFilter from '../components/DateFilter.jsx'
@@ -73,9 +74,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
         <label className="lsearch"><span aria-hidden="true"><Icon name="search" /></span><input placeholder={t('Filter by name, phone, email, church or case number…')} value={q} onChange={e => setQ(e.target.value)} />{q && <button type="button" aria-label={t('Clear')} onClick={() => setQ('')}>×</button>}</label>
         <DateFilter value={period} onChange={setPeriod} />
         {me.role !== 'SUBCITY' && (
-          <select className="lkind" value={kind} onChange={e => setKind(e.target.value)} aria-label={t('Kind')}>
-            <option value="">{t('All kinds')}</option><option value="ISSUE">{t('Issues')}</option><option value="CHARITY">{t('Charity requests')}</option>
-          </select>
+          <Select value={kind} onChange={setKind} label={t('Kind')} options={[{ value: '', label: t('All kinds') }, { value: 'ISSUE', label: t('Issues') }, { value: 'CHARITY', label: t('Charity requests') }]} />
         )}
         <span className="lcount">{t('Showing {a} of {b}', { a: data.items.length, b: data.total })}</span>
       </div>

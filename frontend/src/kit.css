@@ -118,3 +118,25 @@ input[type=checkbox],input[type=radio]{min-height:0}
 .chip{min-height:36px;border:2px solid var(--line-ctl)}
 .chip.on{background:var(--soft);color:var(--pri);border-color:var(--pri);font-weight:700}
 table th{font-weight:600;color:var(--mute)}
+
+/* ---- Select (filter dropdown, same look as the date filter) ---- */
+.sfx{position:relative;display:inline-block;min-width:0}
+.sfx.block{display:block;width:100%}
+.sfx-btn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:48px;padding:0 14px;border:1.5px solid var(--line-ctl,var(--line));border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;margin:0;text-align:left}
+.sfx-btn:hover{border-color:var(--pri)}
+.sfx-btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sfx-btn svg{flex:none;color:var(--mute)}
+.sfx-btn.on{border-color:var(--pri);background:var(--soft);color:var(--pri)}
+.sfx-val{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfx-list{position:absolute;z-index:50;top:calc(100% + 6px);left:0;min-width:100%;max-width:360px;max-height:320px;overflow:auto;margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(42,26,20,.2)}
+.sfx-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:9px;cursor:pointer;white-space:nowrap;color:var(--ink)}
+.sfx-list li.cur{background:var(--soft)}
+.sfx-list li.sel{font-weight:700;color:var(--pri)}
+.lbar .sfx{flex:none;min-width:170px}
+.sumfilters .sfx-btn{height:44px}
+.chx-bar .sfx{flex:1;min-width:0}
+.emp-bar .sfx,.emp-church-wrap{flex:1 1 180px;min-width:0}
+.dfbtn{justify-content:space-between;gap:10px;border-color:var(--line-ctl,var(--line))}
+.dfbtn .dfchev{color:var(--mute);flex:none}
+.dfbtn.on .dfchev{display:none}
+.lbar .dfbtn{min-width:150px}
