@@ -49,3 +49,17 @@ aside{background:linear-gradient(180deg,var(--grape) 0%,#2c0f0f 100%)}
 @media (max-width:1024px){aside{background:linear-gradient(90deg,var(--grape),#5a2222)}}
 .card{border-top:3px solid var(--grape)}
 .dash-hero,.hero-card{background:linear-gradient(115deg,var(--grape) 0%,#6a2626 100%)}
+
+/* Settings: topics on the left, one topic at a time on the right */
+.setlayout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:20px;align-items:start;margin-top:12px}
+.setnav{display:flex;flex-direction:column;gap:4px;position:sticky;top:76px;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:10px;box-shadow:var(--shadow-card)}
+.setnav .ccd-nav{align-items:flex-start;padding:10px 12px}
+.setnav .ccd-nav small{display:block;margin:2px 0 0;font-size:.78rem;color:var(--mute);font-weight:400}
+.setnav .ccd-nav.on small{color:var(--ink)}
+.settitle{margin:0 0 14px;font-size:1.35rem}
+.setbody .card{border-top-width:3px}
+@media (max-width:900px){
+  .setlayout{grid-template-columns:1fr}
+  .setnav{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding:8px}
+  .setnav .ccd-nav{flex:0 0 auto;min-width:0;align-items:center}.setnav .ccd-nav small{display:none}
+}

@@ -70,7 +70,7 @@ function ListEditor({ title, hint, list, kind, withIcon, onChange, setErr, setOk
 const WEEK = [['MON', 'Mon'], ['TUE', 'Tue'], ['WED', 'Wed'], ['THU', 'Thu'], ['FRI', 'Fri'], ['SAT', 'Sat'], ['SUN', 'Sun']]
 
 /** How many appointment spots each day has, which days we work, and the language of the text message. */
-function AppointmentSettings({ setErr, setOk }) {
+function AppointmentSettings({ setErr, setOk, part }) {
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => { api('/appointments/settings').then(setF).catch(e => setErr(e.message)) }, [])
@@ -83,12 +83,16 @@ function AppointmentSettings({ setErr, setOk }) {
   }
   return (
     <form className="card apset" onSubmit={save}>
-      <h2>📅 {t('Appointments and text messages')}</h2>
+      {part === 'appointments' && <>
+      <h2>📅 {t('Appointment days and spots')}</h2>
       <p className="hint">{t('Each day has a fixed number of spots. When they are all taken, nobody else can be booked on that day.')}</p>
       <label>{t('Spots per day')}</label>
       <input type="number" min={1} max={500} value={f.capacity} onChange={e => setF({ ...f, capacity: e.target.value })} required style={{ maxWidth: 140 }} />
       <label>{t('Days we give appointments')}</label>
       <div className="chips">{WEEK.map(([k, v]) => <button type="button" key={k} className={'chip' + (f.openDays.includes(k) ? ' on' : '')} onClick={() => toggle(k)}>{t(v)}</button>)}</div>
+      </>}
+      {part === 'messages' && <>
+      <h2>💬 {t('Messages to customers')}</h2>
       <label>{t('Default message language (when the customer did not choose)')}</label>
       <select value={f.smsLanguage === 'EN' ? 'EN' : 'AM'} onChange={e => setF({ ...f, smsLanguage: e.target.value })} style={{ maxWidth: 260 }}>
         <option value="AM">አማርኛ (Amharic)</option><option value="EN">English</option>
@@ -117,6 +121,7 @@ function AppointmentSettings({ setErr, setOk }) {
       <div className={'banner' + (f.smsMode === 'http' ? '' : ' warn')} style={{ marginTop: 12 }}>
         {f.smsMode === 'http' ? '✅ ' + t('Text messages are sent through the SMS provider.') : '⚠️ ' + t('Text messages are not sent yet: they are only written to the server log. Ask the developer to switch on the SMS provider (Ethio Telecom) in the server settings.')}
       </div>
+      </>}
       <div className="iact"><button className="btn" disabled={busy || f.openDays.length === 0}>{busy ? t('Saving…') : t('Save')}</button></div>
     </form>
   )
@@ -190,37 +195,59 @@ function LogoSettings({ setErr, setOk }) {
   )
 }
 
+const SECTIONS = [
+  { key: 'general', icon: '🖼️', title: 'General', desc: 'Logo of the app' },
+  { key: 'appointments', icon: '📅', title: 'Appointments', desc: 'Spots per day and open days' },
+  { key: 'messages', icon: '💬', title: 'Messages', desc: 'Email, text messages and case checking' },
+  { key: 'cases', icon: '📁', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
+  { key: 'places', icon: '🏙️', title: 'Sub-cities', desc: 'Where churches are grouped' },
+  { key: 'charity', icon: '🤝', title: 'Charity requests', desc: 'Kinds of request a church can make' },
+  { key: 'safety', icon: '🛟', title: 'Backup', desc: 'Download a copy of all data' },
+]
+
 export default function Settings() {
   const [lists, setLists] = useState(null)
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
+  const [sec, setSec] = useState(() => { try { return localStorage.getItem('settings:section') || 'general' } catch { return 'general' } })
+  const pick = k => { setSec(k); setErr(''); setOk(''); try { localStorage.setItem('settings:section', k) } catch { /* ignore */ } }
+  const cur = SECTIONS.find(x => x.key === sec) || SECTIONS[0]
 
   const load = async () => { const o = await api('/options'); applyOptions(o); setLists(o) }
   useEffect(() => { load().catch(e => setErr(e.message)) }, [])
+  const ed = (kind, title, hint, list, withIcon) => (
+    <ListEditor kind={kind} withIcon={withIcon} title={t(title)} hint={t(hint)} list={list || []} onChange={load} setErr={setErr} setOk={setOk} />
+  )
 
   return (
     <>
       <h1>{t('Settings')}</h1>
-      <p className="muted">{t('These lists fill the dropdowns in the whole app. Add a new entry here and it appears in every form, filter and report.')}</p>
-      {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
-      <LogoSettings setErr={setErr} setOk={setOk} />
-      <AppointmentSettings setErr={setErr} setOk={setOk} />
-      <WeightSettings setErr={setErr} setOk={setOk} />
-      <BackupCard setErr={setErr} />
-      {lists && (
-        <div className="cols">
-          <ListEditor kind="ISSUE_TYPE" withIcon title={t('Types of issue')} hint={t('Shown when registering a case or a sub-case, and when choosing what a department handles.')}
-            list={lists.issueTypes} onChange={load} setErr={setErr} setOk={setOk} />
-          <ListEditor kind="REQUEST_TYPE" withIcon title={t('Kinds of charity request')} hint={t('Shown when a church asks the diocese for help. Add your own, rename or switch one off.')}
-            list={lists.requestTypes || []} onChange={load} setErr={setErr} setOk={setOk} />
-          <ListEditor kind="SUB_CITY" title={t('Sub-cities')} hint={t('Churches are grouped by these. Renaming one moves its churches along.')}
-            list={lists.subCities} onChange={load} setErr={setErr} setOk={setOk} />
-          <ListEditor kind="TITLE" title={t('Titles before a name')} hint={t('Ato, Kesis, Deacon… shown before the name. Add your own, rename or switch one off.')}
-            list={lists.titles || []} onChange={load} setErr={setErr} setOk={setOk} />
-          <ListEditor kind="WORKING_STATUS" title={t('This person is')} hint={t('The choices shown when registering a person. Add your own, rename or switch one off. Built-in ones keep their special rules.')}
-            list={lists.workingStatuses || []} onChange={load} setErr={setErr} setOk={setOk} />
+      <p className="muted">{t('Choose a topic on the left. Changes here appear in every form, list and report.')}</p>
+      <div className="setlayout">
+        <nav className="setnav" aria-label={t('Settings topics')}>
+          {SECTIONS.map(x => (
+            <button key={x.key} type="button" className={'ccd-nav' + (x.key === sec ? ' on' : '')} onClick={() => pick(x.key)} aria-current={x.key === sec ? 'page' : undefined}>
+              <span aria-hidden="true">{x.icon}</span><span className="grow"><b>{t(x.title)}</b><small>{t(x.desc)}</small></span>
+            </button>
+          ))}
+        </nav>
+        <div className="setbody">
+          <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
+          {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
+          {sec === 'general' && <LogoSettings setErr={setErr} setOk={setOk} />}
+          {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
+          {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
+          {sec === 'cases' && <>
+            {lists && ed('ISSUE_TYPE', 'Types of issue', 'Shown when registering a case or a sub-case, and when choosing what a department handles.', lists.issueTypes, true)}
+            <WeightSettings setErr={setErr} setOk={setOk} />
+            {lists && ed('TITLE', 'Titles before a name', 'Ato, Kesis, Deacon… shown before the name. Add your own, rename or switch one off.', lists.titles)}
+            {lists && ed('WORKING_STATUS', 'This person is', 'The choices shown when registering a person. Add your own, rename or switch one off. Built-in ones keep their special rules.', lists.workingStatuses)}
+          </>}
+          {sec === 'places' && lists && ed('SUB_CITY', 'Sub-cities', 'Churches are grouped by these. Renaming one moves its churches along.', lists.subCities)}
+          {sec === 'charity' && lists && ed('REQUEST_TYPE', 'Kinds of charity request', 'Shown when a church asks the diocese for help. Add your own, rename or switch one off.', lists.requestTypes, true)}
+          {sec === 'safety' && <BackupCard setErr={setErr} />}
         </div>
-      )}
+      </div>
     </>
   )
 }
