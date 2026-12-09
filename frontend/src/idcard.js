@@ -66,14 +66,14 @@ export async function printIdCard(e) {
   w.document.open()
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(e.fullName)} – ID</title><style>
   @page{size:A4;margin:0}
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   :root{--navy:#7a1b17;--ink:#3a1a14;--soft:#6b4a3a}
   body{margin:0;font-family:Calibri,"Segoe UI","Noto Sans Ethiopic","Nyala",Arial,sans-serif;background:#e8e0cc;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:14mm;padding:12mm 0}
   .card{flex:none;width:85.6mm;height:54mm;break-inside:avoid;border-radius:3.4mm;position:relative;overflow:hidden;background:${bg} center/100% 100% no-repeat;box-shadow:0 2px 14px #0003;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .head{border-bottom:.5mm solid #d4a937;position:absolute;left:0;right:0;top:0;height:13.2mm;background:var(--navy);color:#fff;display:flex;align-items:center;gap:2mm;padding:0 3mm 0 3.2mm}
   .head .logo{width:10.2mm;height:10.2mm;object-fit:contain;flex:none;margin-top:1.4mm;background:#fff;border-radius:50%;padding:.4mm;box-shadow:0 0 0 .3mm #d4a937}
-  .head .t{flex:1;text-align:center;font-weight:800;font-size:2.2mm;line-height:1.25;letter-spacing:.02em;padding-top:1.2mm}
-  .slot{position:absolute;left:50%;top:1mm;width:11.5mm;height:2.1mm;margin-left:-5.75mm;border-radius:1.1mm;background:#fff;box-shadow:inset 0 .2mm .4mm #0004}
+  .head .t{flex:1;text-align:center;font-weight:800;font-size:2.05mm;line-height:1.2;letter-spacing:.02em;padding-top:3.3mm}
+  .slot{position:absolute;left:50%;top:.8mm;width:10mm;height:1.7mm;margin-left:-5.75mm;border-radius:1.1mm;background:#fff;box-shadow:inset 0 .2mm .4mm #0004}
   .idno{position:absolute;right:7mm;top:14.2mm;font-size:2.6mm;font-weight:700;letter-spacing:.02em}
   .idno span{font-weight:500}
   .photo{position:absolute;left:4.2mm;top:15.4mm;width:22.5mm;height:26.5mm;border-radius:1.6mm;background:#f6ecd0;overflow:hidden;display:grid;place-items:center;font-size:8mm;color:#c9a96a;box-shadow:0 0 0 .35mm #fff}
