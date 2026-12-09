@@ -37,3 +37,15 @@
 .ccd-steps li::after{content:"";position:absolute;left:6px;top:20px;bottom:0;width:2px;background:var(--line-soft)}.ccd-steps li:last-child::after{display:none}
 .ccd-steps li.done::before{background:var(--ok);border-color:var(--ok)}.ccd-steps li.now::before{background:var(--gold);border-color:var(--gold);box-shadow:0 0 0 4px var(--gold-soft)}
 .ccd-steps b{display:block}.ccd-steps small{color:var(--mute);font-size:13px}
+
+/* ===== EOTC theme: parchment, oxblood, church green, gold. Overrides the old palette. ===== */
+:root{--bg:#f4ecd8;--card:#fffaf0;--ink:#2a1a14;--mute:#66554a;--line:#e0d2b4;--line-ctl:#8a7358;--pri:#1f5a35;--pri2:#2f7a49;--soft:#ebe0c4;--gold:#b8862b;--gold-soft:#f3e3b3;--bad:#9b2226;--ok:#1f6b3a;--warn:#8a5d0f;--court:#9b2226;--teal:#16706c;--grape:#4a1a1a;--grape2:#6a2626;--solid:#1f5a35;--solid2:#2f7a49;--flag-green:#1f7a3f;--flag-gold:#e2b02b;--flag-red:#b3262b;--ribbon:linear-gradient(90deg,#1f7a3f 0 33.3%,#e2b02b 33.3% 66.6%,#b3262b 66.6%);--serif:"Noto Serif Ethiopic","Noto Serif",Georgia,serif;--shadow:0 1px 2px rgba(42,26,20,.08),0 8px 24px -8px rgba(42,26,20,.16)}
+:root[data-theme=dark]{--bg:#1b100d;--card:#2a1a16;--ink:#f3e6cc;--mute:#c2ab98;--line:#4a322a;--line-ctl:#8b6f5e;--pri:#8fd09a;--soft:#3a2620;--gold:#e0b350;--gold-soft:#41301a;--bad:#f08a7e;--court:#f08a7e;--ok:#6fd08f;--warn:#e0b350;--teal:#4cc0b8;--grape:#3a1414;--grape2:#5a2222;--solid:#2f7a49;--solid2:#3d8f58}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1b100d;--card:#2a1a16;--ink:#f3e6cc;--mute:#c2ab98;--line:#4a322a;--line-ctl:#8b6f5e;--pri:#8fd09a;--soft:#3a2620;--gold:#e0b350;--gold-soft:#41301a;--bad:#f08a7e;--court:#f08a7e;--ok:#6fd08f;--warn:#e0b350;--teal:#4cc0b8;--grape:#3a1414;--grape2:#5a2222;--solid:#2f7a49;--solid2:#3d8f58}}
+h1,h2,.brand .bt,.stat b,.num{font-family:var(--serif)}
+h1{font-weight:700}h2{font-weight:650}
+aside{background:linear-gradient(180deg,var(--grape) 0%,#2c0f0f 100%)}
+.loginhero{background:radial-gradient(90% 70% at 20% 0,#6a2626 0,transparent 60%),linear-gradient(160deg,var(--grape),#240c0c 70%)}
+@media (max-width:1024px){aside{background:linear-gradient(90deg,var(--grape),#5a2222)}}
+.card{border-top:3px solid var(--grape)}
+.dash-hero,.hero-card{background:linear-gradient(115deg,var(--grape) 0%,#6a2626 100%)}
