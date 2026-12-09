@@ -11,7 +11,7 @@ const AM = {
   // navigation and general
   'Dashboard': 'ዳሽቦርድ', 'Department inbox': 'የመምሪያ ገቢ ጉዳዮች', 'Door queue': 'ቀጠሮዎች', 'Register case': 'ጉዳይ መዝግብ',
   'All cases': 'ሁሉም ጉዳዮች', 'Notifications': 'ማሳወቂያዎች', 'Churches': 'አብያተ ክርስቲያናት', 'Departments': 'መምሪያዎች',
-  'Users': 'ተጠቃሚዎች', 'My account': 'የእኔ መለያ', 'Log out': 'ውጣ', 'Cases': 'ጉዳዮች', 'Add a title': 'ማዕርግ ጨምር', 'Title in Amharic': 'ማዕርግ በአማርኛ', 'Title in English': 'ማዕርግ በእንግሊዝኛ', 'Save title': 'ማዕርጉን አስቀምጥ', 'Please type the title.': 'እባክዎ ማዕርጉን ይጻፉ።', 'Title': 'ማዕርግ', 'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
+  'Users': 'ተጠቃሚዎች', 'My account': 'የእኔ መለያ', 'Log out': 'ውጣ', 'Cases': 'ጉዳዮች', 'Add a title': 'ማዕረግ ጨምር', 'Title in Amharic': 'ማዕረግ በአማርኛ', 'Title in English': 'ማዕረግ በእንግሊዝኛ', 'Save title': 'ማዕረጉን አስቀምጥ', 'Please type the title.': 'እባክዎ ማዕረጉን ይጻፉ።', 'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',
   'Next →': 'ቀጣይ →', '← Previous': '← ቀዳሚ', '← Newer': '← አዲስ', 'Older →': 'የቆየ →', '← All cases': '← ሁሉም ጉዳዮች', '← Back': '← ተመለስ',
