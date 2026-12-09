@@ -666,6 +666,38 @@ function RelatedCard({ c, onOpen, onChange, setErr }) {
   )
 }
 
+/** Documents the case still needs from the person. The office writes them; after the person brings them and the files are added below, mark each as received. */
+function DocsNeeded({ c, setErr }) {
+  const [list, setList] = useState([])
+  const [what, setWhat] = useState('')
+  const load = () => api(`/cases/${c.id}/doc-requests`).then(setList).catch(() => {})
+  useEffect(() => { load() }, [c.id])
+  const add = async e => {
+    e.preventDefault(); if (!what.trim()) return
+    try { await api(`/cases/${c.id}/doc-requests`, { method: 'POST', body: { what: what.trim() } }); setWhat(''); load() } catch (x) { setErr(x.message) }
+  }
+  const got = async r => { try { await api(`/cases/${c.id}/doc-requests/${r.id}/received`, { method: 'POST' }); load() } catch (x) { setErr(x.message) } }
+  const drop = async r => { try { await api(`/cases/${c.id}/doc-requests/${r.id}`, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } }
+  const open = list.filter(r => !r.receivedAt)
+  return (
+    <div className="card">
+      <h2>{t('Documents needed')} <span className="count">{open.length}</span></h2>
+      <p className="hint">{t('Write each document the person must bring. When they bring it, add the file under Documents and mark it received.')}</p>
+      {list.map(r => (
+        <div className="filerow" key={r.id}>
+          <div className="grow"><div className="fname" style={r.receivedAt ? { textDecoration: 'line-through', opacity: .7 } : null}>{r.what}</div>
+            <small>{r.receivedAt ? t('Received') + ' · @' + r.receivedBy + ' · ' + ago(r.receivedAt) : t('Asked') + ' · @' + r.requestedBy + ' · ' + ago(r.requestedAt)}</small></div>
+          {!r.receivedAt && <button className="btn ghost sm" onClick={() => got(r)}>{t('Mark received')}</button>}
+          {!r.receivedAt && <button className="btn x" onClick={() => drop(r)} aria-label={t('Remove')}><Icon name="trash" /></button>}
+        </div>))}
+      <form className="row" onSubmit={add} style={{ gap: 8, marginTop: 8 }}>
+        <input style={{ flex: '1 1 220px' }} maxLength={500} placeholder={t('For example: copy of the ID card')} value={what} onChange={e => setWhat(e.target.value)} />
+        <button className="btn sm" style={{ margin: 0 }} disabled={!what.trim()}>{t('Ask for it')}</button>
+      </form>
+    </div>
+  )
+}
+
 function Files({ c, me, onChange, setErr }) {
   const [busy, setBusy] = useState(false)
   const add = async e => {
@@ -855,7 +887,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
 
       {tab === 'files' && (
         <div className="cols">
-          <div><Files c={c} me={me} onChange={setC} setErr={setErr} /></div>
+          <div><DocsNeeded c={c} setErr={setErr} /><Files c={c} me={me} onChange={setC} setErr={setErr} /></div>
           <div>{me.role !== 'SUBCITY' && <RelatedCard c={c} onOpen={onOpen} onChange={setC} setErr={setErr} />}</div>
         </div>
       )}
