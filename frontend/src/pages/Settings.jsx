@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
 import { applyOptions } from '../ui.js'
+import { setLogo } from '../brand.js'
 import BackupCard from '../components/BackupCard.jsx'
 
 /** One editable list: add a new entry, rename it, give it an Amharic name, switch it off or delete it. */
@@ -149,6 +150,46 @@ function WeightSettings({ setErr, setOk }) {
 }
 
 /** The dropdown lists used across the app. A change here shows up in every form and report. */
+/** The logo shown on the sign-in page, the sidebar and the home page. Pictures are made small here before they are sent. */
+function LogoSettings({ setErr, setOk }) {
+  const [busy, setBusy] = useState(false)
+  const shrink = file => new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const k = Math.min(1, 320 / Math.max(img.width, img.height))
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      resolve(c.toDataURL('image/png'))
+    }
+    img.onerror = () => reject(new Error(t('Please choose a picture file')))
+    img.src = URL.createObjectURL(file)
+  })
+  const pick = async e => {
+    const f = e.target.files?.[0]; e.target.value = ''
+    if (!f) return
+    setErr(''); setOk(''); setBusy(true)
+    try { setLogo(await api('/brand/logo', { method: 'PUT', body: { dataUrl: await shrink(f) } })); setOk(t('Logo changed. It shows everywhere now.')) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const reset = async () => {
+    setErr(''); setOk(''); setBusy(true)
+    try { setLogo(await api('/brand/logo', { method: 'DELETE' })); setOk(t('The original logo is back.')) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card">
+      <h2>🖼️ {t('Logo')}</h2>
+      <p className="hint">{t('Shown on the sign-in page, the home page and the left menu. Use a square PNG, JPG or WebP picture.')}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+        <img src="/logo.png" alt="" style={{ width: 96, height: 96, objectFit: 'contain', borderRadius: 12, background: '#fff', border: '1px solid var(--line)' }} />
+        <label className="btn ghost" style={{ cursor: 'pointer', margin: 0 }}>{busy ? t('Saving…') : t('Choose a new logo')}
+          <input type="file" accept="image/png,image/jpeg,image/webp" onChange={pick} disabled={busy} style={{ display: 'none' }} /></label>
+        <button type="button" className="btn ghost" style={{ margin: 0 }} onClick={reset} disabled={busy}>{t('Use the original logo')}</button>
+      </div>
+    </div>
+  )
+}
+
 export default function Settings() {
   const [lists, setLists] = useState(null)
   const [err, setErr] = useState('')
@@ -162,6 +203,7 @@ export default function Settings() {
       <h1>{t('Settings')}</h1>
       <p className="muted">{t('These lists fill the dropdowns in the whole app. Add a new entry here and it appears in every form, filter and report.')}</p>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
+      <LogoSettings setErr={setErr} setOk={setOk} />
       <AppointmentSettings setErr={setErr} setOk={setOk} />
       <WeightSettings setErr={setErr} setOk={setOk} />
       <BackupCard setErr={setErr} />
