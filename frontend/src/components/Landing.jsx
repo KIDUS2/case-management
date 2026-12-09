@@ -22,7 +22,7 @@ export default function Landing({ onLogin, onTrack }) {
         <div className="lhero-in">
           <div className="lcopy">
             <p className="lkicker">Ethiopian Orthodox Tewahedo Church</p>
-            <h1>Addis Ababa Diocese Case Desk</h1>
+            <h1>Addis Ababa Diocese Client Management System</h1>
             <p className="lam">የአዲስ አበባ ሀገረ ስብከት የጉዳይ አስተዳደር</p>
             <p className="llead">One place to receive, follow and close the cases that reach the diocese from its churches.</p>
             <div className="lcta">

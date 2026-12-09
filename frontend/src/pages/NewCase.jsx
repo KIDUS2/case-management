@@ -6,7 +6,7 @@ import { askConfirm, celebrate } from '../dialog.js'
 import { newRef, queueCase, flush } from '../offline.js'
 import AppointmentPicker from '../components/AppointmentPicker.jsx'
 import { previewFile } from '../preview.js'
-import { personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
+import { applyOptions, personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
 
 const blankIssue = () => ({ category: 'HR', description: '', departmentId: '', returnOn: addDays(todayStr(), 7) })
 const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
@@ -55,6 +55,36 @@ function flagField(sel, msg) {
 }
 
 const StatusPicker = props => <ChipPicker all={workingOptions()} {...props} />
+
+
+/** Admin only: add a new title (ማዕርግ) such as Memher or Abba without leaving the form. */
+function AddTitle({ onAdded }) {
+  const [open, setOpen] = useState(false)
+  const [en, setEn] = useState('')
+  const [am, setAm] = useState('')
+  const [err, setErr] = useState('')
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    if (!en.trim() && !am.trim()) { setErr(t('Please type the title.')); return }
+    setBusy(true); setErr('')
+    try {
+      const made = await api('/options/TITLE', { method: 'POST', body: { label: en.trim() || am.trim(), labelAm: am.trim(), icon: '' } })
+      applyOptions(await api('/options'))
+      setOpen(false); setEn(''); setAm(''); onAdded && made?.code && onAdded(made.code)
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  if (!open) return <button type="button" className="btn ghost sm" style={{ marginTop: 6 }} onClick={() => setOpen(true)}>➕ {t('Add a title')}</button>
+  return (
+    <div className="banner" style={{ marginTop: 6 }}>
+      <div className="two">
+        <div><label>{t('Title in Amharic')}</label><input value={am} onChange={e => setAm(e.target.value)} maxLength={40} placeholder="መምህር" /></div>
+        <div><label>{t('Title in English')}</label><input value={en} onChange={e => setEn(e.target.value)} maxLength={40} placeholder="Memher" /></div>
+      </div>
+      {err && <div className="err">{err}</div>}
+      <div className="iact"><button type="button" className="btn sm" disabled={busy} onClick={save}>{t('Save title')}</button> <button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>{t('Cancel')}</button></div>
+    </div>
+  )
+}
 
 function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus, isAdmin, sub, needId }) {
   const [matches, setMatches] = useState([])
@@ -120,9 +150,10 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       {found && <div className="banner"><b>✅ {t('Employee found')} 🪪 {fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
         {found.complaintsAgainst > 0 && <div className="warn">⚠️ {t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}</div>}
       {idMsg && <small className="muted">{idMsg}</small>}
-      {titleOptions().length > 0 && <>
+      {(titleOptions().length > 0 || isAdmin) && <>
         <label>{t('Title')} <span className="opt">({t('optional')})</span></label>
-        <ChipPicker all={titleOptions()} none value={party.title} onChange={v => set({ title: v })} />
+        {titleOptions().length > 0 && <ChipPicker all={titleOptions()} none value={party.title} onChange={v => set({ title: v })} />}
+        {isAdmin && <AddTitle onAdded={code => set({ title: code })} />}
       </>}
       <div className="two">
         <div><label>{t('First name')}</label><input data-f="name" value={party.firstName} onChange={e => setName({ firstName: e.target.value })} maxLength={80} autoFocus={autoFocus} autoComplete="off" /></div>

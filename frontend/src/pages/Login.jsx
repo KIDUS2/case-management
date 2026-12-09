@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import Prefs from '../components/Prefs.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
+import { t } from '../i18n.js'
 
 export default function Login({ onLogin, onBack, onTrack }) {
   const [username, setU] = useState('')
@@ -28,7 +29,7 @@ export default function Login({ onLogin, onBack, onTrack }) {
       <form className="card login" onSubmit={submit}>
         <img className="loginlogo" src="/logo.png" alt="Ethiopian Orthodox Tewahedo Church – Addis Ababa Diocese" />
         <p className="amh">የአዲስ አበባ ሀገረ ስብከት</p>
-        <h1>Case Desk</h1>
+        <h1>{t('Client System')}</h1>
         <p className="muted">Welcome! Please sign in to continue.</p>
         <label className="ccd-field"><span>Username</span><input className="ccd-in" value={username} onChange={e => setU(e.target.value)} autoFocus autoCapitalize="none" /></label>
         <label className="ccd-field"><span>Password</span><PasswordInput className="ccd-in" value={password} onChange={e => setP(e.target.value)} /></label>
