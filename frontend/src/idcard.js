@@ -9,6 +9,7 @@ export const SPIRITUAL_RANK = RANKS
 
 const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const day = d => (d ? (isEC() ? ecText(d, false) : new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) : '—')
+const PERSON = '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#8fb1c9"/><path d="M3.5 21c.6-5 4.3-7.6 8.5-7.6s7.9 2.6 8.5 7.6z" fill="#8fb1c9"/></svg>'
 const toDataUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b) })
 
 const AGE = d => { if (!d) return '—'; const t = new Date(d + 'T00:00:00'); return Math.max(0, Math.floor((Date.now() - t.getTime()) / 31557600000)) }
@@ -57,19 +58,21 @@ export async function printIdCard(e) {
   const sex = e.gender === 'MALE' ? 'Male · ወንድ' : e.gender === 'FEMALE' ? 'Female · ሴት' : '—'
   const rank = RANKS[e.spiritualRank] || ''
   const expired = e.idExpired
+  let org = 'Addis Ababa Diocese', orgAm = 'የአዲስ አበባ ሀገረ ስብከት'
+  try { const b = await (await fetch('/api/public/brand')).json(); org = b.org || org; orgAm = b.orgAm || orgAm } catch { /* the original names are used */ }
   const bars = barcode(e.employeeId)
   const bg = guilloche()
   const footerBits = [e.phone ? 'Tel: ' + e.phone : '', e.email || ''].filter(Boolean).join('   ·   ') || e.churchName || ''
   w.document.open()
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(e.fullName)} – ID</title><style>
-  @page{size:85.6mm 54mm;margin:0}
+  @page{size:A4;margin:0}
   *{box-sizing:border-box}
   :root{--navy:#234861;--ink:#1d3a50;--soft:#4f6f86}
   body{margin:0;font-family:Calibri,"Segoe UI","Noto Sans Ethiopic","Nyala",Arial,sans-serif;background:#dfe6ea;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:14mm;padding:12mm 0}
   .card{flex:none;width:85.6mm;height:54mm;break-inside:avoid;border-radius:3.4mm;position:relative;overflow:hidden;background:${bg} center/100% 100% no-repeat;box-shadow:0 2px 14px #0003;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .head{position:absolute;left:0;right:0;top:0;height:13.2mm;background:var(--navy);color:#fff;display:flex;align-items:center;gap:2mm;padding:0 3mm 0 3.2mm}
   .head .logo{width:10.2mm;height:10.2mm;object-fit:contain;flex:none;margin-top:1.4mm;background:#fff;border-radius:50%;padding:.4mm;box-shadow:0 0 0 .3mm #d4a937}
-  .head .t{flex:1;text-align:center;font-weight:800;font-size:2.55mm;line-height:1.3;letter-spacing:.03em;padding-top:1.6mm}
+  .head .t{flex:1;text-align:center;font-weight:800;font-size:2.2mm;line-height:1.25;letter-spacing:.02em;padding-top:1.2mm}
   .slot{position:absolute;left:50%;top:1mm;width:11.5mm;height:2.1mm;margin-left:-5.75mm;border-radius:1.1mm;background:#fff;box-shadow:inset 0 .2mm .4mm #0004}
   .idno{position:absolute;right:7mm;top:14.2mm;font-size:2.6mm;font-weight:700;letter-spacing:.02em}
   .idno span{font-weight:500}
@@ -99,13 +102,13 @@ export async function printIdCard(e) {
   .back .wm{position:absolute;left:50%;top:36mm;width:11mm;margin-left:-5.5mm;opacity:.35}
   .back .org{position:absolute;left:0;right:0;bottom:1.8mm;text-align:center;font-size:2.35mm;letter-spacing:1.05mm;color:var(--ink)}
   .hint{font:12px system-ui;color:#456}
-  @media print{body{background:#fff;padding:0;gap:0;display:block}.card{box-shadow:none;border-radius:0;page-break-after:always;break-after:page}.card.back{page-break-after:auto;break-after:auto}.hint{display:none}}
+  @media print{body{background:#fff;padding:22mm 0 0;gap:9mm}.card{box-shadow:none;outline:.2mm dashed #8a9ba6;outline-offset:1mm}.hint{display:none}}
   </style></head><body>
   <div class="card front">
-    <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">ADDIS ABABA HAGURE SIBKET EMPLOYEE<br>IDENTIFICATION CARD</div></div>
+    <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">${esc(orgAm)}<br>${esc(org.toUpperCase())}<br>EMPLOYEE ID CARD · የሠራተኛ መታወቂያ</div></div>
     <div class="slot"></div>
     <div class="idno">ID NO : <span>${esc(fmtId(e.employeeId))}</span></div>
-    <div class="photo">${photo ? `<img src="${photo}" alt="">` : '👤'}</div>
+    <div class="photo">${photo ? `<img src="${photo}" alt="">` : PERSON}</div>
     <div class="ttl">EMPLOYEE INFORMATION</div>
     <div class="g">
       <div><div class="l">FULL NAME :</div><div class="v n">${esc(personName(e))}</div></div>
@@ -123,13 +126,13 @@ export async function printIdCard(e) {
   <div class="card back">
     <div class="band"></div>
     <div class="no">ID &nbsp; ${esc(fmtId(e.employeeId))}</div>
-    <div class="ins"><b>INSTRUCTION:</b>Property of the Addis Ababa Diocese. Non-transferable. Must be worn visibly when on duty and returned when service ends. If found, please return to the nearest church office.</div>
+    <div class="ins"><b>INSTRUCTION:</b>Property of the ${esc(org)}. Non-transferable. Must be worn visibly when on duty and returned when service ends. If found, please return to the nearest church office.</div>
     <img class="qr" src="${qr}" alt="QR">
     <div class="r"><b>PERSONAL TEL:</b>${esc(e.phone || '—')}<b>CHRISTIAN NAME:</b>${esc(e.christianName || '—')}</div>
-    <div class="mini">${photo ? `<img src="${photo}" alt="">` : '👤'}</div>
-    <div class="org">ADDIS ABABA HAGURE SIBKET</div>
+    <div class="mini">${photo ? `<img src="${photo}" alt="">` : PERSON}</div>
+    <div class="org">${esc(org.toUpperCase())}</div>
   </div>
-  <div class="hint">Print on card stock at 100% size, front and back.</div>
+  <div class="hint">Print at 100% size (do not fit to page), then cut along the dashed lines.</div>
   </body></html>`)
   w.document.close()
   await new Promise(r => setTimeout(r, 400))
