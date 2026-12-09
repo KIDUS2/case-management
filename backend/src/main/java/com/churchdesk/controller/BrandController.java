@@ -25,11 +25,35 @@ public class BrandController {
 
     public record LogoIn(@NotBlank String dataUrl) {}
 
-    /** Says whether a custom logo exists; `version` changes with each upload so browsers fetch the new one. */
+    private static final Map<String, String> NAME_DEFAULTS = Map.of(
+            "name", "Client Management System", "nameAm", "የባለጉዳይ አስተዳደር ሥርዓት",
+            "org", "Addis Ababa Diocese", "orgAm", "የአዲስ አበባ ሀገረ ስብከት");
+
+    public record NamesIn(@jakarta.validation.constraints.Size(max = 120) String name, @jakarta.validation.constraints.Size(max = 120) String nameAm,
+                          @jakarta.validation.constraints.Size(max = 120) String org, @jakarta.validation.constraints.Size(max = 120) String orgAm) {}
+
+    private String setting(String key) {
+        List<String> v = jdbc.query("select setting_value from app_setting where setting_key = ?", (rs, i) -> rs.getString(1), "brand." + key);
+        return v.isEmpty() || v.get(0) == null || v.get(0).isBlank() ? NAME_DEFAULTS.get(key) : v.get(0);
+    }
+
+    /** Says whether a custom logo exists (`version` changes with each upload so browsers fetch the new one) and the names shown across the app. */
     @GetMapping("/api/public/brand")
     public Map<String, Object> info() {
         List<Long> v = jdbc.query("select (extract(epoch from updated_at) * 1000)::bigint from app_brand where id = 1", (rs, i) -> rs.getLong(1));
-        return v.isEmpty() ? Map.of("custom", false, "version", 0) : Map.of("custom", true, "version", v.get(0));
+        Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("custom", !v.isEmpty()); m.put("version", v.isEmpty() ? 0 : v.get(0));
+        for (String k : List.of("name", "nameAm", "org", "orgAm")) m.put(k, setting(k));
+        return m;
+    }
+
+    @PutMapping("/api/brand/names") @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> saveNames(@Valid @RequestBody NamesIn in) {
+        Map<String, String> vals = Map.of("name", in.name() == null ? "" : in.name().trim(), "nameAm", in.nameAm() == null ? "" : in.nameAm().trim(),
+                "org", in.org() == null ? "" : in.org().trim(), "orgAm", in.orgAm() == null ? "" : in.orgAm().trim());
+        vals.forEach((k, val) -> jdbc.update("insert into app_setting (setting_key, setting_value) values (?, ?) "
+                + "on conflict (setting_key) do update set setting_value = excluded.setting_value", "brand." + k, val));
+        return info();
     }
 
     @GetMapping("/api/public/brand/logo")

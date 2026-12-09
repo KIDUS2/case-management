@@ -196,8 +196,35 @@ function LogoSettings({ setErr, setOk }) {
   )
 }
 
+/** The system name and organisation shown on the sign-in page, the home page, the left menu and the browser tab. */
+function NameSettings({ setErr, setOk }) {
+  const [f, setF] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { fetch('/api/public/brand').then(r => r.json()).then(d => setF({ name: d.name, nameAm: d.nameAm, org: d.org, orgAm: d.orgAm })).catch(() => {}) }, [])
+  if (!f) return null
+  const set = k => e => setF({ ...f, [k]: e.target.value })
+  const save = async e => {
+    e.preventDefault(); setErr(''); setOk(''); setBusy(true)
+    try { setLogo(await api('/brand/names', { method: 'PUT', body: f })); setOk(t('Name saved. It shows everywhere now.')) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <form className="card" onSubmit={save}>
+      <h2>{t('System name')}</h2>
+      <p className="hint">{t('Shown on the sign-in page, the home page, the left menu and the browser tab. Leave a box empty to use the original name.')}</p>
+      <div className="grid2">
+        <label className="ccd-field"><span>{t('System name (English)')}</span><input className="ccd-in" maxLength={120} value={f.name} onChange={set('name')} /></label>
+        <label className="ccd-field"><span>{t('System name (Amharic)')}</span><input className="ccd-in" maxLength={120} value={f.nameAm} onChange={set('nameAm')} /></label>
+        <label className="ccd-field"><span>{t('Organisation (English)')}</span><input className="ccd-in" maxLength={120} value={f.org} onChange={set('org')} /></label>
+        <label className="ccd-field"><span>{t('Organisation (Amharic)')}</span><input className="ccd-in" maxLength={120} value={f.orgAm} onChange={set('orgAm')} /></label>
+      </div>
+      <button className="btn" style={{ marginTop: 12 }} disabled={busy}>{busy ? t('Saving…') : t('Save name')}</button>
+    </form>
+  )
+}
+
 const SECTIONS = [
-  { key: 'general', icon: '', title: 'General', desc: 'Logo of the app' },
+  { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
   { key: 'messages', icon: '', title: 'Messages', desc: 'Email, text messages and case checking' },
   { key: 'cases', icon: '', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
@@ -235,7 +262,7 @@ export default function Settings() {
         <div className="setbody">
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
-          {sec === 'general' && <LogoSettings setErr={setErr} setOk={setOk} />}
+          {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
           {sec === 'cases' && <>

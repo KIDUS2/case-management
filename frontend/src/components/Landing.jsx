@@ -1,4 +1,5 @@
 import Prefs from './Prefs.jsx'
+import { useBrandName } from '../brand.js'
 
 const FEATURES = [
   ['', 'Register a case in minutes', 'Record who came, who it is about and what happened. A short code is created so anyone at the desk can find the case again.'],
@@ -32,10 +33,11 @@ const FAQ = [
 
 /** The first page people see: what the platform is for, and one clear way in. */
 export default function Landing({ onLogin, onTrack }) {
+  const brand = useBrandName()
   return (
     <div className="landing">
       <header className="lhead">
-        <div className="lbrand"><img src="/logo.png" alt="" /><span>Addis Ababa Diocese</span></div>
+        <div className="lbrand"><img src="/logo.png" alt="" /><span>{brand.org}</span></div>
         <div className="lright"><Prefs /><button className="btn sm lbtn" onClick={onLogin}>Login</button></div>
       </header>
 
@@ -43,7 +45,7 @@ export default function Landing({ onLogin, onTrack }) {
         <div className="lhero-in">
           <div className="lcopy">
             <p className="lkicker">Ethiopian Orthodox Tewahedo Church</p>
-            <h1>Addis Ababa Diocese Client Management System</h1>
+            <h1>{brand.full}</h1>
             <p className="lam">የአዲስ አበባ ሀገረ ስብከት የጉዳይ አስተዳደር</p>
             <p className="llead">One place to receive, follow and close the cases that reach the diocese from its churches.</p>
             <div className="lcta">
@@ -109,7 +111,7 @@ export default function Landing({ onLogin, onTrack }) {
       <footer className="lfoot lx-foot">
         <div><b>Platform</b><button className="lx-link" onClick={onLogin}>Login</button>{onTrack && <button className="lx-link" onClick={onTrack}>Check my case</button>}</div>
         <div><b>About</b><a className="lx-link" href="#offers">What the platform offers</a></div>
-        <p>© {new Date().getFullYear()} Addis Ababa Diocese · የአዲስ አበባ ሀገረ ስብከት</p>
+        <p>© {new Date().getFullYear()} {brand.org}</p>
       </footer>
     </div>
   )

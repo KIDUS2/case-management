@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { useBrandName } from './brand.js'
 import { api, forgetKept } from './api.js'
 import SyncBar from './components/SyncBar.jsx'
 import { ROLES, NOTE_ICON, applyOptions } from './ui.js'
@@ -64,6 +65,7 @@ const HOME = { ADMIN: 'dashboard', DEPARTMENT: 'inbox', RECEPTION: 'queue', OFFI
 
 export default function App() {
   const [user, setUser] = useState(null)
+  const brand = useBrandName()
   const [ready, setReady] = useState(false)
   const [page, setPage] = useState(() => (new URLSearchParams(location.search).get('emp') ? 'hr' : localStorage.getItem('token') ? parseHash()?.page || readView()?.page || null : null))
   const [openId, setOpenId] = useState(() => (localStorage.getItem('token') ? (parseHash() ? parseHash().openId : readView()?.openId) || null : null))
@@ -184,7 +186,7 @@ export default function App() {
     <div className="shell">
       <aside>
         <div className="topline">
-          <div className="brand"><img src="/logo.png" alt="Ethiopian Orthodox Tewahedo Church" /><div className="bt">{t("Client System")}<small>{t("Addis Ababa Diocese")}</small></div></div>
+          <div className="brand"><img src="/logo.png" alt="Ethiopian Orthodox Tewahedo Church" /><div className="bt">{brand.name}<small>{brand.org}</small></div></div>
           <div className="aside-foot">
             <div className="me"><b>{user.fullName}</b><small>{ROLES[user.role]}{user.departmentName ? ' · ' + user.departmentName : ''}{user.subCity ? ' · ' + user.subCity : ''}</small></div>
             <button className="nav" onClick={logout}>↩ Log out</button>
