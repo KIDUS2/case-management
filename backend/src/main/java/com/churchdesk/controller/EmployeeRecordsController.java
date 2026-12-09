@@ -80,6 +80,7 @@ public class EmployeeRecordsController {
         p.setPersonId(id);
         applyPosting(p, r);
         postings.save(p);
+        syncPosition(id);
         return listService(id);
     }
 
@@ -88,6 +89,7 @@ public class EmployeeRecordsController {
         EmployeePosting p = postings.findById(sid).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Record not found"));
         applyPosting(p, r);
         postings.save(p);
+        syncPosition(p.getPersonId());
         return listService(p.getPersonId());
     }
 
@@ -111,6 +113,13 @@ public class EmployeeRecordsController {
         if (r.startDate() != null && r.endDate() != null && r.endDate().isBefore(r.startDate()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The end date cannot be before the start date");
         p.setPlace(r.place().trim()); p.setPosition(blank(r.position())); p.setStartDate(r.startDate()); p.setEndDate(r.endDate()); p.setNotes(blank(r.notes()));
+    }
+
+    /** The employee's current position (shown in lists and on the profile) follows the newest place of service that has no end date. */
+    private void syncPosition(Long personId) {
+        postings.findByPersonIdOrderByStartDateDescIdDesc(personId).stream()
+                .filter(x -> x.getEndDate() == null && x.getPosition() != null).findFirst()
+                .ifPresent(x -> persons.findById(personId).ifPresent(pe -> pe.setPosition(x.getPosition())));
     }
 
     private void exists(Long id) { if (!persons.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Employee not found"); }

@@ -85,7 +85,7 @@ function EducationCard({ e, canWrite, setErr }) {
   const save = async ev => {
     ev.preventDefault(); setErr('')
     const body = { ...form, startYear: num(form.startYear), endYear: num(form.endYear) }
-    try { setList(form.id ? await api('/employee-education/' + form.id, { method: 'PUT', body }) : await api(`/employees/${e.id}/education`, { method: 'POST', body })); setForm(null) } catch (x) { setErr(x.message) }
+    try { setList(form.id ? await api('/employee-education/' + form.id, { method: 'PUT', body }) : await api(`/employees/${e.id}/education`, { method: 'POST', body })); setForm(null); onChanged && onChanged() } catch (x) { setErr(x.message) }
   }
   const remove = async r => {
     if (!(await askConfirm(r.level || r.field || r.institution, { title: 'Remove this record?', confirmText: 'Remove', danger: true }))) return
@@ -141,7 +141,7 @@ function EducationCard({ e, canWrite, setErr }) {
 }
 
 /** Where the employee served and in which role, newest first. Moving churches in the profile adds to it automatically. */
-function ServiceCard({ e, churches, canWrite, setErr }) {
+function ServiceCard({ e, churches, canWrite, setErr, onChanged }) {
   const [list, setList] = useState(null)
   const [form, setForm] = useState(null)
   const load = () => api(`/employees/${e.id}/service`).then(setList).catch(x => setErr(x.message))
@@ -358,7 +358,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
         <div>
           <CasesCard e={e} onOpenCase={onOpenCase} />
           <EducationCard e={e} canWrite={canWrite} setErr={setErr} />
-          <ServiceCard e={e} churches={churches} canWrite={canWrite} setErr={setErr} />
+          <ServiceCard e={e} churches={churches} canWrite={canWrite} setErr={setErr} onChanged={onChanged} />
           {canDocs && <Docs e={e} setErr={setErr} />}
         </div>
       </div>
