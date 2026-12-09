@@ -3,12 +3,13 @@ import JsBarcode from 'jsbarcode'
 import { blob } from './api.js'
 import { fmtId, personName } from './ui.js'
 import { isEC, ecText } from './ethcal.js'
+import { getLang, t } from './i18n.js'
 
 const RANKS = { LAYPERSON: 'Layperson', DEACON: 'Deacon', PRIEST: 'Priest', MONK: 'Monk', NUN: 'Nun', CHANTER: 'Chanter', TEACHER: 'Teacher', OTHER: 'Other' }
 export const SPIRITUAL_RANK = RANKS
 
 const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-const day = d => (d ? (isEC() ? ecText(d, false) : new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) : '—')
+const day = d => (d ? (isEC() ? ecText(d, false) : new Date(d + 'T00:00:00').toLocaleDateString(getLang() === 'am' ? 'am-ET' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) : '—')
 const PERSON = '<svg viewBox="0 0 24 24" width="60%" height="60%" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="#8fb1c9"/><path d="M3.5 21c.6-5 4.3-7.6 8.5-7.6s7.9 2.6 8.5 7.6z" fill="#8fb1c9"/></svg>'
 const toDataUrl = b => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(b) })
 
@@ -60,9 +61,11 @@ export async function printIdCard(e) {
   const expired = e.idExpired
   let org = 'Addis Ababa Diocese', orgAm = 'የአዲስ አበባ ሀገረ ስብከት'
   try { const b = await (await fetch('/api/public/brand')).json(); org = b.org || org; orgAm = b.orgAm || orgAm } catch { /* the original names are used */ }
+  const am = getLang() === 'am'
+  const L = (en, a) => (am ? a : en)
   const bars = barcode(e.employeeId)
   const bg = guilloche()
-  const footerBits = [e.phone ? 'Tel: ' + e.phone : '', e.email || ''].filter(Boolean).join('   ·   ') || e.churchName || ''
+  const footerBits = [e.phone ? L('Tel: ', 'ስልክ: ') + e.phone : '', e.email || ''].filter(Boolean).join('   ·   ') || e.churchName || ''
   w.document.open()
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(e.fullName)} – ID</title><style>
   @page{size:A4;margin:0}
@@ -106,34 +109,34 @@ export async function printIdCard(e) {
   @media print{body{background:#fff;padding:14mm 0 0;gap:10mm}.card{box-shadow:none;outline:.2mm dashed #8a9ba6;outline-offset:1mm}.hint{display:none}}
   </style></head><body>
   <div class="card front">
-    <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">${esc(orgAm)}<br>${esc(org.toUpperCase())}<br>EMPLOYEE ID CARD · የሠራተኛ መታወቂያ</div></div>
+    <div class="head"><img class="logo" src="${cross}" alt=""><div class="t">${esc(am ? orgAm : org.toUpperCase())}<br>${L('EMPLOYEE ID CARD', 'የሠራተኛ መታወቂያ ካርድ')}</div></div>
     <div class="slot"></div>
-    <div class="idno">ID NO : <span>${esc(fmtId(e.employeeId))}</span></div>
+    <div class="idno">${L('ID NO :', 'መታወቂያ ቁጥር :')} <span>${esc(fmtId(e.employeeId))}</span></div>
     <div class="photo">${photo ? `<img src="${photo}" alt="">` : PERSON}</div>
-    <div class="ttl">EMPLOYEE INFORMATION</div>
+    <div class="ttl">${L('EMPLOYEE INFORMATION', 'የሠራተኛ መረጃ')}</div>
     <div class="g">
-      <div><div class="l">FULL NAME :</div><div class="v n">${esc(personName(e))}</div></div>
-      <div><div class="l">AGE:</div><div class="v">${esc(AGE(e.birthDate))}</div></div>
-      <div><div class="l">SEX:</div><div class="v">${e.gender === 'MALE' ? 'M' : e.gender === 'FEMALE' ? 'F' : '—'}</div></div>
-      <div><div class="l">CHURCH:</div><div class="v">${esc(e.churchName || '—')}</div></div>
-      <div class="c2"><div class="l">JOB TITLE :</div><div class="v">${esc(e.position || e.profession || rank || '—')}</div></div>
-      <div><div class="l">ID ISSUE :</div><div class="v">${esc(day(e.idIssuedOn))}</div></div>
-      <div class="c2"><div class="l">ID EXP :</div><div class="v ${expired ? 'bad' : ''}">${esc(day(e.idExpiresOn))}</div></div>
+      <div><div class="l">${L('FULL NAME :', 'ሙሉ ስም :')}</div><div class="v n">${esc(personName(e))}</div></div>
+      <div><div class="l">${L('AGE:', 'ዕድሜ:')}</div><div class="v">${esc(AGE(e.birthDate))}</div></div>
+      <div><div class="l">${L('SEX:', 'ጾታ:')}</div><div class="v">${e.gender === 'MALE' ? L('M', 'ወ') : e.gender === 'FEMALE' ? L('F', 'ሴ') : '—'}</div></div>
+      <div><div class="l">${L('CHURCH:', 'ቤተ ክርስቲያን:')}</div><div class="v">${esc(e.churchName || '—')}</div></div>
+      <div class="c2"><div class="l">${L('JOB TITLE :', 'የሥራ መደብ :')}</div><div class="v">${esc(e.position || e.profession || (rank ? t(rank) : '') || '—')}</div></div>
+      <div><div class="l">${L('ID ISSUE :', 'የተሰጠበት :')}</div><div class="v">${esc(day(e.idIssuedOn))}</div></div>
+      <div class="c2"><div class="l">${L('ID EXP :', 'የሚያበቃበት :')}</div><div class="v ${expired ? 'bad' : ''}">${esc(day(e.idExpiresOn))}</div></div>
     </div>
-    <div class="sig">SIGN : <i></i></div>
+    <div class="sig">${L('SIGN :', 'ፊርማ :')} <i></i></div>
     <div class="bc">${bars}</div>
     <div class="foot">${esc(footerBits)}</div>
   </div>
   <div class="card back">
     <div class="band"></div>
     <div class="no">ID &nbsp; ${esc(fmtId(e.employeeId))}</div>
-    <div class="ins"><b>INSTRUCTION:</b>Property of the ${esc(org)}. Non-transferable. Must be worn visibly when on duty and returned when service ends. If found, please return to the nearest church office.</div>
+    <div class="ins"><b>${L('INSTRUCTION:', 'መመሪያ:')}</b>${am ? esc(orgAm) + ' ንብረት ነው። ለሌላ ሰው አይተላለፍም። በሥራ ላይ ሲሆኑ በግልጽ ይታይ፤ አገልግሎት ሲያበቃ ይመለስ። ቢገኝ እባክዎ ለቅርብ ቤተ ክርስቲያን ጽ/ቤት ያስረክቡ።' : 'Property of the ' + esc(org) + '. Non-transferable. Must be worn visibly when on duty and returned when service ends. If found, please return to the nearest church office.'}</div>
     <img class="qr" src="${qr}" alt="QR">
-    <div class="r"><b>PERSONAL TEL:</b>${esc(e.phone || '—')}<b>CHRISTIAN NAME:</b>${esc(e.christianName || '—')}</div>
+    <div class="r"><b>${L('PERSONAL TEL:', 'የግል ስልክ:')}</b>${esc(e.phone || '—')}<b>${L('CHRISTIAN NAME:', 'የክርስትና ስም:')}</b>${esc(e.christianName || '—')}</div>
     <div class="mini">${photo ? `<img src="${photo}" alt="">` : PERSON}</div>
-    <div class="org">${esc(org.toUpperCase())}</div>
+    <div class="org">${esc(am ? orgAm : org.toUpperCase())}</div>
   </div>
-  <div class="hint">Shown at twice the card size. To print the real card size, set the print scale to 50%, then cut along the dashed lines.</div>
+  <div class="hint">${L('Shown at twice the card size. To print the real card size, set the print scale to 50%, then cut along the dashed lines.', 'ካርዱ በእጥፍ መጠን ታይቷል። ትክክለኛውን መጠን ለማተም የህትመት መጠኑን 50% ያድርጉ፤ ከዚያ በነጥብ መስመሮቹ ይቁረጡ።')}</div>
   </body></html>`)
   w.document.close()
   await new Promise(r => setTimeout(r, 400))
