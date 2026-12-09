@@ -192,7 +192,7 @@ export default function App() {
             <Fragment key={n.key}>
             {n.group !== items[i - 1]?.group && GROUP[n.group] && <div className="navhead">{t(GROUP[n.group])}</div>}
             <button className={'nav' + (current === n.key ? ' on' : '')} onClick={() => go(n.key)}>
-              <span>{n.icon}</span> {user.role === 'SUBCITY' && n.subLabel ? n.subLabel : n.label}
+              <span className="nlabel">{user.role === 'SUBCITY' && n.subLabel ? n.subLabel : n.label}</span>
               {n.badge === true && (user.role === 'ADMIN' ? counts.general : unread) > 0 && <span className="nbadge">{Math.min(user.role === 'ADMIN' ? counts.general : unread, 99)}</span>}
               {n.badge === 'sub' && counts.subCity > 0 && <span className="nbadge sub">{Math.min(counts.subCity, 99)}</span>}
             </button>

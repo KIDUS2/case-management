@@ -93,3 +93,8 @@ aside{background:linear-gradient(180deg,var(--grape) 0%,#2c0f0f 100%)}
 .lx-or{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--mute);font-size:.85rem}
 .lx-or::before,.lx-or::after{content:"";flex:1;height:1px;background:var(--line)}
 .track .ccd-in.otpin{text-align:center;letter-spacing:.4em;font-size:1.4rem}
+
+/* Left menu: text only, with a gold marker on the open page */
+aside .nav{padding:11px 14px;gap:0;min-height:44px}
+aside .nav .nlabel{flex:1;min-width:0}
+aside .nav .nbadge.sub{background:var(--teal);color:#fff}
