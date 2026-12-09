@@ -149,3 +149,9 @@ table th{font-weight:600;color:var(--mute)}
 main p a,main small a,.banner a{color:var(--blue)}
 .ccd-note.info,.banner.info{background:var(--blue-soft)}
 .ribbon,.cross{background-image:var(--ribbon)}
+
+/* Committee and church-comment boxes follow the theme (they were a fixed white box with pale text in dark mode) */
+.collab .cbox{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.collab .cbox p,.collab .cbox small,.collab .cbox b{color:inherit}
+.collab .cbox small{color:var(--mute)}
+.collab .chead{padding:0;background:none;color:var(--ink);font-size:inherit;font-weight:inherit;letter-spacing:0;display:flex}

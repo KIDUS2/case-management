@@ -93,7 +93,7 @@ export default function Inbox({ me, onOpen }) {
         const st = ISSUE_STATUS[it.status]
         const d = it.returnOn ? dayDiff(it.returnOn) : null
         return (
-          <div className={'case ' + st.cls + (it.priority === 'URGENT' && it.status !== 'RESOLVED' ? ' urgentcase' : '')} style={{ cursor: 'default', display: 'block' }} key={it.issueId}>
+          <div className={'case ' + st.cls + (it.priority === 'URGENT' && it.status !== 'RESOLVED' ? ' urgentcase' : '')} style={{ cursor: 'pointer', display: 'block' }} key={it.issueId} onClick={e => { if (!e.target.closest('button,a,input,select,textarea,label')) onOpen(it.caseId) }}>
             <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div className="avatar">{initial(it.complainants[0])}</div>
               <div className="grow">
