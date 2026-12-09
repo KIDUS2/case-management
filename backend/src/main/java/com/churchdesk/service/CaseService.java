@@ -126,8 +126,6 @@ public class CaseService {
         for (PartyIn in : everyone) {
             Church ch = churches.findById(in.churchId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a church from the list for " + in.fullName().trim()));
-            if (!actor.getSubCity().equals(ch.getSubCity()))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ch.getName() + " is not in " + actor.getSubCity() + ". You can only submit cases for your own sub-city.");
         }
         List<IssueIn> issues = r.issues().stream().map(i -> new IssueIn(i.category(), i.description(), null, null)).toList();
         CreateCaseRequest clean = new CreateCaseRequest(r.complainants(), r.subjects(), issues, r.discussionNotes(), false, r.kind(), null, r.expectedPeople(), r.clientRef());

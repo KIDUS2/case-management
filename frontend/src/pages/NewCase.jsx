@@ -297,7 +297,6 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       {err && <div className="err">{err}</div>}
       <datalist id="church-list">{churches.map(c => <option key={c.id} value={c.name} label={c.subCity || ''} />)}</datalist>
       {churches.length === 0 && <div className="banner warn">No churches yet. {isFull(me.role) ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
-      {sub && churches.length > 0 && <div className="banner">{t('You can choose churches of {x} only.', { x: me.subCity || '' })}</div>}
 
       <div className="formgrid">
       <div className="card">
