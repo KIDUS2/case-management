@@ -14,6 +14,7 @@ import com.churchdesk.dto.request.AnnouncementSendIn;
 import com.churchdesk.dto.request.AnnouncementTemplateIn;
 import com.churchdesk.dto.response.AnnouncementDto;
 import com.churchdesk.enums.AppointmentStatus;
+import com.churchdesk.enums.CaseStatus;
 import com.churchdesk.model.Announcement;
 import com.churchdesk.model.AnnouncementTemplate;
 import com.churchdesk.model.AppUser;
@@ -84,6 +85,15 @@ public class AnnouncementService {
     }
 
     private List<ChurchCase> audience(String audience, LocalDate date, String code) {
+        if ("ALL".equals(audience)) return cases.findAll().stream().filter(c -> c.getStatus() != CaseStatus.RESOLVED).toList();
+        if ("CASES".equals(audience)) {
+            List<ChurchCase> some = new ArrayList<>();
+            if (code != null) for (String part : code.split("[,;\\s]+")) {
+                String clean = part.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
+                if (!clean.isEmpty()) cases.findByCode(clean).filter(c -> !some.contains(c)).ifPresent(some::add);
+            }
+            return some;
+        }
         if ("CASE".equals(audience)) {
             String clean = code == null ? "" : code.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT);
             return clean.isEmpty() ? List.of() : cases.findByCode(clean).map(List::of).orElse(List.of());
@@ -106,7 +116,8 @@ public class AnnouncementService {
         if (blank(in.subjectAm()).isEmpty() && blank(in.subjectEn()).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write a title for the message.");
         List<ChurchCase> list = audience(in.audience(), in.date(), in.code());
         if (list.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No case matches. Check the date or the case number.");
-        if (list.size() > 100) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That is " + list.size() + " cases. Please send to a smaller group (at most 100).");
+        int cap = "ALL".equals(in.audience()) ? 500 : 100;
+        if (list.size() > cap) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That is " + list.size() + " cases. Please send to a smaller group (at most " + cap + ").");
         String channel = in.channel() == null || in.channel().isBlank() ? null : in.channel();
         SmsService.Notice notice = new SmsService.Notice(blank(in.subjectAm()), blank(in.subjectEn()), blank(in.bodyAm()), blank(in.bodyEn()),
                 in.date() == null ? "" : in.date().toString(), in.date() == null ? "" : in.date().format(EN_DATE));
@@ -116,7 +127,12 @@ public class AnnouncementService {
             if (r[0] > 0) reached++;
         }
         String subject = !blank(in.subjectEn()).isEmpty() ? blank(in.subjectEn()) : blank(in.subjectAm());
-        String who = "CASE".equals(in.audience()) ? "Case " + list.get(0).getCode() : "Appointments on " + in.date();
+        String who = switch (in.audience()) {
+            case "CASE" -> "Case " + list.get(0).getCode();
+            case "CASES" -> "Chosen cases (" + list.size() + ")";
+            case "ALL" -> "Everyone with an open case";
+            default -> "Appointments on " + in.date();
+        };
         log.save(new Announcement(subject, who, list.size(), reached, me.getUsername()));
         audit.record(me.getUsername(), "ANNOUNCEMENT_SENT", "ANNOUNCEMENT", subject, who + ": " + reached + " of " + list.size() + " cases reached");
         return new AnnouncementDto.Result(list.size(), reached);

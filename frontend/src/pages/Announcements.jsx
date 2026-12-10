@@ -30,8 +30,8 @@ export default function Announcements({ me }) {
   useEffect(load, [])
   useEffect(() => {
     setReach(null)
-    if (audience === 'CASE' && code.replace(/[^A-Za-z0-9]/g, '').length < 4) return
-    const h = setTimeout(() => api(`/announcements/reach?audience=${audience}${audience === 'DATE' ? '&date=' + date : '&code=' + encodeURIComponent(code)}`).then(setReach).catch(() => {}), 300)
+    if ((audience === 'CASE' || audience === 'CASES') && code.replace(/[^A-Za-z0-9]/g, '').length < 4) return
+    const h = setTimeout(() => api(`/announcements/reach?audience=${audience}${audience === 'DATE' ? '&date=' + date : audience === 'ALL' ? '' : '&code=' + encodeURIComponent(code)}`).then(setReach).catch(() => {}), 300)
     return () => clearTimeout(h)
   }, [audience, date, code])
 
@@ -56,7 +56,7 @@ export default function Announcements({ me }) {
     if (!(await askConfirm(t('Send this message to {n} case(s)? It cannot be taken back.', { n: reach.cases }), { title: t('Send the announcement'), confirmText: t('Send') }))) return
     setBusy(true)
     try {
-      const r = await api('/announcements/send', { method: 'POST', body: { audience, date: audience === 'DATE' ? date : null, code: audience === 'CASE' ? code : null, channel: channel || null, ...f } })
+      const r = await api('/announcements/send', { method: 'POST', body: { audience, date: audience === 'DATE' ? date : null, code: audience === 'CASE' || audience === 'CASES' ? code : null, channel: channel || null, ...f } })
       notify(t('Reached {a} of {b} cases.', { a: r.reached, b: r.cases }), r.reached === r.cases ? 'success' : 'info'); load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
@@ -70,11 +70,15 @@ export default function Announcements({ me }) {
         <div className="chips">
           <button type="button" className={'chip' + (audience === 'DATE' ? ' on' : '')} onClick={() => setAudience('DATE')}>{t('Everyone with an appointment on a day')}</button>
           <button type="button" className={'chip' + (audience === 'CASE' ? ' on' : '')} onClick={() => setAudience('CASE')}>{t('One case')}</button>
+          <button type="button" className={'chip' + (audience === 'CASES' ? ' on' : '')} onClick={() => setAudience('CASES')}>{t('Some cases')}</button>
+          <button type="button" className={'chip' + (audience === 'ALL' ? ' on' : '')} onClick={() => setAudience('ALL')}>{t('Everyone')}</button>
         </div>
         {audience === 'DATE'
           ? <div style={{ marginTop: 10 }}><label>{t('Day of the appointments')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} required style={{ maxWidth: 220 }} /></div>
+          : audience === 'ALL' ? <p className="muted" style={{ margin: '10px 0 0' }}>{t('Everyone whose case is not resolved yet.')}</p>
+          : audience === 'CASES' ? <div style={{ marginTop: 10 }}><label>{t('Case numbers')}</label><textarea rows={2} value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123, DEF-456" maxLength={800} /><small className="hint">{t('Separate the numbers with a comma or a space.')}</small></div>
           : <div style={{ marginTop: 10 }}><label>{t('Case number')}</label><input value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123" maxLength={20} style={{ maxWidth: 220 }} /></div>}
-        <p className="muted" style={{ margin: '8px 0 0' }}>{reach == null ? '…' : reach.cases === 0 ? t('No case matches.') : t('This reaches {n} case(s).', { n: reach.cases }) + (reach.codes.length ? ' ' + reach.codes.join(', ') : '')}</p>
+        <p className="muted" style={{ margin: '8px 0 0' }}>{reach == null ? '…' : reach.cases === 0 ? t(audience === 'DATE' ? 'No case matches. Nobody has an appointment on this day. Choose another day, or send to some cases or everyone.' : 'No case matches.') : t('This reaches {n} case(s).', { n: reach.cases }) + (reach.codes.length ? ' ' + reach.codes.join(', ') : '')}</p>
 
         <h2 style={{ marginTop: 22 }}>{t('2. What should it say?')}</h2>
         <label>{t('Start from a saved text')}</label>
