@@ -1,0 +1,174 @@
+package com.churchdesk.service;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
+import com.churchdesk.dto.common.PageDto;
+import com.churchdesk.enums.WorkingStatus;
+import com.churchdesk.model.Church;
+import com.churchdesk.model.EmployeePosting;
+import com.churchdesk.model.Person;
+import com.churchdesk.model.TransferRequest;
+import com.churchdesk.repository.ChurchRepository;
+import com.churchdesk.repository.EmployeePostingRepository;
+import com.churchdesk.repository.PersonRepository;
+import com.churchdesk.repository.TransferRequestRepository;
+import com.churchdesk.util.Times;
+
+/** Moving employees between churches: HR asks, an approver decides, and only an approval changes the person's church. */
+@Service
+public class TransferService {
+    public static final List<String> APPROVER_CHOICES = List.of("ADMIN", "OFFICER", "SERA_ASKIYAJIE", "PAPAS");
+    private static final String KEY_ROLES = "transfer.approverRoles", KEY_SELF = "transfer.selfApprove";
+
+    public record Line(Long id, String batchId, Long personId, String personName, String employeeId, Long fromChurchId, String fromChurch,
+                       Long toChurchId, String toChurch, String newPosition, LocalDate effectiveDate, String reason, String status,
+                       String requestedBy, Instant requestedAt, String decidedBy, Instant decidedAt, String decisionNote) {}
+    public record Rules(List<String> approverRoles, boolean selfApprove, List<String> choices, boolean canApprove) {}
+    public record Create(List<Long> personIds, Long toChurchId, String newPosition, LocalDate effectiveDate, String reason) {}
+
+    private final TransferRequestRepository repo;
+    private final PersonRepository persons;
+    private final ChurchRepository churches;
+    private final EmployeePostingRepository postings;
+    private final SettingService settings;
+    private final AuditService audit;
+
+    public TransferService(TransferRequestRepository repo, PersonRepository persons, ChurchRepository churches, EmployeePostingRepository postings,
+                           SettingService settings, AuditService audit) {
+        this.repo = repo; this.persons = persons; this.churches = churches; this.postings = postings; this.settings = settings; this.audit = audit;
+    }
+
+    // ---- who may approve ----
+    public Set<String> approverRoles() {
+        Set<String> r = Arrays.stream(settings.get(KEY_ROLES, "ADMIN").split(",")).map(String::trim).filter(APPROVER_CHOICES::contains).collect(Collectors.toCollection(LinkedHashSet::new));
+        r.add("ADMIN"); // the administrator can always decide, so the system cannot lock itself
+        return r;
+    }
+    public boolean selfApprove() { return "true".equals(settings.get(KEY_SELF, "false")); }
+
+    private static Set<String> rolesOf(Authentication a) {
+        return a.getAuthorities().stream().map(x -> x.getAuthority().replaceFirst("^ROLE_", "")).collect(Collectors.toSet());
+    }
+    public Rules rules(Authentication a) {
+        Set<String> mine = rolesOf(a);
+        return new Rules(new ArrayList<>(approverRoles()), selfApprove(), APPROVER_CHOICES, approverRoles().stream().anyMatch(mine::contains));
+    }
+
+    @Transactional
+    public Rules saveRules(List<String> roles, boolean self, Authentication a) {
+        List<String> clean = (roles == null ? List.<String>of() : roles).stream().filter(APPROVER_CHOICES::contains).distinct().toList();
+        LinkedHashSet<String> all = new LinkedHashSet<>(clean); all.add("ADMIN");
+        settings.put(KEY_ROLES, String.join(",", all));
+        settings.put(KEY_SELF, String.valueOf(self));
+        audit.record(a.getName(), "TRANSFER_RULES", "Setting", null, "approvers=" + String.join("+", all) + ", selfApprove=" + self);
+        return rules(a);
+    }
+
+    // ---- ask ----
+    @Transactional
+    public String create(Create in, Authentication a) {
+        if (in.personIds() == null || in.personIds().isEmpty()) throw bad("Choose at least one employee");
+        List<Long> ids = in.personIds().stream().distinct().toList();
+        if (ids.size() > 200) throw bad("A bulk transfer can hold up to 200 people");
+        if (in.toChurchId() == null) throw bad("Choose the church they move to");
+        String reason = in.reason() == null ? "" : in.reason().trim();
+        if (reason.length() < 3) throw bad("Please write the reason for the transfer");
+        if (reason.length() > 500) throw bad("The reason is too long (500 characters at most)");
+        Church to = churches.findById(in.toChurchId()).orElseThrow(() -> bad("Church not found"));
+        String position = in.newPosition() == null || in.newPosition().isBlank() ? null : in.newPosition().trim();
+        if (position != null && position.length() > 120) throw bad("The position is too long");
+        String batch = UUID.randomUUID().toString();
+        for (Long pid : ids) {
+            Person p = persons.findById(pid).orElseThrow(() -> bad("Employee not found"));
+            if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is a church member, not an employee");
+            if (p.getChurch().getId().equals(to.getId())) throw bad(p.getFullName() + " already serves at " + to.getName());
+            if (repo.existsByPersonIdAndStatus(pid, "PENDING")) throw bad(p.getFullName() + " already has a transfer waiting for a decision");
+            TransferRequest t = new TransferRequest();
+            t.setBatchId(batch); t.setPersonId(pid); t.setFromChurchId(p.getChurch().getId()); t.setToChurchId(to.getId());
+            t.setNewPosition(position); t.setEffectiveDate(in.effectiveDate()); t.setReason(reason); t.setRequestedBy(a.getName());
+            repo.save(t);
+        }
+        audit.record(a.getName(), "TRANSFER_ASKED", "Transfer", batch, ids.size() + " employee(s) to " + to.getName() + ": " + reason);
+        return batch;
+    }
+
+    @Transactional
+    public void cancel(Long id, Authentication a) {
+        TransferRequest t = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
+        if (!"PENDING".equals(t.getStatus())) throw bad("This request was already decided");
+        if (!t.getRequestedBy().equals(a.getName()) && !rolesOf(a).contains("ADMIN")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the person who asked, or the administrator, can withdraw it");
+        t.setStatus("CANCELLED"); t.setDecidedBy(a.getName()); t.setDecidedAt(Instant.now());
+        audit.record(a.getName(), "TRANSFER_CANCELLED", "Transfer", String.valueOf(id), null);
+    }
+
+    // ---- decide ----
+    @Transactional
+    public int decide(Long id, String batchId, boolean approve, String note, Authentication a) {
+        if (approverRoles().stream().noneMatch(rolesOf(a)::contains))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to decide transfers");
+        String why = note == null ? "" : note.trim();
+        if (!approve && why.length() < 3) throw bad("Please write why the transfer is refused");
+        List<TransferRequest> rows = batchId != null ? repo.findByBatchId(batchId) : repo.findById(id).map(List::of).orElse(List.of());
+        rows = rows.stream().filter(t -> "PENDING".equals(t.getStatus())).toList();
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Nothing waiting for a decision here");
+        if (!selfApprove() && rows.stream().anyMatch(t -> t.getRequestedBy().equals(a.getName())))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You asked for this transfer yourself, so someone else has to decide it");
+        int moved = 0;
+        for (TransferRequest t : rows) {
+            t.setDecidedBy(a.getName()); t.setDecidedAt(Instant.now());
+            if (!approve) { t.setStatus("REJECTED"); t.setDecisionNote(why); continue; }
+            Person p = persons.findById(t.getPersonId()).orElse(null);
+            if (p == null || !p.getChurch().getId().equals(t.getFromChurchId())) {
+                t.setStatus("REJECTED"); t.setDecisionNote("The person's church changed after this request, so it was not applied"); continue;
+            }
+            Church to = churches.findById(t.getToChurchId()).orElseThrow();
+            String oldPos = p.getPosition();
+            p.setChurch(to);
+            if (t.getNewPosition() != null) p.setPosition(t.getNewPosition());
+            persons.save(p);
+            var open = postings.findFirstByPersonIdAndEndDateIsNullOrderByStartDateDescIdDesc(p.getId());
+            LocalDate start = t.getEffectiveDate() != null ? t.getEffectiveDate() : Times.today();
+            open.ifPresent(o -> { o.setEndDate(start); postings.save(o); });
+            EmployeePosting n = new EmployeePosting();
+            n.setPersonId(p.getId()); n.setPlace(to.getName()); n.setPosition(p.getPosition()); n.setStartDate(start);
+            n.setNotes("Transfer: " + t.getReason());
+            postings.save(n);
+            t.setStatus("APPROVED"); t.setDecisionNote(why.isEmpty() ? null : why);
+            moved++;
+            audit.record(a.getName(), "TRANSFER_DONE", "Person", String.valueOf(p.getId()),
+                    p.getFullName() + ": " + t.getFromChurchId() + " -> " + to.getName() + (oldPos != null && !Objects.equals(oldPos, p.getPosition()) ? ", position " + oldPos + " -> " + p.getPosition() : ""));
+        }
+        audit.record(a.getName(), approve ? "TRANSFER_APPROVED" : "TRANSFER_REFUSED", "Transfer", batchId != null ? batchId : String.valueOf(id), rows.size() + " request(s)" + (why.isEmpty() ? "" : ": " + why));
+        return moved;
+    }
+
+    // ---- read ----
+    @Transactional(readOnly = true)
+    public PageDto<Line> list(String status, int page, int size) {
+        String s = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        var r = repo.list(s, PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100)));
+        Map<Long, Church> cache = new HashMap<>();
+        var lines = r.getContent().stream().map(t -> {
+            Person p = persons.findById(t.getPersonId()).orElse(null);
+            Church f = cache.computeIfAbsent(t.getFromChurchId(), k -> churches.findById(k).orElse(null));
+            Church to = cache.computeIfAbsent(t.getToChurchId(), k -> churches.findById(k).orElse(null));
+            return new Line(t.getId(), t.getBatchId(), t.getPersonId(), p == null ? "?" : p.getFullName(), p == null ? null : p.getEmployeeId(),
+                    t.getFromChurchId(), f == null ? "?" : f.getName(), t.getToChurchId(), to == null ? "?" : to.getName(), t.getNewPosition(),
+                    t.getEffectiveDate(), t.getReason(), t.getStatus(), t.getRequestedBy(), t.getRequestedAt(), t.getDecidedBy(), t.getDecidedAt(), t.getDecisionNote());
+        }).toList();
+        return new PageDto<>(lines, r.getTotalElements(), r.getNumber(), r.getSize());
+    }
+
+    @Transactional(readOnly = true)
+    public long pending() { return repo.countByStatus("PENDING"); }
+
+    private static ResponseStatusException bad(String m) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, m); }
+}

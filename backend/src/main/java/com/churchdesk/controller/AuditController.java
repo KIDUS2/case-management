@@ -17,4 +17,8 @@ public class AuditController {
     public PageDto<AuditDto> search(@RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         return audit.search(q, page, size);
     }
+
+    /** Is the log still exactly as it was written? */
+    @GetMapping("/verify") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
+    public AuditService.Check verify() { return audit.verify(); }
 }

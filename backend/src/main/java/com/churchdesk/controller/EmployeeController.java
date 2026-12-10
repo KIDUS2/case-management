@@ -103,6 +103,8 @@ public class EmployeeController {
         Person p = find(id);
         Long oldChurch = p.getChurch().getId();
         String oldPosition = p.getPosition();
+        if (!oldChurch.equals(r.churchId()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "To move someone to another church, ask for a transfer in HR > Transfers. It needs an approver's decision.");
         apply(p, r, true, isAdmin(auth));
         p = persons.save(p);
         recordPosting(p, oldChurch, oldPosition);
@@ -149,6 +151,8 @@ public class EmployeeController {
                             : persons.findFirstByChurchRefIgnoreCase(ref).orElse(null);
                 }
                 boolean isNew = p == null;
+                if (!isNew && !p.getChurch().getId().equals(r.churchId()))
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, p.getFullName() + " already serves at " + p.getChurch().getName() + ". Use a transfer request to move them.");
                 if (isNew) p = new Person();
                 apply(p, r, false, false);
                 persons.save(p);

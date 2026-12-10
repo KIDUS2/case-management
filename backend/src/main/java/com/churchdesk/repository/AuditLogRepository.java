@@ -12,4 +12,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             + "or lower(a.action) like concat('%', :q, '%') or lower(coalesce(a.entityId,'')) like concat('%', :q, '%') "
             + "or lower(coalesce(a.detail,'')) like concat('%', :q, '%') order by a.at desc, a.id desc")
     Page<AuditLog> search(@Param("q") String q, Pageable pageable);
+    java.util.Optional<AuditLog> findTopByOrderByIdDesc();
+    java.util.Optional<AuditLog> findTopByIdLessThanOrderByIdDesc(Long id);
+    java.util.List<AuditLog> findByHashIsNullOrderByIdAsc();
+    java.util.List<AuditLog> findByIdGreaterThanOrderByIdAsc(Long id, Pageable pageable);
 }

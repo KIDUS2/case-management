@@ -30,4 +30,8 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
     @Query(value = "select p from Person p join fetch p.church c where (:cid is null or c.id = :cid) and (lower(p.fullName) like :q or lower(coalesce(p.employeeId,'')) like :q or lower(coalesce(p.churchRef,'')) like :q or lower(coalesce(p.phone,'')) like :q or lower(coalesce(p.profession,'')) like :q or lower(coalesce(p.motherName,'')) like :q or lower(coalesce(p.christianName,'')) like :q) and (:all = true or p.workingStatus <> 'CHURCH_MEMBER')",
            countQuery = "select count(p) from Person p where (:cid is null or p.church.id = :cid) and (lower(p.fullName) like :q or lower(coalesce(p.employeeId,'')) like :q or lower(coalesce(p.churchRef,'')) like :q or lower(coalesce(p.phone,'')) like :q or lower(coalesce(p.profession,'')) like :q or lower(coalesce(p.motherName,'')) like :q or lower(coalesce(p.christianName,'')) like :q) and (:all = true or p.workingStatus <> 'CHURCH_MEMBER')")
     org.springframework.data.domain.Page<Person> directory(@Param("q") String q, @Param("cid") Long churchId, @Param("all") boolean all, Pageable pageable);
+
+    /** Employees per church (members who are not employees are not counted). */
+    @Query("select c.id, c.name, c.subCity, count(p.id) from Church c left join Person p on p.church = c and p.workingStatus <> 'CHURCH_MEMBER' group by c.id, c.name, c.subCity order by c.name")
+    java.util.List<Object[]> headcountByChurch();
 }

@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '../api.js'
 import { isFull } from '../ui.js'
 import Employees from './Employees.jsx'
 import Workforce from './Workforce.jsx'
+import Transfers from './Transfers.jsx'
 import { t } from '../i18n.js'
 
 const readTab = () => { try { return sessionStorage.getItem('hrTab') } catch { return null } }
@@ -12,9 +14,18 @@ export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
   const admin = isFull(me.role)
   const tabs = [
     { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
+    ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
+  const seeTransfers = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const [sum, setSum] = useState(null)
+  useEffect(() => {
+    if (!seeTransfers) return
+    Promise.all([api('/transfers/headcount'), api('/transfers/pending-count')]).then(([h, p]) => setSum({
+      people: h.reduce((n, r) => n + r.employees, 0), churches: h.length, empty: h.filter(r => r.employees === 0).length, waiting: p.count,
+    })).catch(() => {})
+  }, [seeTransfers, tab])
   const pick = k => { setTab(k); saveTab(k) }
 
   return (
@@ -33,8 +44,17 @@ export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
           ))}
         </div>
       </header>
+      {sum && (
+        <div className="hr-sum">
+          <div><b>{sum.people}</b><span>{t('Employees')}</span></div>
+          <div><b>{sum.churches}</b><span>{t('Churches')}</span></div>
+          <div className={sum.empty ? 'warn' : ''}><b>{sum.empty}</b><span>{t('Churches with no employee')}</span></div>
+          <button className={sum.waiting ? 'warn' : ''} onClick={() => pick('transfers')}><b>{sum.waiting}</b><span>{t('Transfers waiting')}</span></button>
+        </div>
+      )}
       <div className="hr-body" role="tabpanel">
         {tab === 'people' && <Employees me={me} focus={focus} onFocusDone={onFocusDone} onSeeCases={onSeeCases} onOpenCase={onOpenCase} />}
+        {tab === 'transfers' && <Transfers me={me} />}
         {tab === 'payroll' && admin && <Workforce onOpenEmployees={() => pick('people')} />}
       </div>
     </div>

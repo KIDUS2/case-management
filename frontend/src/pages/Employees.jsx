@@ -525,7 +525,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
           </div>
           <h3 className="sect">Work and contact</h3>
           <div className="grid">
-            <div><label>Church</label><input list="emp-church-list" value={form.churchName} onChange={f('churchName')} required placeholder="Start typing…" /></div>
+            <div><label>Church</label><input list="emp-church-list" value={form.churchName} onChange={f('churchName')} required placeholder="Start typing…" disabled={!!form.id} />{form.id && <small className="muted">{t('To move this person to another church, ask for a transfer in HR > Transfers.')}</small>}</div>
             <div><label>Working status</label><select value={form.workingStatus} onChange={f('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
             <div><label>Position at the church</label><input value={form.position} onChange={f('position')} maxLength={120} /></div>
