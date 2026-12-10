@@ -48,7 +48,7 @@ export default function Vacancies({ me }) {
     return [...m.values()].sort((a, b) => b.open - a.open)
   }, [d])
   const positions = useMemo(() => [...new Set((d?.churches || []).flatMap(c => c.seats.filter(s => s.vacant > 0).map(s => s.position)))].sort(), [d])
-  const shown = useMemo(() => (d?.churches || []).filter(c => (!sub || (c.subCity || '') === sub) && c.name.toLowerCase().includes(q.trim().toLowerCase())
+  const shown = useMemo(() => (d?.churches || []).filter(c => (!sub || (c.subCity || '') === sub) && c.church.toLowerCase().includes(q.trim().toLowerCase())
     && (!pos || c.seats.some(s => s.position === pos && s.vacant > 0)) && (!onlyOpen || c.vacant > 0)), [d, sub, pos, q, onlyOpen])
   const all = d?.churches || []
   const open = all.reduce((n, c) => n + c.vacant, 0), req = all.reduce((n, c) => n + c.required, 0)
