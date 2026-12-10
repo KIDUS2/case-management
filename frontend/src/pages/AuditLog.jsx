@@ -8,7 +8,7 @@ import { fmtDate } from '../ui.js'
 const LABEL = {
   LOGIN: ['', 'Signed in'], LOGIN_FAILED: ['', 'Wrong password'], LOGIN_BLOCKED: ['', 'Blocked (locked)'],
   CASE_VIEW: ['', 'Opened a case'], FILE_DOWNLOAD: ['', 'Downloaded a file'], STATUS_LOOKUP: ['', 'Case checked by the public'], STATUS_MISS: ['', 'Wrong case check'],
-  TRANSFER_ASKED: ['', 'Asked for a transfer'], TRANSFER_APPROVED: ['', 'Approved a transfer'], TRANSFER_REFUSED: ['', 'Refused a transfer'], TRANSFER_DONE: ['', 'Employee moved'], TRANSFER_CANCELLED: ['', 'Withdrew a transfer'], TRANSFER_RULES: ['', 'Changed who approves transfers'],
+  TRANSFER_ASKED: ['', 'Asked for a transfer'], TRANSFER_APPROVED: ['', 'Approved a transfer'], TRANSFER_REFUSED: ['', 'Refused a transfer'], TRANSFER_DONE: ['', 'Employee moved'], TRANSFER_CANCELLED: ['', 'Withdrew a transfer'], TRANSFER_RULES: ['', 'Changed who approves transfers'], EXIT_ASKED: ['', 'Asked for someone to leave the service'], EXIT_DONE: ['', 'Employee left the service'], LETTER_ISSUED: ['', 'Issued a letter'], LETTER_REVOKED: ['', 'Withdrew a letter'], LETTER_CHECK: ['', 'Letter checked by the public'], LETTER_MISS: ['', 'Wrong letter code checked'],
 }
 
 /** Who did what: sign-ins, wrong passwords, cases opened, files downloaded. Only the administrator sees this. */

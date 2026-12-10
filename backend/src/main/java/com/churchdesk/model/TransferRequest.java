@@ -12,7 +12,10 @@ public class TransferRequest {
     @Column(name = "batch_id", nullable = false) private String batchId;
     @Column(name = "person_id", nullable = false) private Long personId;
     @Column(name = "from_church_id", nullable = false) private Long fromChurchId;
-    @Column(name = "to_church_id", nullable = false) private Long toChurchId;
+    @Column(name = "to_church_id") private Long toChurchId;
+    @Column(nullable = false) private String kind = "TRANSFER";
+    @Column(name = "exit_kind") private String exitKind;
+    @Column(name = "replacement_id") private Long replacementId;
     @Column(name = "new_position") private String newPosition;
     @Column(name = "effective_date") private LocalDate effectiveDate;
     @Column(nullable = false) private String reason;
@@ -32,6 +35,12 @@ public class TransferRequest {
     public void setFromChurchId(Long v) { fromChurchId = v; }
     public Long getToChurchId() { return toChurchId; }
     public void setToChurchId(Long v) { toChurchId = v; }
+    public String getKind() { return kind; }
+    public void setKind(String v) { kind = v; }
+    public String getExitKind() { return exitKind; }
+    public void setExitKind(String v) { exitKind = v; }
+    public Long getReplacementId() { return replacementId; }
+    public void setReplacementId(Long v) { replacementId = v; }
     public String getNewPosition() { return newPosition; }
     public void setNewPosition(String v) { newPosition = v; }
     public LocalDate getEffectiveDate() { return effectiveDate; }

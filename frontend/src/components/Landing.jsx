@@ -32,7 +32,7 @@ const FAQ = [
 ]
 
 /** The first page people see: what the platform is for, and one clear way in. */
-export default function Landing({ onLogin, onTrack }) {
+export default function Landing({ onLogin, onTrack, onVerify }) {
   const brand = useBrandName()
   return (
     <div className="landing">
@@ -109,7 +109,7 @@ export default function Landing({ onLogin, onTrack }) {
       </section>
 
       <footer className="lfoot lx-foot">
-        <div><b>Platform</b><button className="lx-link" onClick={onLogin}>Login</button>{onTrack && <button className="lx-link" onClick={onTrack}>Check my case</button>}</div>
+        <div><b>Platform</b><button className="lx-link" onClick={onLogin}>Login</button>{onTrack && <button className="lx-link" onClick={onTrack}>Check my case</button>}{onVerify && <button className="lx-link" onClick={onVerify}>Check a letter</button>}</div>
         <div><b>About</b><a className="lx-link" href="#offers">What the platform offers</a></div>
         <p>© {new Date().getFullYear()} {brand.org}</p>
       </footer>

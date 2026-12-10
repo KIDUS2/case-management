@@ -30,9 +30,11 @@ public class TransferService {
 
     public record Line(Long id, String batchId, Long personId, String personName, String employeeId, Long fromChurchId, String fromChurch,
                        Long toChurchId, String toChurch, String newPosition, LocalDate effectiveDate, String reason, String status,
-                       String requestedBy, Instant requestedAt, String decidedBy, Instant decidedAt, String decisionNote) {}
+                       String requestedBy, Instant requestedAt, String decidedBy, Instant decidedAt, String decisionNote,
+                       String kind, String exitKind, Long replacementId, String replacementName) {}
     public record Rules(List<String> approverRoles, boolean selfApprove, List<String> choices, boolean canApprove) {}
-    public record Create(List<Long> personIds, Long toChurchId, String newPosition, LocalDate effectiveDate, String reason) {}
+    public record Create(List<Long> personIds, Long toChurchId, String newPosition, LocalDate effectiveDate, String reason, String kind, String exitKind, Long replacementId) {}
+    public static final List<String> EXIT_KINDS = List.of("RESIGNED", "RETIRED", "DISMISSED", "DECEASED", "REMOVED", "OTHER");
 
     private final TransferRequestRepository repo;
     private final PersonRepository persons;
@@ -78,17 +80,39 @@ public class TransferService {
         if (in.personIds() == null || in.personIds().isEmpty()) throw bad("Choose at least one employee");
         List<Long> ids = in.personIds().stream().distinct().toList();
         if (ids.size() > 200) throw bad("A bulk transfer can hold up to 200 people");
-        if (in.toChurchId() == null) throw bad("Choose the church they move to");
+        boolean exit = "EXIT".equals(in.kind());
         String reason = in.reason() == null ? "" : in.reason().trim();
-        if (reason.length() < 3) throw bad("Please write the reason for the transfer");
+        if (reason.length() < 3) throw bad("Please write the reason");
         if (reason.length() > 500) throw bad("The reason is too long (500 characters at most)");
+        String batch = UUID.randomUUID().toString();
+        if (exit) {
+            if (in.exitKind() == null || !EXIT_KINDS.contains(in.exitKind())) throw bad("Choose why the person leaves");
+            Long rid = in.replacementId();
+            if (rid != null) {
+                if (ids.size() != 1) throw bad("A replacement can be named only when one person leaves");
+                Person rp = persons.findById(rid).orElseThrow(() -> bad("The replacement was not found"));
+                if (rid.equals(ids.get(0))) throw bad("The replacement must be someone else");
+                if (WorkingStatus.CHURCH_MEMBER.equals(rp.getWorkingStatus()) || WorkingStatus.LEFT.equals(rp.getWorkingStatus())) throw bad("The replacement must be a serving employee");
+            }
+            for (Long pid : ids) {
+                Person p = persons.findById(pid).orElseThrow(() -> bad("Employee not found"));
+                if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus()) || WorkingStatus.LEFT.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is not a serving employee");
+                if (repo.existsByPersonIdAndStatus(pid, "PENDING")) throw bad(p.getFullName() + " already has a request waiting for a decision");
+                TransferRequest t = new TransferRequest();
+                t.setBatchId(batch); t.setKind("EXIT"); t.setExitKind(in.exitKind()); t.setReplacementId(rid); t.setPersonId(pid);
+                t.setFromChurchId(p.getChurch().getId()); t.setEffectiveDate(in.effectiveDate()); t.setReason(reason); t.setRequestedBy(a.getName());
+                repo.save(t);
+            }
+            audit.record(a.getName(), "EXIT_ASKED", "Transfer", batch, ids.size() + " employee(s) leaving (" + in.exitKind() + "): " + reason);
+            return batch;
+        }
+        if (in.toChurchId() == null) throw bad("Choose the church they move to");
         Church to = churches.findById(in.toChurchId()).orElseThrow(() -> bad("Church not found"));
         String position = in.newPosition() == null || in.newPosition().isBlank() ? null : in.newPosition().trim();
         if (position != null && position.length() > 120) throw bad("The position is too long");
-        String batch = UUID.randomUUID().toString();
         for (Long pid : ids) {
             Person p = persons.findById(pid).orElseThrow(() -> bad("Employee not found"));
-            if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is a church member, not an employee");
+            if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus()) || WorkingStatus.LEFT.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is not a serving employee");
             if (p.getChurch().getId().equals(to.getId())) throw bad(p.getFullName() + " already serves at " + to.getName());
             if (repo.existsByPersonIdAndStatus(pid, "PENDING")) throw bad(p.getFullName() + " already has a transfer waiting for a decision");
             TransferRequest t = new TransferRequest();
@@ -129,6 +153,7 @@ public class TransferService {
             if (p == null || !p.getChurch().getId().equals(t.getFromChurchId())) {
                 t.setStatus("REJECTED"); t.setDecisionNote("The person's church changed after this request, so it was not applied"); continue;
             }
+            if ("EXIT".equals(t.getKind())) { moved += applyExit(t, p, a); continue; }
             Church to = churches.findById(t.getToChurchId()).orElseThrow();
             String oldPos = p.getPosition();
             p.setChurch(to);
@@ -150,6 +175,37 @@ public class TransferService {
         return moved;
     }
 
+    private void closeAndOpen(Person p, String place, String position, LocalDate start, String note) {
+        postings.findFirstByPersonIdAndEndDateIsNullOrderByStartDateDescIdDesc(p.getId()).ifPresent(o -> { o.setEndDate(start); postings.save(o); });
+        EmployeePosting n = new EmployeePosting();
+        n.setPersonId(p.getId()); n.setPlace(place); n.setPosition(position); n.setStartDate(start); n.setNotes(note);
+        postings.save(n);
+    }
+
+    /** The person leaves the service; if a replacement was named, that person takes over the same place and position. */
+    private int applyExit(TransferRequest t, Person p, Authentication a) {
+        LocalDate day = t.getEffectiveDate() != null ? t.getEffectiveDate() : Times.today();
+        String place = p.getChurch().getName(), pos = p.getPosition();
+        postings.findFirstByPersonIdAndEndDateIsNullOrderByStartDateDescIdDesc(p.getId()).ifPresent(o -> {
+            o.setEndDate(day); o.setNotes("Left the service (" + t.getExitKind() + "): " + t.getReason()); postings.save(o);
+        });
+        p.setWorkingStatus(WorkingStatus.LEFT);
+        persons.save(p);
+        String extra = "";
+        if (t.getReplacementId() != null) {
+            Person r = persons.findById(t.getReplacementId()).orElse(null);
+            if (r != null && !WorkingStatus.LEFT.equals(r.getWorkingStatus())) {
+                r.setChurch(p.getChurch()); r.setPosition(pos);
+                persons.save(r);
+                closeAndOpen(r, place, pos, day, "Took over from " + p.getFullName());
+                extra = ", replaced by " + r.getFullName();
+            }
+        }
+        t.setStatus("APPROVED");
+        audit.record(a.getName(), "EXIT_DONE", "Person", String.valueOf(p.getId()), p.getFullName() + " left " + place + " (" + t.getExitKind() + ")" + extra);
+        return 1;
+    }
+
     // ---- read ----
     @Transactional(readOnly = true)
     public PageDto<Line> list(String status, int page, int size) {
@@ -159,10 +215,12 @@ public class TransferService {
         var lines = r.getContent().stream().map(t -> {
             Person p = persons.findById(t.getPersonId()).orElse(null);
             Church f = cache.computeIfAbsent(t.getFromChurchId(), k -> churches.findById(k).orElse(null));
-            Church to = cache.computeIfAbsent(t.getToChurchId(), k -> churches.findById(k).orElse(null));
+            Person rp = t.getReplacementId() == null ? null : persons.findById(t.getReplacementId()).orElse(null);
+            Church to = t.getToChurchId() == null ? null : cache.computeIfAbsent(t.getToChurchId(), k -> churches.findById(k).orElse(null));
             return new Line(t.getId(), t.getBatchId(), t.getPersonId(), p == null ? "?" : p.getFullName(), p == null ? null : p.getEmployeeId(),
-                    t.getFromChurchId(), f == null ? "?" : f.getName(), t.getToChurchId(), to == null ? "?" : to.getName(), t.getNewPosition(),
-                    t.getEffectiveDate(), t.getReason(), t.getStatus(), t.getRequestedBy(), t.getRequestedAt(), t.getDecidedBy(), t.getDecidedAt(), t.getDecisionNote());
+                    t.getFromChurchId(), f == null ? "?" : f.getName(), t.getToChurchId(), to == null ? null : to.getName(), t.getNewPosition(),
+                    t.getEffectiveDate(), t.getReason(), t.getStatus(), t.getRequestedBy(), t.getRequestedAt(), t.getDecidedBy(), t.getDecidedAt(), t.getDecisionNote(),
+                    t.getKind(), t.getExitKind(), t.getReplacementId(), rp == null ? null : rp.getFullName());
         }).toList();
         return new PageDto<>(lines, r.getTotalElements(), r.getNumber(), r.getSize());
     }

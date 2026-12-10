@@ -32,7 +32,7 @@ export const WORKING = {
   CHURCH_MEMBER: 'Church member (not an employee)',
 }
 const workingOn = new Set(Object.keys(WORKING))
-export const workingOptions = () => Object.entries(WORKING).filter(([k]) => workingOn.has(k))
+export const workingOptions = () => Object.entries(WORKING).filter(([k]) => workingOn.has(k) && k !== 'LEFT')
 /** Titles before a name (Ato, Kesis, Deacon ...), filled from Settings: code -> name, and the codes that can be picked now. */
 export const TITLES = {}
 const titlesOn = new Set()

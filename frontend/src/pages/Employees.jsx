@@ -6,8 +6,9 @@ import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
 import { api, upload, blob, downloadPath } from '../api.js'
 import { t, locale } from '../i18n.js'
-import { personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
+import { SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
 import { printIdCard, SPIRITUAL_RANK } from '../idcard.js'
+import LettersCard from '../components/LettersCard.jsx'
 import { askConfirm, notify } from '../dialog.js'
 import { readSheetFile, gridFromText, downloadCsv, SHEET_ACCEPT } from '../sheet.js'
 
@@ -361,6 +362,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
         <div>
           <CasesCard e={e} onOpenCase={onOpenCase} />
           <EducationCard e={e} canWrite={canWrite} setErr={setErr} />
+          {canDocs && <LettersCard e={e} setErr={setErr} />}
           <ServiceCard e={e} churches={churches} canWrite={canWrite} setErr={setErr} onChanged={onChanged} />
           {canDocs && <Docs e={e} setErr={setErr} />}
         </div>
@@ -375,6 +377,10 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
   const [churches, setChurches] = useState([])
   const [q, setQ] = useState('')
   const [church, setChurch] = useState('')
+  const [subCity, setSubCity] = useState('')
+  const [ageMin, setAgeMin] = useState('')
+  const [ageMax, setAgeMax] = useState('')
+  const [status, setStatus] = useState('')
   const [page, setPage] = useState(0)
   const [form, setForm] = useState(null)
   const [photo, setPhoto] = useState(null)
@@ -389,10 +395,12 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
 
   const load = () => {
     const p = new URLSearchParams({ page, size: 20 }); if (q.trim()) p.set('q', q.trim()); if (church) p.set('churchId', church)
+    if (subCity) p.set('subCity', subCity); if (status) p.set('status', status)
+    if (ageMin !== '') p.set('ageMin', ageMin); if (ageMax !== '') p.set('ageMax', ageMax)
     api('/employees?' + p).then(setData).catch(e => setErr(e.message))
   }
   useEffect(() => { api('/churches').then(setChurches).catch(() => {}) }, [])
-  useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [q, church, page]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const h = setTimeout(load, 250); return () => clearTimeout(h) }, [q, church, page, subCity, status, ageMin, ageMax]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { // opened from the QR code on a card
     if (!focus) return
     api('/employees/by-id/' + encodeURIComponent(focus)).then(setView).catch(e => setErr(e.message)).finally(() => onFocusDone && onFocusDone())
@@ -480,6 +488,13 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
         <input className="emp-search" type="search" placeholder={t('Search by name, ID number, mother’s name, phone or profession…')} value={q} onChange={e => { setQ(e.target.value); setPage(0) }} />
         <div className="emp-church-wrap"><Select block value={String(church)} onChange={v => { setChurch(v); setPage(0) }} label={t('Church')} options={[{ value: '', label: t('All churches') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
       </div>}
+      {!form && <div className="emp-filters">
+        <div className="emp-church-wrap"><Select block value={subCity} onChange={v => { setSubCity(v); setPage(0) }} label={t('Sub-city')} options={[{ value: '', label: t('All sub-cities') }, ...SUB_CITIES.map(x => ({ value: x, label: x }))]} /></div>
+        <label className="emp-age">{t('Age from')}<input type="number" min="0" max="120" value={ageMin} onChange={e => { setAgeMin(e.target.value); setPage(0) }} /></label>
+        <label className="emp-age">{t('to')}<input type="number" min="0" max="120" value={ageMax} onChange={e => { setAgeMax(e.target.value); setPage(0) }} /></label>
+        <div className="chips">{[['', 'Serving'], ['LEFT', 'Left the service']].map(([k, l]) => <button key={k} type="button" className={'chip' + (status === k ? ' on' : '')} onClick={() => { setStatus(k); setPage(0) }}>{t(l)}</button>)}</div>
+        {(subCity || ageMin !== '' || ageMax !== '' || status || church) && <button type="button" className="btn ghost sm" onClick={() => { setSubCity(''); setAgeMin(''); setAgeMax(''); setStatus(''); setChurch(''); setPage(0) }}>{t('Clear filters')}</button>}
+      </div>}
 
       {showBulk && canWrite && !form && (
         <div className="card">
@@ -565,7 +580,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
 
       {!form && <div className="card emp-list">
         <table className="emp-table">
-          <thead><tr><th>{t('Employee')}</th><th>{t('Church')}</th><th>{t('Position')}</th><th>{t('Working status')}</th><th>{t('Phone number')}</th><th className="r">{t('Cases')}</th></tr></thead>
+          <thead><tr><th>{t('Employee')}</th><th>{t('Church')}</th><th>{t('Position')}</th><th>{t('Working status')}</th><th>{t('Age')}</th><th>{t('Phone number')}</th><th className="r">{t('Cases')}</th></tr></thead>
           <tbody>
             {data.items.map(e => (
               <tr key={e.id} onClick={() => { setErr(''); setView(e) }} tabIndex={0} onKeyDown={ev => { if (ev.key === 'Enter') setView(e) }}>
@@ -574,6 +589,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
                 <td>{e.churchName}</td>
                 <td>{e.position || e.profession || '—'}</td>
                 <td><span className={'ws ws-' + e.workingStatus}>{t(WORKING[e.workingStatus])}</span></td>
+                <td>{e.birthDate ? Math.max(0, Math.floor((Date.now() - new Date(e.birthDate + 'T00:00:00').getTime()) / 31557600000)) : '—'}</td>
                 <td>{e.phone || '—'}</td>
                 <td className="r"><span className="badge s-open">{e.totalCases}</span>{e.complaintsAgainst > 0 && <span className="badge s-ref" title={t('Reported on')} style={{ marginLeft: 6 }}>{e.complaintsAgainst}</span>}</td>
               </tr>))}

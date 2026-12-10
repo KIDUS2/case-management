@@ -8,5 +8,5 @@ package com.churchdesk.enums;
 public final class WorkingStatus {
     private WorkingStatus() {}
     public static final String ACTIVE_EMPLOYEE = "ACTIVE_EMPLOYEE", LEADER_PRIEST = "LEADER_PRIEST", RETIRED = "RETIRED",
-            SUSPENDED = "SUSPENDED", CONTRACT = "CONTRACT", VOLUNTEER = "VOLUNTEER", CHURCH_MEMBER = "CHURCH_MEMBER";
+            LEFT = "LEFT", SUSPENDED = "SUSPENDED", CONTRACT = "CONTRACT", VOLUNTEER = "VOLUNTEER", CHURCH_MEMBER = "CHURCH_MEMBER";
 }

@@ -10,6 +10,7 @@ import ForcePassword from './pages/ForcePassword.jsx'
 import Landing from './components/Landing.jsx'
 import TrackCase from './pages/TrackCase.jsx'
 import AuditLog from './pages/AuditLog.jsx'
+import VerifyLetter from './pages/VerifyLetter.jsx'
 import Summary from './pages/Summary.jsx'
 import Users from './pages/Users.jsx'
 import Cases from './pages/Cases.jsx'
@@ -84,6 +85,7 @@ export default function App() {
   const [unread, setUnread] = useState(0)
   const [counts, setCounts] = useState({ general: 0, subCity: 0 })
   const [track, setTrack] = useState(() => location.hash === '#track')
+  const [verify, setVerify] = useState(() => (location.hash.startsWith('#verify') ? decodeURIComponent(location.hash.slice(8)) : null))
   const [ring, setRing] = useState(false)
   const [toast, setToast] = useState(null)
   const [newKey, setNewKey] = useState(0)
@@ -182,10 +184,11 @@ export default function App() {
   const seeAll = q => { setOpenId(null); setFresh(null); setQuery(q); setPage('cases') }
 
   if (!ready || (user && !optsReady)) return <div className="center">Loading…</div>
+  if (verify !== null) return <VerifyLetter start={verify} onBack={() => { setVerify(null); history.replaceState(null, '', location.pathname) }} />
   if (!user && track) return <TrackCase onBack={() => { setTrack(false); history.replaceState(null, '', location.pathname) }} />
   if (!user) return signIn
     ? <Login onBack={() => setSignIn(false)} onTrack={() => setTrack(true)} onLogin={(t, u) => { localStorage.setItem('token', t); setUser(u) }} />
-    : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} />
+    : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
   const items = NAV.filter(n => n.roles.includes(user.role))

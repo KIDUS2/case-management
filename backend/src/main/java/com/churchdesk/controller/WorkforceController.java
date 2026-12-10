@@ -25,7 +25,7 @@ import com.churchdesk.model.Person;
 @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
 public class WorkforceController {
     /** People on the payroll side of the church: not church members, retired people or volunteers. */
-    private static final List<String> NOT_STAFF = List.of(WorkingStatus.CHURCH_MEMBER, WorkingStatus.RETIRED, WorkingStatus.VOLUNTEER);
+    private static final List<String> NOT_STAFF = List.of(WorkingStatus.CHURCH_MEMBER, WorkingStatus.RETIRED, WorkingStatus.VOLUNTEER, WorkingStatus.LEFT);
 
     @PersistenceContext private EntityManager em;
 

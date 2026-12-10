@@ -64,11 +64,17 @@ public class EmployeeController {
     @GetMapping @PreAuthorize(READ) @Transactional(readOnly = true)
     public PageDto<EmployeeDto> list(@RequestParam(required = false) String q, @RequestParam(required = false) Long churchId,
                                      @RequestParam(defaultValue = "false") boolean everyone,
+                                     @RequestParam(required = false) Integer ageMin, @RequestParam(required = false) Integer ageMax,
+                                     @RequestParam(defaultValue = "") String subCity, @RequestParam(defaultValue = "") String status,
                                      @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         String term = q == null ? "" : q.trim();
         if (term.matches("[0-9 \\-]+")) term = term.replaceAll("[ \\-]", ""); // an ID typed as 1234 5678 9012
         String like = "%" + term.toLowerCase() + "%";
-        Page<Person> r = persons.directory(like, churchId, everyone, PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100), Sort.by("fullName")));
+        boolean byAge = ageMin != null || ageMax != null;
+        LocalDate today = Times.today();
+        LocalDate bornTo = ageMin == null ? LocalDate.of(2999, 12, 31) : today.minusYears(Math.max(0, ageMin));
+        LocalDate bornFrom = ageMax == null ? LocalDate.of(1800, 1, 1) : today.minusYears(Math.max(0, ageMax) + 1L).plusDays(1);
+        Page<Person> r = persons.directory(like, churchId, everyone, subCity.trim(), byAge, bornFrom, bornTo, status.trim(), PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100), Sort.by("fullName")));
         return new PageDto<>(r.getContent().stream().map(this::dto).toList(), r.getTotalElements(), r.getNumber(), r.getSize());
     }
 
