@@ -72,6 +72,12 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [page, setPage] = useState(() => (new URLSearchParams(location.search).get('emp') ? 'hr' : localStorage.getItem('token') ? parseHash()?.page || readView()?.page || null : null))
   const [openId, setOpenId] = useState(() => (localStorage.getItem('token') ? (parseHash() ? parseHash().openId : readView()?.openId) || null : null))
+  // on a phone or tablet the menu is a sideways strip: keep the open page's button in view
+  useEffect(() => {
+    if (!window.matchMedia('(max-width:1024px)').matches) return
+    const nav = document.querySelector('.navlist'), on = nav && nav.querySelector('.nav.on')
+    if (on) nav.scrollTo({ left: on.offsetLeft - 16 })
+  }, [page, user])
   const [optsReady, setOptsReady] = useState(false)
   const [fresh, setFresh] = useState(null)
   const [query, setQuery] = useState('')

@@ -1184,3 +1184,19 @@ input,select,textarea,button{font-family:inherit}
 .thist li>span{font-size:1.1rem}.thist b{display:block;font-weight:600}.thist small{color:var(--mute)}
 .tnote{margin:18px 0 0;font-size:.88rem;color:var(--mute);text-align:center}
 @media(max-width:520px){.tfacts{grid-template-columns:1fr}}
+
+/* ===== Phones and tablets only: a more compact top bar and easier-to-tap fields. Nothing here applies above 1024px. ===== */
+@media(max-width:1024px){
+  .navhead{display:none}
+  .navlist{align-items:center;padding-bottom:2px}
+  .navlist .nav{min-height:38px;padding:6px 14px;font-size:.92rem;line-height:1.2}
+  aside{gap:6px;padding-bottom:6px}
+  main{padding-top:12px}
+  .topbar{margin-bottom:10px}
+}
+@media(max-width:640px){
+  main{padding-left:14px;padding-right:14px}
+  input,select,textarea{font-size:16px}
+  .head{flex-direction:column;align-items:stretch;gap:10px}
+  .dialog,.modal,.dlg{max-width:calc(100vw - 24px)}
+}
