@@ -4,6 +4,7 @@ import { isFull } from '../ui.js'
 import Employees from './Employees.jsx'
 import Workforce from './Workforce.jsx'
 import Transfers from './Transfers.jsx'
+import Vacancies from './Vacancies.jsx'
 import { t } from '../i18n.js'
 
 const readTab = () => { try { return sessionStorage.getItem('hrTab') } catch { return null } }
@@ -15,6 +16,7 @@ export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
   const tabs = [
     { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
     ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
+    ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
@@ -54,6 +56,7 @@ export default function Hr({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
       )}
       <div className="hr-body" role="tabpanel">
         {tab === 'people' && <Employees me={me} focus={focus} onFocusDone={onFocusDone} onSeeCases={onSeeCases} onOpenCase={onOpenCase} />}
+        {tab === 'vacancies' && <Vacancies me={me} />}
         {tab === 'transfers' && <Transfers me={me} />}
         {tab === 'payroll' && admin && <Workforce onOpenEmployees={() => pick('people')} />}
       </div>
