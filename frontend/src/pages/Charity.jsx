@@ -10,7 +10,7 @@ const STATUS = { NEW: ['s-new', 'Waiting for a decision'], APPROVED: ['s-ref', '
 const LEADERS = ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS']
 const WHO = [['CHURCH', 'A church'], ['DIOCESE', 'Another diocese'], ['ORGANISATION', 'An organisation'], ['PERSON', 'A person']]
 const FORMS = [['MONEY', 'Money'], ['IN_KIND', 'Goods (in kind)'], ['BOTH', 'Money and goods']]
-const OFFICE = ['ADMIN', 'OFFICER']
+const OFFICE = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS']
 const money = n => (n == null ? '' : Number(n).toLocaleString(getLang() === 'am' ? 'am-ET' : undefined) + ' ' + t('Birr'))
 
 /** Church charity requests: a church asks the diocese (Hager Sebeket) for help. The kinds of request come from Settings. */
@@ -25,7 +25,7 @@ export default function Charity({ me }) {
   const types = OPTION_LISTS.requestTypes || []
   const name = x => (getLang() === 'am' && x.labelAm ? x.labelAm : x.label)
   const typeOf = code => { const x = types.find(o => o.code === code); return x ? (x.icon || '') + ' ' + name(x) : code }
-  const canAdd = ['ADMIN', 'OFFICER', 'RECEPTION', 'SUBCITY'].includes(me.role)
+  const canAdd = ['ADMIN', 'OFFICER', 'RECEPTION', 'SUBCITY', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
 
   const load = () => api('/charity').then(d => { setList(d); setErr('') }).catch(e => setErr(e.message))
   useEffect(() => { load(); api('/churches').then(setChurches).catch(() => {}) }, [])
@@ -33,7 +33,7 @@ export default function Charity({ me }) {
   const shown = useMemo(() => (list || []).filter(r => filter === 'ALL' || r.status === filter), [list, filter])
   const counts = useMemo(() => { const c = { ALL: (list || []).length }; (list || []).forEach(r => { c[r.status] = (c[r.status] || 0) + 1 }); return c }, [list])
 
-  const open = () => setPicked([]); setForm({ who: 'CHURCH', church: '', name: '', phone: '', email: '', helpForm: 'MONEY', items: '', requestType: (types.find(x => x.active) || {}).code || '', details: '', amount: '' })
+  const open = () => { setPicked([]); setForm({ who: 'CHURCH', church: '', name: '', phone: '', email: '', helpForm: 'MONEY', items: '', requestType: (types.find(x => x.active) || {}).code || '', details: '', amount: '' }) }
   const submit = async e => {
     e.preventDefault(); setErr('')
     const ch = form.who === 'CHURCH' ? churches.find(c => c.name.trim().toLowerCase() === form.church.trim().toLowerCase()) : null

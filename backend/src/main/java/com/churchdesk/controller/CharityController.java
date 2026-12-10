@@ -33,16 +33,16 @@ public class CharityController {
     @GetMapping @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
     public List<CharityDto> list(Authentication auth) { return service.list(current.get(auth)); }
 
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY')")
+    @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
     public CharityDto create(@Valid @RequestBody CharityRequestIn in, Authentication auth) { return service.create(in, current.get(auth)); }
 
     @PostMapping("/{id}/decision") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CharityDto decide(@PathVariable Long id, @Valid @RequestBody CharityDecisionIn in, Authentication auth) { return service.decide(id, in, current.get(auth)); }
 
-    @PostMapping("/{id}/given") @PreAuthorize("hasAnyRole('ADMIN','OFFICER')")
+    @PostMapping("/{id}/given") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')")
     public CharityDto given(@PathVariable Long id, Authentication auth) { return service.done(id, current.get(auth)); }
 
-    @PostMapping("/{id}/files") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY')")
+    @PostMapping("/{id}/files") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
     public CharityFileDto addFile(@PathVariable Long id, @RequestParam("file") MultipartFile file, Authentication auth) throws IOException { return service.addFile(id, file, current.get(auth)); }
 
     @GetMapping("/files/{fileId}") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
@@ -55,6 +55,6 @@ public class CharityController {
                 .contentType(type).body(d.resource());
     }
 
-    @DeleteMapping("/files/{fileId}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY')")
+    @DeleteMapping("/files/{fileId}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
     public void deleteFile(@PathVariable Long fileId, Authentication auth) throws IOException { service.deleteFile(fileId, current.get(auth)); }
 }
