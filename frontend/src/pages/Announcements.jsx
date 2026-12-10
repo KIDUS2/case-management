@@ -45,10 +45,10 @@ export default function Announcements({ me }) {
     if (!name) return
     try { await api('/announcements/templates', { method: 'POST', body: { name, ...f } }); notify(t('Template saved.'), 'success'); load() } catch (x) { setErr(x.message) }
   }
-  const delTpl = async () => {
-    const x = tpls.find(p => String(p.id) === tplId); if (!x) return
+  const delTpl = async (x = tpls.find(p => String(p.id) === tplId)) => {
+    if (!x) return
     if (!(await askConfirm(t('Delete the template “{n}”?', { n: x.name }), { title: t('Delete'), confirmText: t('Delete'), danger: true }))) return
-    try { await api('/announcements/templates/' + x.id, { method: 'DELETE' }); setTplId(''); load() } catch (e) { setErr(e.message) }
+    try { await api('/announcements/templates/' + x.id, { method: 'DELETE' }); if (String(x.id) === tplId) setTplId(''); load() } catch (e) { setErr(e.message) }
   }
   const send = async e => {
     e.preventDefault(); setErr('')
@@ -84,7 +84,7 @@ export default function Announcements({ me }) {
         <label>{t('Start from a saved text')}</label>
         <div className="row"><select value={tplId} onChange={e => pick(e.target.value)} style={{ maxWidth: 360 }}>
           <option value="">{t('Write my own')}</option>{tpls.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          {isFull(me.role) && tplId && <button type="button" className="btn ghost sm" onClick={delTpl}>{t('Delete template')}</button>}</div>
+          {isFull(me.role) && tplId && <button type="button" className="btn ghost sm" onClick={() => delTpl()}>{t('Delete template')}</button>}</div>
         <small className="hint">{t('You can write {name}, {code} and {date}. They are filled in for each person.')}</small>
         <div className="grid" style={{ marginTop: 10 }}>
           <div><label>አማርኛ · {t('Title')}</label><input value={f.subjectAm} onChange={set('subjectAm')} maxLength={160} />
@@ -104,6 +104,18 @@ export default function Announcements({ me }) {
           {isFull(me.role) && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
         </div>
       </form>
+
+      <h2 style={{ margin: '22px 0 8px' }}>{t('Saved templates')} <span className="count">{tpls.length}</span></h2>
+      {tpls.length === 0 ? <div className="card"><p className="muted">{t('No saved templates yet. Write a message above and press “Save as template”.')}</p></div> : (
+        <div className="card list">{tpls.map(x => (
+          <div className="row" key={x.id} style={{ justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: '1px solid var(--line)' }}>
+            <div style={{ minWidth: 0 }}><b>{x.name}</b><br /><small className="muted">{x.subjectEn || x.subjectAm}</small></div>
+            <div className="row" style={{ gap: 8 }}>
+              <button type="button" className="btn ghost sm" onClick={() => { pick(String(x.id)); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>{t('Use')}</button>
+              {isFull(me.role) && <button type="button" className="btn ghost sm" onClick={() => delTpl(x)}>{t('Delete')}</button>}
+            </div>
+          </div>))}</div>
+      )}
 
       <h2 style={{ margin: '22px 0 8px' }}>{t('Sent before')}</h2>
       {hist.length === 0 ? <div className="card"><p className="muted">{t('Nothing has been sent yet.')}</p></div> : (
