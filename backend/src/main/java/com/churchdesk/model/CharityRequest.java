@@ -28,6 +28,8 @@ public class CharityRequest {
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
     @Column(name = "decided_by") private String decidedBy;
     @Column(name = "decided_at") private Instant decidedAt;
+    @Column(name = "reviewed_by") private String reviewedBy;
+    @Column(name = "reviewed_at") private Instant reviewedAt;
     @Column(name = "done_by") private String doneBy;
     @Column(name = "done_at") private Instant doneAt;
 
@@ -68,5 +70,9 @@ public class CharityRequest {
     public String getDoneBy() { return doneBy; }
     public void setDoneBy(String v) { doneBy = v; }
     public Instant getDoneAt() { return doneAt; }
+    public String getReviewedBy() { return reviewedBy; }
+    public void setReviewedBy(String v) { reviewedBy = v; }
+    public Instant getReviewedAt() { return reviewedAt; }
+    public void setReviewedAt(Instant v) { reviewedAt = v; }
     public void setDoneAt(Instant v) { doneAt = v; }
 }

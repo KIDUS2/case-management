@@ -22,6 +22,7 @@ export default function Charity({ me }) {
   const [picked, setPicked] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [review, setReview] = useState(null)   // { id, opened:{fileId:true}, read:false } while a leader checks a request before approving
   const types = OPTION_LISTS.requestTypes || []
   const name = x => (getLang() === 'am' && x.labelAm ? x.labelAm : x.label)
   const typeOf = code => { const x = types.find(o => o.code === code); return x ? (x.icon || '') + ' ' + name(x) : code }
@@ -55,6 +56,16 @@ export default function Charity({ me }) {
     if (r.notice === 'EMAIL_SENT') notify(t('Done. The church was told by email.'), 'success')
     else if (r.notice === 'NO_EMAIL') notify(t('Done. This church has no email address, so please tell them by phone. You can add the email in Churches.'), 'info')
     else if (r.notice === 'FAILED') notify(t('Done, but the email to the church could not be sent. Please tell them by phone.'), 'info')
+  }
+  const openDoc = async (r, f, how) => {
+    try {
+      if (how === 'preview') await previewFile('/charity/files/' + f.id, f.originalName, f.size)
+      else await downloadPath('/charity/files/' + f.id, f.originalName)
+      setReview(v => (v && v.id === r.id ? { ...v, opened: { ...v.opened, [f.id]: true } } : v))
+    } catch (x) { setErr(x.message) }
+  }
+  const confirmReview = async r => {
+    try { await api(`/charity/${r.id}/reviewed`, { method: 'POST' }); await decide(r, true); setReview(null) } catch (x) { setErr(x.message) }
   }
   const decide = async (r, approve) => {
     let note = ''
@@ -137,9 +148,30 @@ export default function Charity({ me }) {
                     {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/charity/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}
                     <button className="btn ghost sm" onClick={() => downloadPath('/charity/files/' + f.id, f.originalName).catch(x => setErr(x.message))}>{t('Download')}</button></div>))}</div>}
                 {r.decisionNote && <p className="muted" style={{ margin: '4px 0' }}>{r.decisionNote}</p>}
+                {review?.id === r.id && r.status === 'NEW' && (() => {
+                  const fl = r.files || []
+                  const left = fl.filter(f => !review.opened[f.id]).length
+                  const ready = left === 0 && review.read
+                  return (
+                    <div className="card" style={{ marginTop: 10, borderLeft: '4px solid var(--pri)' }}>
+                      <b>{t('Before you approve')}</b>
+                      <p className="muted" style={{ margin: '4px 0 8px' }}>{t('Read the details above and open every attached document. Approval stays locked until you have.')}</p>
+                      {fl.length === 0 && <p className="muted">{t('No documents are attached to this request.')}</p>}
+                      {fl.map(f => (
+                        <div className="row" key={f.id} style={{ gap: 8 }}>
+                          <span className="grow">{review.opened[f.id] ? '✓ ' : '○ '}{f.originalName} <small className="muted">{fmtSize(f.size)}</small></span>
+                          {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => openDoc(r, f, 'preview')}>{t('Preview')}</button>}
+                          <button className="btn ghost sm" onClick={() => openDoc(r, f, 'download')}>{t('Download')}</button>
+                        </div>))}
+                      {left > 0 && <p className="muted" style={{ margin: '6px 0' }}>{t('{n} document(s) not opened yet.', { n: left })}</p>}
+                      <label className="xf-self"><input type="checkbox" checked={review.read} onChange={e => setReview({ ...review, read: e.target.checked })} /> {t('I have read the details of this request and checked its documents.')}</label>
+                      <div className="row" style={{ marginTop: 8 }}><button className="btn sm" disabled={!ready} onClick={() => confirmReview(r)}>{t('Approve')}</button></div>
+                    </div>
+                  )
+                })()}
                 <div className="row" style={{ marginTop: 10 }}>
                   {r.status === 'NEW' && LEADERS.includes(me.role) && <>
-                    <button className="btn sm" onClick={() => decide(r, true)}>{t('Approve')}</button>
+                    <button className="btn sm" onClick={() => setReview(review?.id === r.id ? null : { id: r.id, opened: {}, read: false })}>{review?.id === r.id ? t('Close the check') : t('Check details and approve')}</button>
                     <button className="btn ghost sm" onClick={() => decide(r, false)}>{t('Decline')}</button></>}
                   {r.status === 'APPROVED' && OFFICE.includes(me.role) && <button className="btn sm" onClick={() => given(r)}>{t('Mark help as given')}</button>}
                 </div>

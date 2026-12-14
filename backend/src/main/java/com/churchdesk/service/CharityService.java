@@ -46,6 +46,7 @@ public class CharityService {
     private final EmailSender email;
     private final SettingService settings;
     private final CharityFileRepository files;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final Path root;
     private final SecureRandom random = new SecureRandom();
     private static final Set<String> ALLOWED = Set.of("pdf", "jpg", "jpeg", "png", "doc", "docx", "xls", "xlsx", "txt");
@@ -53,10 +54,10 @@ public class CharityService {
     private static final Set<String> FORMS = Set.of("MONEY", "IN_KIND", "BOTH");
 
     public CharityService(CharityRequestRepository requests, ChurchRepository churches, OptionService options, AuditService audit,
-                          EmailSender email, SettingService settings, CharityFileRepository files,
+                          EmailSender email, SettingService settings, CharityFileRepository files, org.springframework.jdbc.core.JdbcTemplate jdbc,
                           @Value("${app.storage.dir:./uploads}") String dir) throws IOException {
         this.requests = requests; this.churches = churches; this.options = options; this.audit = audit; this.email = email; this.settings = settings;
-        this.files = files; this.root = Path.of(dir).toAbsolutePath().normalize(); Files.createDirectories(root);
+        this.files = files; this.jdbc = jdbc; this.root = Path.of(dir).toAbsolutePath().normalize(); Files.createDirectories(root);
     }
 
     /** Newest first. A sub-city office sees only the churches of its own sub-city. */
@@ -126,7 +127,7 @@ public class CharityService {
         return fileDto(f);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public Download loadFile(Long fileId, AppUser me) {
         CharityFile f = files.findById(fileId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found"));
         CharityRequest r = find(f.getRequestId());
@@ -134,6 +135,7 @@ public class CharityService {
         if (!canSee(me, c)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot open this file.");
         Path p = root.resolve(f.getStoredName()).normalize();
         if (!p.startsWith(root) || !Files.exists(p)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "The file is missing from storage");
+        jdbc.update("insert into charity_file_view (file_id, username) values (?, ?) on conflict do nothing", fileId, me.getUsername());
         return new Download(new FileSystemResource(p), f.getOriginalName(), f.getContentType());
     }
 
@@ -156,6 +158,24 @@ public class CharityService {
         return base.length() > 200 ? base.substring(base.length() - 200) : base;
     }
 
+    /** The leader confirms they read the request and opened every attached document. Approving needs this first. */
+    @Transactional
+    public CharityDto markReviewed(Long id, AppUser me) {
+        CharityRequest r = find(id);
+        if (!CharityRequest.NEW.equals(r.getStatus())) throw new ResponseStatusException(HttpStatus.CONFLICT, "This request was already decided.");
+        List<CharityFile> fl = files.findByRequestIdOrderByUploadedAtAsc(r.getId());
+        int missing = 0;
+        for (CharityFile f : fl) {
+            Integer seen = jdbc.queryForObject("select count(*) from charity_file_view where file_id = ? and username = ?", Integer.class, f.getId(), me.getUsername());
+            if (seen == null || seen == 0) missing++;
+        }
+        if (missing > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please open every attached document first (" + missing + " not opened yet).");
+        r.setReviewedBy(me.getUsername()); r.setReviewedAt(Instant.now());
+        audit.record(me.getUsername(), "CHARITY_REVIEWED", "CHARITY", r.getCode(), fl.size() + " document(s) opened");
+        Church church = (r.getChurchId() == null ? java.util.Optional.<Church>empty() : churches.findById(r.getChurchId())).orElse(null);
+        return dto(r, church);
+    }
+
     @Transactional
     public CharityDto decide(Long id, CharityDecisionIn in, AppUser me) {
         CharityRequest r = find(id);
@@ -163,6 +183,8 @@ public class CharityService {
         boolean approve = Boolean.TRUE.equals(in.approve());
         String note = in.note() == null || in.note().isBlank() ? null : in.note().trim();
         if (!approve && note == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write the reason for declining.");
+        if (approve && !me.getUsername().equals(r.getReviewedBy()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please read the request details and open every attached document before approving.");
         r.setStatus(approve ? CharityRequest.APPROVED : CharityRequest.DECLINED);
         r.setDecisionNote(note);
         r.setDecidedBy(me.getUsername());
@@ -240,7 +262,7 @@ public class CharityService {
         List<CharityFileDto> fl = files.findByRequestIdOrderByUploadedAtAsc(r.getId()).stream().map(this::fileDto).toList();
         return new CharityDto(r.getId(), r.getCode(), r.getChurchId(), name, c == null ? null : c.getSubCity(), r.getRequestType(), r.getDetails(),
                 r.getAmount(), r.getStatus(), r.getDecisionNote(), r.getRequestedBy(), r.getCreatedAt(), r.getDecidedBy(), r.getDecidedAt(), r.getDoneAt(), notice,
-                r.getRequesterType(), name, r.getRequesterPhone(), r.getRequesterEmail(), r.getHelpForm(), r.getItems(), fl);
+                r.getRequesterType(), name, r.getRequesterPhone(), r.getRequesterEmail(), r.getHelpForm(), r.getItems(), fl, r.getReviewedBy());
     }
 
     private String newCode() {

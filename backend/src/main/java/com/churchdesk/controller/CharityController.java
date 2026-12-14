@@ -36,6 +36,9 @@ public class CharityController {
     @PostMapping @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
     public CharityDto create(@Valid @RequestBody CharityRequestIn in, Authentication auth) { return service.create(in, current.get(auth)); }
 
+    @PostMapping("/{id}/reviewed") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
+    public CharityDto reviewed(@PathVariable Long id, Authentication auth) { return service.markReviewed(id, current.get(auth)); }
+
     @PostMapping("/{id}/decision") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CharityDto decide(@PathVariable Long id, @Valid @RequestBody CharityDecisionIn in, Authentication auth) { return service.decide(id, in, current.get(auth)); }
 

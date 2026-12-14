@@ -9,4 +9,4 @@ public record CharityDto(Long id, String code, Long churchId, String churchName,
                          /** Only after a decision or "given": EMAIL_SENT, NO_EMAIL (no email address for the requester) or FAILED. */
                          String notice,
                          String requesterType, String requesterName, String requesterPhone, String requesterEmail, String helpForm, String items,
-                         List<CharityFileDto> files) {}
+                         List<CharityFileDto> files, String reviewedBy) {}
