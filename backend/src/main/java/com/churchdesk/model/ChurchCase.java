@@ -17,6 +17,8 @@ public class ChurchCase {
     @Enumerated(EnumType.STRING) @Column(nullable = false) private CaseStatus status = CaseStatus.OPEN;
     @Column(name = "discussion_notes", columnDefinition = "text") private String discussionNotes;
     @Column(name = "letter_issued", nullable = false) private boolean letterIssued;
+    /** Code of the case title/type chosen when registering (option list CASE_TOPIC). */
+    private String topic;
     @Enumerated(EnumType.STRING) @Column(name = "review_status", nullable = false) private ReviewStatus reviewStatus = ReviewStatus.ACCEPTED;
     @Column(name = "review_note") private String reviewNote;
     @Column(name = "reviewed_by") private String reviewedBy;
@@ -43,6 +45,8 @@ public class ChurchCase {
     public void setStatus(CaseStatus v) { status = v; }
     public String getDiscussionNotes() { return discussionNotes; }
     public void setDiscussionNotes(String v) { discussionNotes = v; }
+    public String getTopic() { return topic; }
+    public void setTopic(String v) { topic = v; }
     public boolean isLetterIssued() { return letterIssued; }
     public void setLetterIssued(boolean v) { letterIssued = v; }
     @Column(name = "expected_people") private Integer expectedPeople;

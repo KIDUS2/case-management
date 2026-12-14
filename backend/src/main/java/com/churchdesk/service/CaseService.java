@@ -159,6 +159,10 @@ public class CaseService {
         c.setCode(newCode());
         c.setDiscussionNotes(blankToNull(r.discussionNotes()));
         c.setLetterIssued(r.letterIssued());
+        String topic = blankToNull(r.topic());
+        if (topic != null && !options.caseTopicOk(topic)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose the case title / type from the list");
+        if (topic == null && !charity && options.hasCaseTopics()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose the case title / type");
+        c.setTopic(topic);
         c.setCreatedBy(actor.getUsername());
         c.setExpectedPeople(r.expectedPeople());
 
@@ -430,7 +434,7 @@ public class CaseService {
                 complainants.stream().map(Person::getFullName).toList(),
                 peopleIn(c, PartyRole.SUBJECT).stream().map(Person::getFullName).toList(),
                 church, c.getStatus(), c.getIssues().size(),
-                (int) c.getIssues().stream().filter(i -> i.getStatus() == IssueStatus.RESOLVED).count(), cats, c.isLetterIssued(), c.getCreatedAt(), c.getReviewStatus(), c.getKind());
+                (int) c.getIssues().stream().filter(i -> i.getStatus() == IssueStatus.RESOLVED).count(), cats, c.isLetterIssued(), c.getCreatedAt(), c.getReviewStatus(), c.getKind(), c.getTopic());
     }
 
     private PersonInfo toPerson(Person p) { return toPerson(p, null); }
@@ -551,7 +555,7 @@ public class CaseService {
         return new CaseDetail(c.getId(), c.getCode(), c.getStatus(), c.getDiscussionNotes(), c.isLetterIssued(),
                 c.getCreatedBy(), c.getCreatedAt(), complainants.stream().map(this::toPerson).toList(),
                 subjects.stream().map(this::toPerson).toList(), involved, issues, related, new ArrayList<>(linkedIds), events, files,
-                c.getReviewStatus(), c.getReviewNote(), c.getReviewedBy(), c.getKind(), c.isSubCitySolved(), c.getExpectedPeople());
+                c.getReviewStatus(), c.getReviewNote(), c.getReviewedBy(), c.getKind(), c.isSubCitySolved(), c.getExpectedPeople(), c.getTopic());
     }
 
     private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }

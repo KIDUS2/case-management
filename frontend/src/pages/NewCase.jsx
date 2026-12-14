@@ -9,7 +9,7 @@ import { askConfirm, celebrate } from '../dialog.js'
 import { newRef, queueCase, flush } from '../offline.js'
 import AppointmentPicker from '../components/AppointmentPicker.jsx'
 import { previewFile } from '../preview.js'
-import { applyOptions, personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
+import { OPTION_LISTS, topicName, applyOptions, personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
 
 const blankIssue = () => ({ category: 'HR', description: '', departmentId: '', returnOn: addDays(todayStr(), 7) })
 const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
@@ -202,6 +202,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
   const [issues, setIssues] = useState([blankIssue()])
   const [notes, setNotes] = useState('')
   const [letter, setLetter] = useState(false)
+  const [topic, setTopic] = useState('')
   const [charity] = useState(false)   // charity requests have their own page; a case is always an issue
   const [solved, setSolved] = useState(false)     // sub-city only: already solved at the sub-city
   const [solution, setSolution] = useState('')
@@ -210,6 +211,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
   const [files, setFiles] = useState([])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const topics = (OPTION_LISTS.caseTopics || []).filter(x => x.active)
   const sub = me.role === 'SUBCITY'   // a sub-city office submits for review instead of registering
 
   useEffect(() => {
@@ -260,6 +262,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       const subj = subjects.filter(p => p.fullName.trim()).map((p, i) => toPayload(p, t('Person {n} it is about', { n: i + 1 }), false, 's' + i))
       const bad = issues.findIndex(i => (charity || i.category !== 'UNCLEAR') && !i.description.trim())
       if (bad >= 0) throw new Problem(charity ? t('Please write what help is needed.') : t('Issue {n}: please describe the cause, or mark it “Not clear yet”.', { n: bad + 1 }), `[data-pk="issue${bad}"]`)
+      if (!charity && topics.length > 0 && !topic) throw new Problem(t('Please choose the case title / type.'), '[data-pk="topic"]')
       if (sub && solved && !solution.trim()) throw new Problem(t('Please write what the sub-city did to solve it.'), '[data-pk="solution"]')
       setBusy(true)
       const payload = issues.map(i => ({
@@ -267,7 +270,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         departmentId: i.departmentId ? Number(i.departmentId) : null, returnOn: i.departmentId ? i.returnOn || null : null,
       }))
       const path = sub ? '/cases/submit' : '/cases'
-      const body = { complainants: comp, subjects: subj, issues: payload, discussionNotes: notes, letterIssued: letter, kind: charity ? 'CHARITY' : 'ISSUE', expectedPeople: many ? expected : null, localSolution: sub && solved ? solution.trim() : null, clientRef: ref }
+      const body = { complainants: comp, subjects: subj, issues: payload, discussionNotes: notes, letterIssued: letter, kind: charity ? 'CHARITY' : 'ISSUE', topic: charity ? null : topic || null, expectedPeople: many ? expected : null, localSolution: sub && solved ? solution.trim() : null, clientRef: ref }
       let c
       try { c = await api(path, { method: 'POST', body }) }
       catch (x) {
@@ -323,8 +326,16 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         )}
       </div>
 
+      {!charity && topics.length > 0 && (
+        <div className="card">
+          <h2><span className="num">2</span>{t('Case title / type')}</h2>
+          <p className="hint">{t('What is this visit about? Choose from the list. The administrator keeps the list in Settings.')}</p>
+          <div data-pk="topic"><Select block value={topic} onChange={setTopic} label={t('Case title / type')} options={[{ value: '', label: t('Choose the case title / type') }, ...topics.map(x => ({ value: x.code, label: topicName(x.code) }))]} /></div>
+        </div>
+      )}
+
       <div className="card">
-        <h2><span className="num">2</span>Who is it about? <small className="inl">(optional)</small></h2>
+        <h2><span className="num">3</span>Who is it about? <small className="inl">(optional)</small></h2>
         <p className="hint">If the report is about an employee or a leader, add them here. Leave empty for a request or general matter.</p>
         {subjects.map((p, i) => (
           <PartyEditor key={i} pk={'s' + i} title={t('Person {n} it is about', { n: i + 1 })} party={p} churches={churches} isAdmin={isFull(me.role)} sub={sub}
@@ -334,7 +345,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       </div>
 
       <div className="card">
-        <h2><span className="num">3</span>{charity ? t('What help is needed?') : 'What are the issues?'}</h2>
+        <h2><span className="num">4</span>{charity ? t('What help is needed?') : 'What are the issues?'}</h2>
         <p className="hint">{charity ? t('Write what the person needs and why. The desk decides how the church can help.') : 'Add each issue separately. Not sure yet? Choose “Not clear yet”.'}</p>
         {issues.map((it, i) => (
           <div className="issue" key={i}>
@@ -367,14 +378,14 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       </div>
 
       <div className="card">
-        <h2><span className="num">4</span>Discussion &amp; letter</h2>
+        <h2><span className="num">5</span>Discussion &amp; letter</h2>
         <label>Discussion notes</label>
         <textarea rows={4} value={notes} maxLength={8000} onChange={e => setNotes(e.target.value)} placeholder="What was discussed and agreed…" />
         {!sub && <label className="check"><input type="checkbox" checked={letter} onChange={e => setLetter(e.target.checked)} /> A letter has been issued</label>}
       </div>
 
       <div className="card">
-        <h2><span className="num">5</span>Documents <small className="inl">(optional)</small></h2>
+        <h2><span className="num">6</span>Documents <small className="inl">(optional)</small></h2>
         <p className="hint">Attach the letter, scans or evidence. They are saved with the case.</p>
         {files.map((f, k) => (
           <div className="filerow" key={k}><span className="iicon"><Icon name="file" /></span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>

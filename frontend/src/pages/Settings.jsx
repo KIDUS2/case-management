@@ -266,6 +266,7 @@ export default function Settings() {
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
           {sec === 'cases' && <>
+            {lists && ed('CASE_TOPIC', 'Case title / type', 'The first choice when registering a case: what the visit is about. Add your own, rename, switch one off or delete one that was never used.', lists.caseTopics)}
             {lists && ed('ISSUE_TYPE', 'Types of issue', 'Shown when registering a case or a sub-case, and when choosing what a department handles.', lists.issueTypes, true)}
             <WeightSettings setErr={setErr} setOk={setOk} />
             {lists && ed('TITLE', 'Titles before a name', 'Ato, Kesis, Deacon… shown before the name. Add your own, rename or switch one off.', lists.titles)}

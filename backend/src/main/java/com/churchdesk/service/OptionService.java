@@ -33,7 +33,7 @@ public class OptionService {
 
     @Transactional(readOnly = true)
     public OptionLists lists() {
-        return new OptionLists(dtos(OptionItem.ISSUE_TYPE), dtos(OptionItem.SUB_CITY), dtos(OptionItem.WORKING_STATUS), dtos(OptionItem.TITLE), dtos(OptionItem.REQUEST_TYPE));
+        return new OptionLists(dtos(OptionItem.ISSUE_TYPE), dtos(OptionItem.SUB_CITY), dtos(OptionItem.WORKING_STATUS), dtos(OptionItem.TITLE), dtos(OptionItem.REQUEST_TYPE), dtos(OptionItem.CASE_TOPIC));
     }
 
     private List<OptionDto> dtos(String key) {
@@ -48,11 +48,22 @@ public class OptionService {
         if (OptionItem.ISSUE_TYPE.equals(o.getListKey()))
             return count("select count(i) from CaseIssue i where i.category = :c", o.getCode())
                     + count("select count(d) from Department d where d.handlesCategory = :c", o.getCode());
+        if (OptionItem.CASE_TOPIC.equals(o.getListKey())) return count("select count(c) from ChurchCase c where c.topic = :c", o.getCode());
         if (OptionItem.TITLE.equals(o.getListKey()))
             return count("select count(p) from Person p where p.title = :c", o.getCode());
         if (OptionItem.WORKING_STATUS.equals(o.getListKey()))
             return count("select count(p) from Person p where p.workingStatus = :c", o.getCode());
         return count("select count(c) from Church c where c.subCity = :c", o.getCode());
+    }
+
+    /** Active case titles/types, in order: the list the register-case form offers. */
+    @Transactional(readOnly = true)
+    public boolean caseTopicOk(String code) {
+        return code != null && repo.findByListKeyAndCode(OptionItem.CASE_TOPIC, code.trim()).map(OptionItem::isActive).orElse(false);
+    }
+    @Transactional(readOnly = true)
+    public boolean hasCaseTopics() {
+        return repo.findByListKeyOrderBySortNoAscIdAsc(OptionItem.CASE_TOPIC).stream().anyMatch(OptionItem::isActive);
     }
 
     private long count(String jpql, String code) { return em.createQuery(jpql, Long.class).setParameter("c", code).getSingleResult(); }
@@ -135,7 +146,7 @@ public class OptionService {
 
     @Transactional
     public OptionDto add(String listKey, OptionEdit e) {
-        if (!OptionItem.ISSUE_TYPE.equals(listKey) && !OptionItem.SUB_CITY.equals(listKey) && !OptionItem.WORKING_STATUS.equals(listKey) && !OptionItem.TITLE.equals(listKey) && !OptionItem.REQUEST_TYPE.equals(listKey))
+        if (!OptionItem.ISSUE_TYPE.equals(listKey) && !OptionItem.SUB_CITY.equals(listKey) && !OptionItem.WORKING_STATUS.equals(listKey) && !OptionItem.TITLE.equals(listKey) && !OptionItem.REQUEST_TYPE.equals(listKey) && !OptionItem.CASE_TOPIC.equals(listKey))
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown list");
         String label = clean(e.label());
         if (label == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a name");

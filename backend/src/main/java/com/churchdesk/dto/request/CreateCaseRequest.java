@@ -17,4 +17,6 @@ public record CreateCaseRequest(@NotEmpty @Valid List<PartyIn> complainants,
                                 /** For a large group: how many people were expected, so the desk can see who is still missing. */
                                 @jakarta.validation.constraints.Min(2) @jakarta.validation.constraints.Max(1000) Integer expectedPeople,
                                 /** Made by the device that registers the case. Sending the same one twice gives back the first case, so a retry after a lost connection never creates a duplicate. */
-                                @Size(max = 64) String clientRef) {}
+                                @Size(max = 64) String clientRef,
+                                /** The case title/type chosen from the Settings list (code). Needed for a normal case once the list has choices. */
+                                @Size(max = 40) String topic) {}

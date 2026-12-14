@@ -95,7 +95,9 @@ export const fmtId = id => (id && /^\d{12}$/.test(id) ? id.replace(/(\d{4})(?=\d
 /** The sub-city (sub-cities) that can be chosen right now; filled from Settings. */
 export const SUB_CITIES = ['Addis Ketema', 'Akaki Kaliti', 'Arada', 'Bole', 'Gullele', 'Kirkos', 'Kolfe Keranio', 'Lideta', 'Lemi Kura', 'Nifas Silk-Lafto', 'Yeka']
 /** The full lists as the server has them (with ids, both languages and use counts), for the Settings page. */
-export const OPTION_LISTS = { issueTypes: [], subCities: [], workingStatuses: [], titles: [], requestTypes: [] }
+export const OPTION_LISTS = { issueTypes: [], subCities: [], workingStatuses: [], titles: [], requestTypes: [], caseTopics: [] }
+/** Name of a case title/type by its code, in the language in use. */
+export const topicName = code => { const x = (OPTION_LISTS.caseTopics || []).find(o => o.code === code); return x ? (getLang() === 'am' && x.labelAm ? x.labelAm : x.label) : (code || '') }
 
 /** Put the lists from /api/options in place. Names show in Amharic when that language is on and an Amharic name exists. */
 export function applyOptions(o) {
@@ -117,6 +119,7 @@ export function applyOptions(o) {
   OPTION_LISTS.issueTypes = o.issueTypes
   OPTION_LISTS.subCities = o.subCities
   OPTION_LISTS.requestTypes = o.requestTypes || []
+  OPTION_LISTS.caseTopics = o.caseTopics || []
 }
 
 /** The administrator, Sera Askiyajie and Papas have full access. */
