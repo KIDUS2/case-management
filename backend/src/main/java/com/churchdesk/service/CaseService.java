@@ -128,7 +128,7 @@ public class CaseService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a church from the list for " + in.fullName().trim()));
         }
         List<IssueIn> issues = r.issues().stream().map(i -> new IssueIn(i.category(), i.description(), null, null)).toList();
-        CreateCaseRequest clean = new CreateCaseRequest(r.complainants(), r.subjects(), issues, r.discussionNotes(), false, r.kind(), null, r.expectedPeople(), r.clientRef());
+        CreateCaseRequest clean = new CreateCaseRequest(r.complainants(), r.subjects(), issues, r.discussionNotes(), false, r.kind(), null, r.expectedPeople(), r.clientRef(), r.topic());
         boolean solved = r.localSolution() != null && !r.localSolution().isBlank();
         // a case the sub-city has not solved stays in the sub-city (its own departments handle it) until it is sent to the diocese
         CaseDetail d = createCase(clean, actor, solved ? ReviewStatus.PENDING : ReviewStatus.AT_SUBCITY);
