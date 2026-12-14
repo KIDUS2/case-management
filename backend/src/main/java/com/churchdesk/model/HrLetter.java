@@ -27,6 +27,10 @@ public class HrLetter {
     @Column(name = "revoke_reason") private String revokeReason;
     @Column(nullable = false) private int checks;
     @Column(name = "last_checked") private Instant lastChecked;
+    @Column(name = "request_id") private Long requestId;
+    @Column(name = "handed_over_at") private Instant handedOverAt;
+    @Column(name = "handed_over_by") private String handedOverBy;
+    @Column(name = "handed_over_to") private String handedOverTo;
 
     public Long getId() { return id; }
     public String getCode() { return code; }
@@ -64,4 +68,12 @@ public class HrLetter {
     public void setChecks(int v) { checks = v; }
     public Instant getLastChecked() { return lastChecked; }
     public void setLastChecked(Instant v) { lastChecked = v; }
+    public Long getRequestId() { return requestId; }
+    public void setRequestId(Long v) { requestId = v; }
+    public Instant getHandedOverAt() { return handedOverAt; }
+    public void setHandedOverAt(Instant v) { handedOverAt = v; }
+    public String getHandedOverBy() { return handedOverBy; }
+    public void setHandedOverBy(String v) { handedOverBy = v; }
+    public String getHandedOverTo() { return handedOverTo; }
+    public void setHandedOverTo(String v) { handedOverTo = v; }
 }

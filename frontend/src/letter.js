@@ -7,6 +7,9 @@ export const LETTER_KINDS = {
   SERVICE_RECORD: 'Service record',
   GOOD_STANDING: 'Good standing',
   CORRECTION: 'Verified details (replaces wrong information)',
+  TRANSFER: 'Transfer letter',
+  PROMOTION: 'Promotion letter',
+  EXIT: 'Letter on leaving the service',
 }
 
 const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))

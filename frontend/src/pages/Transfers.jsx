@@ -3,6 +3,7 @@ import Select from '../components/Select.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ROLES, fmtDate, todayStr } from '../ui.js'
+import { printLetter, LETTER_KINDS } from '../letter.js'
 
 const STATE = { PENDING: ['s-ref', 'Waiting for a decision'], APPROVED: ['s-ok', 'Approved and moved'], REJECTED: ['s-court', 'Refused'], CANCELLED: ['s-open', 'Withdrawn'] }
 const EXIT = { RESIGNED: 'Resigned', RETIRED: 'Retired', DISMISSED: 'Dismissed', DECEASED: 'Passed away', REMOVED: 'Removed from the management', OTHER: 'Other reason' }
@@ -92,7 +93,9 @@ function NewTransfer({ churches, onSent }) {
     e.preventDefault(); setErr(''); setBusy(true)
     try {
       const exit = mode === 'EXIT'
-      await api('/transfers', { method: 'POST', body: exit
+      await api('/transfers', { method: 'POST', body: mode === 'PROMOTION'
+        ? { personIds: ids, kind: 'PROMOTION', newPosition: position.trim(), effectiveDate: date || null, reason }
+        : exit
         ? { personIds: ids, kind: 'EXIT', exitKind, replacementId: repl ? Number(repl) : null, effectiveDate: date || null, reason }
         : { personIds: ids, toChurchId: Number(to), newPosition: position.trim() || null, effectiveDate: date || null, reason } })
       setPicked({}); setReason(''); setPosition(''); setExitKind(''); setRepl(''); onSent()
@@ -104,20 +107,22 @@ function NewTransfer({ churches, onSent }) {
       <h2>{t('New request')}</h2>
       <div className="chips" style={{ marginBottom: 10 }}>
         <button type="button" className={'chip' + (mode === 'MOVE' ? ' on' : '')} onClick={() => setMode('MOVE')}>{t('Move to another church')}</button>
+        <button type="button" className={'chip' + (mode === 'PROMOTION' ? ' on' : '')} onClick={() => setMode('PROMOTION')}>{t('Promotion')}</button>
         <button type="button" className={'chip' + (mode === 'EXIT' ? ' on' : '')} onClick={() => setMode('EXIT')}>{t('Leaves the service')}</button>
       </div>
-      <p className="muted">{mode === 'EXIT' ? t('Choose who leaves and why. You can name who takes over the place. It happens only after an approver says yes.') : t('Choose one person or many, and the church they move to. The move happens only after an approver says yes.')}</p>
+      <p className="muted">{mode === 'PROMOTION' ? t('Choose who is promoted and the new position. It happens only after an approver says yes, and the system then makes the authenticated letter.') : mode === 'EXIT' ? t('Choose who leaves and why. You can name who takes over the place. It happens only after an approver says yes.') : t('Choose one person or many, and the church they move to. The move happens only after an approver says yes.')}</p>
       {err && <div className="err">{err}</div>}
       <div className="xf-grid">
         <div><label>{t('Moving from')}</label><Select block value={from} onChange={setFrom} label={t('Moving from')} options={[{ value: '', label: t('Any church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
         {mode === 'EXIT' && <div><label>{t('Why they leave')}</label><Select block value={exitKind} onChange={setExitKind} label={t('Why they leave')} options={[{ value: '', label: t('Choose') }, ...Object.entries(EXIT).map(([k, l]) => ({ value: k, label: t(l) }))]} /></div>}
         {mode === 'EXIT' && <div><label>{t('Who takes over the place (optional)')}</label><Select block value={repl} onChange={setRepl} label={t('Who takes over the place')} options={[{ value: '', label: only ? t('Nobody yet') : t('Select one person first') }, ...mates.map(m => ({ value: String(m.id), label: m.fullName + (m.position ? ' · ' + m.position : '') }))]} /></div>}
         {mode === 'MOVE' && <div><label>{t('Moving to')}</label><Select block value={to} onChange={setTo} label={t('Moving to')} options={[{ value: '', label: t('Choose the church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>}
+        {mode === 'PROMOTION' && <div><label>{t('New position')}</label><input value={position} maxLength={120} required onChange={e => setPosition(e.target.value)} /></div>}
         {mode === 'MOVE' && <div><label>{t('New position (if it changes)')}</label><input value={position} maxLength={120} onChange={e => setPosition(e.target.value)} /></div>}
         <div><label>{t('Starts on')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
       </div>
       <label>{t('Reason')}</label>
-      <textarea rows={2} maxLength={500} required value={reason} onChange={e => setReason(e.target.value)} placeholder={mode === 'EXIT' ? t('Explain what happened') : t('Why is this person moving?')} />
+      <textarea rows={2} maxLength={500} required value={reason} onChange={e => setReason(e.target.value)} placeholder={mode === 'EXIT' ? t('Explain what happened') : mode === 'PROMOTION' ? t('Why is this person promoted?') : t('Why is this person moving?')} />
       <div className="xf-pick">
         <div className="xf-picktop">
           <input className="search" placeholder={t('Search by name or ID…')} value={q} onChange={e => setQ(e.target.value)} />
@@ -138,9 +143,56 @@ function NewTransfer({ churches, onSent }) {
       </div>
       <div className="xf-send">
         <span className="muted">{ids.length ? t('{n} selected', { n: ids.length }) + (toName ? ' → ' + toName : '') : t('Nobody selected yet.')}</span>
-        <button className="btn" disabled={busy || !ids.length || (mode === 'MOVE' ? !to : !exitKind) || reason.trim().length < 3}>{t('Ask for approval')}</button>
+        <button className="btn" disabled={busy || !ids.length || (mode === 'MOVE' ? !to : mode === 'PROMOTION' ? !position.trim() : !exitKind) || reason.trim().length < 3}>{t('Ask for approval')}</button>
       </div>
     </form>
+  )
+}
+
+/** Print the letter a decision made, and record that it was given to the person. */
+function LetterBits({ r, me, refresh }) {
+  const [err, setErr] = useState('')
+  const print = async () => {
+    try { const l = (await api('/letters/person/' + r.personId)).find(x => x.id === r.letterId); if (l) printLetter(l) } catch (x) { setErr(x.message) }
+  }
+  const given = async () => {
+    const who = window.prompt(t('Who received the letter?'), r.personName)
+    if (!who) return
+    try { await api(`/letters/${r.letterId}/given`, { method: 'POST', body: { receivedBy: who } }); refresh() } catch (x) { setErr(x.message) }
+  }
+  return (
+    <span className="iact" title={err}>
+      <button className="btn ghost sm" onClick={print}>{t('Print letter')}</button>
+      {r.letterGivenAt ? <span className="badge s-ok">{t('Given')}</span> : ['ADMIN', 'OFFICER'].includes(me.role) ? <button className="btn sm" onClick={given}>{t('Mark as given')}</button> : <span className="badge s-ref">{t('Not given yet')}</span>}
+    </span>
+  )
+}
+
+/** Letters made by decisions that were not yet given to the person: the office must clear this list. */
+function Waiting({ me, version, refresh }) {
+  const [list, setList] = useState(null)
+  const [err, setErr] = useState('')
+  useEffect(() => { api('/letters/waiting').then(setList).catch(e => setErr(e.message)) }, [version])
+  const given = async l => {
+    const who = window.prompt(t('Who received the letter?'), l.personName)
+    if (!who) return
+    try { await api(`/letters/${l.id}/given`, { method: 'POST', body: { receivedBy: who } }); refresh() } catch (x) { setErr(x.message) }
+  }
+  return (
+    <div className="card">
+      <h2>{t('Letters to give')}</h2>
+      <p className="muted">{t('Every approved transfer, promotion or leaving makes a letter. The person must receive it. Mark it as given when they have it.')}</p>
+      {err && <div className="err">{err}</div>}
+      {list && list.length === 0 && <p className="muted">{t('Every letter has been given.')}</p>}
+      {(list || []).map(l => (
+        <div className="ltr-row" key={l.id}>
+          <div><b>{l.personName}</b> · {t(LETTER_KINDS[l.kind] || l.kind)}<small className="muted">{l.code} · {fmtDate(l.issuedAt)} · {l.churchName || ''}</small></div>
+          <div className="iact">
+            <button className="btn ghost sm" onClick={() => printLetter(l)}>{t('Print letter')}</button>
+            {['ADMIN', 'OFFICER'].includes(me.role) && <button className="btn sm" onClick={() => given(l)}>{t('Mark as given')}</button>}
+          </div>
+        </div>))}
+    </div>
   )
 }
 
@@ -182,7 +234,7 @@ function Requests({ me, rules, refresh, version }) {
         return (
           <div className="card xf-batch" key={first.batchId}>
             <div className="xf-bh">
-              <div><b>{rows.length > 1 ? t('{n} employees', { n: rows.length }) : first.personName}</b> → <b>{first.kind === 'EXIT' ? t('leaves the service') + ' · ' + t(EXIT[first.exitKind] || first.exitKind) : first.toChurch}</b>
+              <div><b>{rows.length > 1 ? t('{n} employees', { n: rows.length }) : first.personName}</b> → <b>{first.kind === 'EXIT' ? t('leaves the service') + ' · ' + t(EXIT[first.exitKind] || first.exitKind) : first.kind === 'PROMOTION' ? t('promoted to {p}', { p: first.newPosition }) : first.toChurch}</b>
                 <small className="muted">{t('Asked by {u} on {d}', { u: first.requestedBy, d: fmtDate(first.requestedAt) })}</small></div>
               <span className={'badge ' + cls}>{t(label)}</span>
             </div>
@@ -191,9 +243,9 @@ function Requests({ me, rules, refresh, version }) {
               {rows.map(r => (
                 <tr key={r.id}>
                   <td><b>{r.personName}</b>{r.employeeId ? <small className="muted"> {r.employeeId}</small> : null}</td>
-                  <td>{r.kind === 'EXIT' ? <>{r.fromChurch}{r.replacementName ? ' · ' + t('replaced by {n}', { n: r.replacementName }) : ''}</> : <>{r.fromChurch} → {r.toChurch}{r.newPosition ? ' · ' + r.newPosition : ''}</>}</td>
+                  <td>{r.kind === 'PROMOTION' ? <>{r.fromChurch} · {r.newPosition}</> : r.kind === 'EXIT' ? <>{r.fromChurch}{r.replacementName ? ' · ' + t('replaced by {n}', { n: r.replacementName }) : ''}</> : <>{r.fromChurch} → {r.toChurch}{r.newPosition ? ' · ' + r.newPosition : ''}</>}</td>
                   <td>{r.status !== first.status || rows.length > 1 ? <span className={'badge ' + (STATE[r.status]?.[0] || '')}>{t(STATE[r.status]?.[1] || r.status)}</span> : null}</td>
-                  <td className="r">{r.status === 'PENDING' && (mine(r) || me.role === 'ADMIN') ? <button className="btn x" onClick={() => withdraw(r)}>{t('Withdraw')}</button> : null}</td>
+                  <td className="r">{r.status === 'APPROVED' && r.letterId ? <LetterBits r={r} me={me} refresh={refresh} /> : null}{r.status === 'PENDING' && (mine(r) || me.role === 'ADMIN') ? <button className="btn x" onClick={() => withdraw(r)}>{t('Withdraw')}</button> : null}</td>
                 </tr>))}
             </tbody></table>
             {first.decidedBy && first.status !== 'PENDING' && <p className="muted">{t('Decided by {u} on {d}', { u: first.decidedBy, d: fmtDate(first.decidedAt) })}{first.decisionNote ? ' · ' + first.decisionNote : ''}</p>}
@@ -201,7 +253,7 @@ function Requests({ me, rules, refresh, version }) {
             {canDecide && (
               <div className="xf-decide">
                 <input placeholder={t('Note (needed when you refuse)')} value={note[first.batchId] || ''} onChange={e => setNote({ ...note, [first.batchId]: e.target.value })} />
-                <button className="btn ok sm" onClick={() => decide(waiting, true)}>{first.kind === 'EXIT' ? t('Approve') : t('Approve and move')}</button>
+                <button className="btn ok sm" onClick={() => decide(waiting, true)}>{first.kind === 'EXIT' || first.kind === 'PROMOTION' ? t('Approve') : t('Approve and move')}</button>
                 <button className="btn danger sm" onClick={() => decide(waiting, false)}>{t('Refuse')}</button>
               </div>
             )}
@@ -237,14 +289,17 @@ export default function Transfers({ me }) {
   const [churches, setChurches] = useState([])
   const [rules, setRules] = useState(null)
   const [version, setVersion] = useState(0)
+  const [waiting, setWaiting] = useState(0)
   const canAsk = ['ADMIN', 'OFFICER'].includes(me.role)
   const bump = () => setVersion(v => v + 1)
   useEffect(() => { api('/churches').then(setChurches).catch(() => {}) }, [])
+  useEffect(() => { api('/transfers/pending-count').then(c => setWaiting(c.lettersWaiting || 0)).catch(() => {}) }, [version])
   useEffect(() => { api('/transfers/rules').then(setRules).catch(() => {}) }, [version])
-  const views = [['requests', 'Requests'], ...(canAsk ? [['new', 'New request']] : []), ['counts', 'Employees per church'], ...(me.role === 'ADMIN' ? [['rules', 'Approval rules']] : [])]
+  const views = [['requests', 'Requests'], ...(canAsk ? [['new', 'New request']] : []), ['letters', 'Letters to give'], ['counts', 'Employees per church'], ...(me.role === 'ADMIN' ? [['rules', 'Approval rules']] : [])]
   return (
     <div className="xf">
-      <div className="xf-views"><div className="tabs">{views.map(([k, l]) => <button key={k} className={'chip' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{t(l)}</button>)}</div></div>
+      <div className="xf-views"><div className="tabs">{views.map(([k, l]) => <button key={k} className={'chip' + (view === k ? ' on' : '')} onClick={() => setView(k)}>{t(l)}{k === 'letters' && waiting > 0 ? ` (${waiting})` : ''}</button>)}</div></div>
+      {view === 'letters' && <Waiting me={me} version={version} refresh={bump} />}
       {view === 'requests' && <Requests me={me} rules={rules} refresh={bump} version={version} />}
       {view === 'new' && canAsk && <NewTransfer churches={churches} onSent={() => { bump(); setView('requests') }} />}
       {view === 'counts' && <PerChurch />}

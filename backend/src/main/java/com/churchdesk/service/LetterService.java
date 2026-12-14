@@ -19,14 +19,14 @@ import com.churchdesk.util.Times;
 /** Authenticated letters: issued once, frozen, printed with a code, and checkable later by anyone holding the code. */
 @Service
 public class LetterService {
-    public static final List<String> KINDS = List.of("EMPLOYMENT", "SERVICE_RECORD", "GOOD_STANDING", "CORRECTION");
+    public static final List<String> KINDS = List.of("EMPLOYMENT", "SERVICE_RECORD", "GOOD_STANDING", "CORRECTION", "TRANSFER", "PROMOTION", "EXIT");
     private static final String ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
     private static final SecureRandom RNG = new SecureRandom();
 
     public record Issue(Long personId, String kind, String addressee, String body, LocalDate validUntil) {}
     public record View(Long id, String code, Long personId, String kind, String addressee, String body, String personName, String employeeId, String churchName,
                        String position, LocalDate validUntil, String status, String issuedBy, Instant issuedAt, String revokedBy, Instant revokedAt, String revokeReason,
-                       int checks, Instant lastChecked) {}
+                       int checks, Instant lastChecked, Long requestId, Instant handedOverAt, String handedOverBy, String handedOverTo) {}
     /** What a stranger sees when checking a code. */
     public record Check(boolean found, String state, String kind, String personName, String churchWhenIssued, String positionWhenIssued, Instant issuedAt, LocalDate validUntil,
                         String nowServing, String nowPosition, String note) {}
@@ -48,7 +48,8 @@ public class LetterService {
 
     private static View view(HrLetter l) {
         return new View(l.getId(), l.getCode(), l.getPersonId(), l.getKind(), l.getAddressee(), l.getBody(), l.getPersonName(), l.getEmployeeId(), l.getChurchName(), l.getPosition(),
-                l.getValidUntil(), l.getStatus(), l.getIssuedBy(), l.getIssuedAt(), l.getRevokedBy(), l.getRevokedAt(), l.getRevokeReason(), l.getChecks(), l.getLastChecked());
+                l.getValidUntil(), l.getStatus(), l.getIssuedBy(), l.getIssuedAt(), l.getRevokedBy(), l.getRevokedAt(), l.getRevokeReason(), l.getChecks(), l.getLastChecked(),
+                l.getRequestId(), l.getHandedOverAt(), l.getHandedOverBy(), l.getHandedOverTo());
     }
 
     @Transactional
@@ -66,6 +67,45 @@ public class LetterService {
         l.setValidUntil(in.validUntil()); l.setIssuedBy(a.getName());
         repo.save(l);
         audit.record(a.getName(), "LETTER_ISSUED", "Person", String.valueOf(p.getId()), in.kind() + " letter " + l.getCode());
+        return view(l);
+    }
+
+
+    /** The letter that goes with a decision (transfer, promotion, leaving). Made by the system when the request is approved. */
+    @Transactional
+    public HrLetter issueForRequest(Person p, String kind, String body, String churchName, String position, Long requestId, String by) {
+        HrLetter l = new HrLetter();
+        l.setCode(newCode()); l.setPersonId(p.getId()); l.setKind(kind); l.setBody(body);
+        l.setPersonName(p.getFullName()); l.setEmployeeId(p.getEmployeeId()); l.setChurchName(churchName); l.setPosition(position);
+        l.setIssuedBy(by); l.setRequestId(requestId);
+        repo.save(l);
+        audit.record(by, "LETTER_ISSUED", "Person", String.valueOf(p.getId()), kind + " letter " + l.getCode() + " (made by the decision)");
+        return l;
+    }
+
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, HrLetter> byRequest(java.util.Collection<Long> requestIds) {
+        java.util.Map<Long, HrLetter> m = new java.util.HashMap<>();
+        if (requestIds.isEmpty()) return m;
+        for (HrLetter l : repo.findByRequestIdIn(requestIds)) m.putIfAbsent(l.getRequestId(), l);
+        return m;
+    }
+
+    @Transactional(readOnly = true)
+    public List<View> waitingToBeGiven() { return repo.findByRequestIdIsNotNullAndHandedOverAtIsNullAndStatusOrderByIssuedAtAsc("ACTIVE").stream().map(LetterService::view).toList(); }
+
+    @Transactional(readOnly = true)
+    public long waitingCount() { return repo.countByRequestIdIsNotNullAndHandedOverAtIsNullAndStatus("ACTIVE"); }
+
+    /** Records that the paper letter was given to the person (or the one who received it for them). */
+    @Transactional
+    public View handOver(Long id, String receivedBy, Authentication a) {
+        HrLetter l = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Letter not found"));
+        if (l.getHandedOverAt() != null) throw bad("This letter was already given");
+        String who = receivedBy == null ? "" : receivedBy.trim();
+        if (who.length() < 2) throw bad("Please write who received the letter");
+        l.setHandedOverAt(Instant.now()); l.setHandedOverBy(a.getName()); l.setHandedOverTo(who.length() > 200 ? who.substring(0, 200) : who);
+        audit.record(a.getName(), "LETTER_GIVEN", "Letter", l.getCode(), "received by " + l.getHandedOverTo());
         return view(l);
     }
 

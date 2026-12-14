@@ -24,6 +24,13 @@ public class LetterController {
     @GetMapping("/api/letters/person/{id}") @PreAuthorize(SEE)
     public List<LetterService.View> forPerson(@PathVariable Long id) { return svc.forPerson(id); }
 
+    public record Given(String receivedBy) {}
+    @GetMapping("/api/letters/waiting") @PreAuthorize(SEE)
+    public List<LetterService.View> waiting() { return svc.waitingToBeGiven(); }
+
+    @PostMapping("/api/letters/{id}/given") @PreAuthorize(HR)
+    public LetterService.View given(@PathVariable Long id, @RequestBody Given g, Authentication a) { return svc.handOver(id, g.receivedBy(), a); }
+
     @PostMapping("/api/letters/{id}/revoke") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public LetterService.View revoke(@PathVariable Long id, @RequestBody Revoke r, Authentication a) { return svc.revoke(id, r.reason(), a); }
 

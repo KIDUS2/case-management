@@ -10,4 +10,7 @@ public interface HrLetterRepository extends JpaRepository<HrLetter, Long> {
     boolean existsByCode(String code);
     List<HrLetter> findByPersonIdOrderByIssuedAtDesc(Long personId);
     List<HrLetter> findTop200ByOrderByIssuedAtDesc();
+    List<HrLetter> findByRequestIdIn(java.util.Collection<Long> ids);
+    List<HrLetter> findByRequestIdIsNotNullAndHandedOverAtIsNullAndStatusOrderByIssuedAtAsc(String status);
+    long countByRequestIdIsNotNullAndHandedOverAtIsNullAndStatus(String status);
 }

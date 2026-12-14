@@ -29,7 +29,7 @@ public class TransferController {
     }
 
     @GetMapping("/pending-count") @PreAuthorize(SEE)
-    public Map<String, Long> pending() { return Map.of("count", svc.pending()); }
+    public Map<String, Long> pending() { return Map.of("count", svc.pending(), "lettersWaiting", svc.lettersWaiting()); }
 
     @PostMapping @PreAuthorize(HR)
     public Map<String, String> create(@RequestBody TransferService.Create in, Authentication a) { return Map.of("batchId", svc.create(in, a)); }

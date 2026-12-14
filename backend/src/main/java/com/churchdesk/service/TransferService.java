@@ -14,6 +14,7 @@ import com.churchdesk.dto.common.PageDto;
 import com.churchdesk.enums.WorkingStatus;
 import com.churchdesk.model.Church;
 import com.churchdesk.model.EmployeePosting;
+import com.churchdesk.model.HrLetter;
 import com.churchdesk.model.Person;
 import com.churchdesk.model.TransferRequest;
 import com.churchdesk.repository.ChurchRepository;
@@ -31,7 +32,8 @@ public class TransferService {
     public record Line(Long id, String batchId, Long personId, String personName, String employeeId, Long fromChurchId, String fromChurch,
                        Long toChurchId, String toChurch, String newPosition, LocalDate effectiveDate, String reason, String status,
                        String requestedBy, Instant requestedAt, String decidedBy, Instant decidedAt, String decisionNote,
-                       String kind, String exitKind, Long replacementId, String replacementName) {}
+                       String kind, String exitKind, Long replacementId, String replacementName,
+                       Long letterId, String letterCode, Instant letterGivenAt) {}
     public record Rules(List<String> approverRoles, boolean selfApprove, List<String> choices, boolean canApprove) {}
     public record Create(List<Long> personIds, Long toChurchId, String newPosition, LocalDate effectiveDate, String reason, String kind, String exitKind, Long replacementId) {}
     public static final List<String> EXIT_KINDS = List.of("RESIGNED", "RETIRED", "DISMISSED", "DECEASED", "REMOVED", "OTHER");
@@ -42,10 +44,11 @@ public class TransferService {
     private final EmployeePostingRepository postings;
     private final SettingService settings;
     private final AuditService audit;
+    private final LetterService letters;
 
     public TransferService(TransferRequestRepository repo, PersonRepository persons, ChurchRepository churches, EmployeePostingRepository postings,
-                           SettingService settings, AuditService audit) {
-        this.repo = repo; this.persons = persons; this.churches = churches; this.postings = postings; this.settings = settings; this.audit = audit;
+                           SettingService settings, AuditService audit, LetterService letters) {
+        this.repo = repo; this.persons = persons; this.churches = churches; this.postings = postings; this.settings = settings; this.audit = audit; this.letters = letters;
     }
 
     // ---- who may approve ----
@@ -106,6 +109,23 @@ public class TransferService {
             audit.record(a.getName(), "EXIT_ASKED", "Transfer", batch, ids.size() + " employee(s) leaving (" + in.exitKind() + "): " + reason);
             return batch;
         }
+        if ("PROMOTION".equals(in.kind())) {
+            String np = in.newPosition() == null ? "" : in.newPosition().trim();
+            if (np.isEmpty()) throw bad("Write the new position");
+            if (np.length() > 120) throw bad("The position is too long");
+            for (Long pid : ids) {
+                Person p = persons.findById(pid).orElseThrow(() -> bad("Employee not found"));
+                if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus()) || WorkingStatus.LEFT.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is not a serving employee");
+                if (np.equalsIgnoreCase(p.getPosition() == null ? "" : p.getPosition().trim())) throw bad(p.getFullName() + " already holds the position " + np);
+                if (repo.existsByPersonIdAndStatus(pid, "PENDING")) throw bad(p.getFullName() + " already has a request waiting for a decision");
+                TransferRequest t = new TransferRequest();
+                t.setBatchId(batch); t.setKind("PROMOTION"); t.setPersonId(pid); t.setFromChurchId(p.getChurch().getId());
+                t.setNewPosition(np); t.setEffectiveDate(in.effectiveDate()); t.setReason(reason); t.setRequestedBy(a.getName());
+                repo.save(t);
+            }
+            audit.record(a.getName(), "PROMOTION_ASKED", "Transfer", batch, ids.size() + " employee(s) to " + np + ": " + reason);
+            return batch;
+        }
         if (in.toChurchId() == null) throw bad("Choose the church they move to");
         Church to = churches.findById(in.toChurchId()).orElseThrow(() -> bad("Church not found"));
         String position = in.newPosition() == null || in.newPosition().isBlank() ? null : in.newPosition().trim();
@@ -154,6 +174,7 @@ public class TransferService {
                 t.setStatus("REJECTED"); t.setDecisionNote("The person's church changed after this request, so it was not applied"); continue;
             }
             if ("EXIT".equals(t.getKind())) { moved += applyExit(t, p, a); continue; }
+            if ("PROMOTION".equals(t.getKind())) { moved += applyPromotion(t, p, why, a); continue; }
             Church to = churches.findById(t.getToChurchId()).orElseThrow();
             String oldPos = p.getPosition();
             p.setChurch(to);
@@ -168,6 +189,10 @@ public class TransferService {
             postings.save(n);
             t.setStatus("APPROVED"); t.setDecisionNote(why.isEmpty() ? null : why);
             moved++;
+            String fromName = churches.findById(t.getFromChurchId()).map(Church::getName).orElse("?");
+            letters.issueForRequest(p, "TRANSFER", "ይህ ደብዳቤ " + p.getFullName() + " ከ" + fromName + " ወደ " + to.getName() + " መዛወራቸውን ያረጋግጣል።"
+                    + (!Objects.equals(oldPos, p.getPosition()) && p.getPosition() != null ? "\nአዲሱ ኃላፊነት፦ " + p.getPosition() + "።" : "")
+                    + "\nየሚጀምርበት ቀን፦ " + start + "።\n\nምክንያት፦ " + t.getReason(), to.getName(), p.getPosition(), t.getId(), a.getName());
             audit.record(a.getName(), "TRANSFER_DONE", "Person", String.valueOf(p.getId()),
                     p.getFullName() + ": " + t.getFromChurchId() + " -> " + to.getName() + (oldPos != null && !Objects.equals(oldPos, p.getPosition()) ? ", position " + oldPos + " -> " + p.getPosition() : ""));
         }
@@ -180,6 +205,24 @@ public class TransferService {
         EmployeePosting n = new EmployeePosting();
         n.setPersonId(p.getId()); n.setPlace(place); n.setPosition(position); n.setStartDate(start); n.setNotes(note);
         postings.save(n);
+    }
+
+    private int applyPromotion(TransferRequest t, Person p, String why, Authentication a) {
+        LocalDate start = t.getEffectiveDate() != null ? t.getEffectiveDate() : Times.today();
+        String oldPos = p.getPosition(), place = p.getChurch().getName();
+        p.setPosition(t.getNewPosition());
+        persons.save(p);
+        closeAndOpen(p, place, t.getNewPosition(), start, "Promotion: " + t.getReason());
+        t.setStatus("APPROVED"); t.setDecisionNote(why.isEmpty() ? null : why);
+        letters.issueForRequest(p, "PROMOTION", "ይህ ደብዳቤ " + p.getFullName() + " በ" + place + " "
+                + (oldPos == null || oldPos.isBlank() ? "" : "ከ" + oldPos + " ") + "ወደ " + t.getNewPosition() + " የሥራ ዕድገት ማግኘታቸውን ያረጋግጣል።\nየሚጀምርበት ቀን፦ " + start + "።\n\nምክንያት፦ " + t.getReason(),
+                place, t.getNewPosition(), t.getId(), a.getName());
+        audit.record(a.getName(), "PROMOTION_DONE", "Person", String.valueOf(p.getId()), p.getFullName() + ": " + oldPos + " -> " + t.getNewPosition());
+        return 1;
+    }
+
+    private static String exitWord(String k) {
+        return switch (k == null ? "" : k) { case "RESIGNED" -> "በመልቀቂያ"; case "RETIRED" -> "በጡረታ"; case "DISMISSED" -> "ከሥራ በመሰናበት"; case "DECEASED" -> "በሕልፈት"; case "REMOVED" -> "በመነሳት"; default -> "በሌላ ምክንያት"; };
     }
 
     /** The person leaves the service; if a replacement was named, that person takes over the same place and position. */
@@ -202,6 +245,8 @@ public class TransferService {
             }
         }
         t.setStatus("APPROVED");
+        letters.issueForRequest(p, "EXIT", "ይህ ደብዳቤ " + p.getFullName() + " በ" + place + (pos == null || pos.isBlank() ? "" : " በ" + pos + " ኃላፊነት") + " ያገለግሉ የነበረውን አገልግሎት " + exitWord(t.getExitKind())
+                + " በ" + day + " ማብቃቱን ያረጋግጣል።" + (extra.isEmpty() ? "" : "\n\nቦታውን የተረከቡት፦ " + extra.replace(", replaced by ", "") + "።") + "\n\nምክንያት፦ " + t.getReason(), place, pos, t.getId(), a.getName());
         audit.record(a.getName(), "EXIT_DONE", "Person", String.valueOf(p.getId()), p.getFullName() + " left " + place + " (" + t.getExitKind() + ")" + extra);
         return 1;
     }
@@ -212,7 +257,9 @@ public class TransferService {
         String s = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
         var r = repo.list(s, PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100)));
         Map<Long, Church> cache = new HashMap<>();
+        var lt = letters.byRequest(r.getContent().stream().map(TransferRequest::getId).toList());
         var lines = r.getContent().stream().map(t -> {
+            HrLetter lx = lt.get(t.getId());
             Person p = persons.findById(t.getPersonId()).orElse(null);
             Church f = cache.computeIfAbsent(t.getFromChurchId(), k -> churches.findById(k).orElse(null));
             Person rp = t.getReplacementId() == null ? null : persons.findById(t.getReplacementId()).orElse(null);
@@ -220,13 +267,17 @@ public class TransferService {
             return new Line(t.getId(), t.getBatchId(), t.getPersonId(), p == null ? "?" : p.getFullName(), p == null ? null : p.getEmployeeId(),
                     t.getFromChurchId(), f == null ? "?" : f.getName(), t.getToChurchId(), to == null ? null : to.getName(), t.getNewPosition(),
                     t.getEffectiveDate(), t.getReason(), t.getStatus(), t.getRequestedBy(), t.getRequestedAt(), t.getDecidedBy(), t.getDecidedAt(), t.getDecisionNote(),
-                    t.getKind(), t.getExitKind(), t.getReplacementId(), rp == null ? null : rp.getFullName());
+                    t.getKind(), t.getExitKind(), t.getReplacementId(), rp == null ? null : rp.getFullName(),
+                    lx == null ? null : lx.getId(), lx == null ? null : lx.getCode(), lx == null ? null : lx.getHandedOverAt());
         }).toList();
         return new PageDto<>(lines, r.getTotalElements(), r.getNumber(), r.getSize());
     }
 
     @Transactional(readOnly = true)
     public long pending() { return repo.countByStatus("PENDING"); }
+
+    @Transactional(readOnly = true)
+    public long lettersWaiting() { return letters.waitingCount(); }
 
     private static ResponseStatusException bad(String m) { return new ResponseStatusException(HttpStatus.BAD_REQUEST, m); }
 }

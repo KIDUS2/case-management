@@ -52,6 +52,7 @@ export default function LettersCard({ e, setErr }) {
           <div className="ltr-row" key={l.id}>
             <div><b>{t(LETTER_KINDS[l.kind])}</b> <span className={'badge ' + cls}>{t(label)}</span>
               <small className="muted">{l.code} · {fmtDate(l.issuedAt)} · {l.issuedBy}{l.validUntil ? ' · ' + t('until') + ' ' + fmtDayFull(l.validUntil) : ''} · {t('checked {n} times', { n: l.checks })}</small>
+              {l.requestId && <small className="muted">{l.handedOverAt ? t('Given to {w} on {d}', { w: l.handedOverTo, d: fmtDate(l.handedOverAt) }) : t('Not given to the person yet')}</small>}
               {l.revokeReason && <small className="muted">{l.revokeReason}</small>}</div>
             <div className="iact">
               <button className="btn ghost sm" onClick={() => printLetter(l)}>{t('Print')}</button>
