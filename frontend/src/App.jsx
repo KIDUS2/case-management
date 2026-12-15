@@ -17,6 +17,7 @@ import Cases from './pages/Cases.jsx'
 import NewCase from './pages/NewCase.jsx'
 import Churches from './pages/Churches.jsx'
 import Charity from './pages/Charity.jsx'
+import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
 import Hr from './pages/Hr.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -49,6 +50,7 @@ const NAV = [
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
+  { group: 'org', key: 'contributions', icon: '', label: 'Church income', roles: [...DESK, 'SUBCITY'], optional: 'contributions' },
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
   { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', ...BOSS, 'SUBCITY'], subLabel: 'My departments' },
@@ -87,12 +89,14 @@ export default function App() {
   const [track, setTrack] = useState(() => location.hash === '#track')
   const [verify, setVerify] = useState(() => (location.hash.startsWith('#verify') ? decodeURIComponent(location.hash.slice(8)) : null))
   const [ring, setRing] = useState(false)
+  const [features, setFeatures] = useState({})   // optional features the administrator has switched on
   const [toast, setToast] = useState(null)
   const [newKey, setNewKey] = useState(0)
   const lastUnread = useRef(0)
   const [signIn, setSignIn] = useState(() => !!new URLSearchParams(location.search).get('emp'))
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
+  useEffect(() => { if (user && !user.mustChangePassword) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])
 
   // page -> address bar (each move adds a history entry, so the Back button works)
@@ -191,7 +195,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => n.roles.includes(user.role))
+  const items = NAV.filter(n => n.roles.includes(user.role) && (!n.optional || features[n.optional]))
   const current = items.some(n => n.key === page) ? page : HOME[user.role]
 
   return (
@@ -230,6 +234,7 @@ export default function App() {
         {current === 'inbox' && <Inbox me={user} onOpen={openCase} />}
         {current === 'announce' && <Announcements me={user} />}
         {current === 'charity' && <Charity me={user} />}
+        {current === 'contributions' && <Contributions me={user} />}
         {current === 'queue' && <Queue onOpen={openCase} goNew={() => go('new')} />}
         {current === 'cases' && <Cases me={user} openId={openId} setOpenId={id => { setOpenId(id); setFresh(null) }} goNew={() => go('new')} fresh={fresh} initialQuery={query} />}
         {current === 'new' && <NewCase key={newKey} me={user} onQueued={() => setNewKey(k => k + 1)} onCreated={(id, failed) => openCase(id, true, failed)} goChurches={() => go('churches')} />}

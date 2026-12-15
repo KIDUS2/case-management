@@ -223,6 +223,34 @@ function NameSettings({ setErr, setOk }) {
   )
 }
 
+/** Optional: church income and the share sent to the diocese. Off until switched on here. */
+function ContributionSettings({ setErr, setOk }) {
+  const [f, setF] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/contributions/settings').then(setF).catch(e => setErr(e.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!f) return null
+  const save = async e => {
+    e.preventDefault(); setErr(''); setOk(''); setBusy(true)
+    try { setF(await api('/contributions/settings', { method: 'PUT', body: { enabled: !!f.enabled, percent: Number(f.percent), route: f.route } })); setOk(t('Saved. Reload the page to see the menu change.')) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <form className="card apset" onSubmit={save}>
+      <h2>{t('Church income and the share for the diocese')}</h2>
+      <p className="hint">{t('Optional. When it is on, churches record what they earn and the share below is worked out for each church. Leave it off until you need it; nothing else changes.')}</p>
+      <label className="xf-self"><input type="checkbox" checked={!!f.enabled} onChange={e => setF({ ...f, enabled: e.target.checked })} /> {t('Switch this feature on')}</label>
+      <label>{t('Share of income sent to the diocese (%)')}</label>
+      <input type="number" min={0} max={100} step="0.5" value={f.percent} onChange={e => setF({ ...f, percent: e.target.value })} required style={{ maxWidth: 140 }} />
+      <label>{t('Where the share is paid')}</label>
+      <div className="chips">
+        <button type="button" className={'chip' + (f.route === 'DIRECT' ? ' on' : '')} onClick={() => setF({ ...f, route: 'DIRECT' })}>{t('Directly to the diocese')}</button>
+        <button type="button" className={'chip' + (f.route === 'VIA_SUBCITY' ? ' on' : '')} onClick={() => setF({ ...f, route: 'VIA_SUBCITY' })}>{t('Through the sub-city')}</button>
+      </div>
+      <div className="iact"><button className="btn" disabled={busy}>{busy ? t('Saving…') : t('Save')}</button></div>
+    </form>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -230,6 +258,7 @@ const SECTIONS = [
   { key: 'cases', icon: '', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
   { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
   { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
+  { key: 'money', icon: '', title: 'Church income', desc: 'Optional: the share churches send up' },
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
@@ -263,6 +292,7 @@ export default function Settings() {
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
+          {sec === 'money' && <ContributionSettings setErr={setErr} setOk={setOk} />}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
           {sec === 'cases' && <>
