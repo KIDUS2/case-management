@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, upload, downloadPath } from '../api.js'
 import { t, getLang } from '../i18n.js'
-import { OPTION_LISTS, ago, fmtSize } from '../ui.js'
+import { OPTION_LISTS, ago, fmtSize, fmtDate } from '../ui.js'
 import Select from '../components/Select.jsx'
 import { previewFile, kindOf } from '../preview.js'
 import { askConfirm, askText, notify } from '../dialog.js'
@@ -13,11 +13,39 @@ const FORMS = [['MONEY', 'Money'], ['IN_KIND', 'Goods (in kind)'], ['BOTH', 'Mon
 const OFFICE = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS']
 const money = n => (n == null ? '' : Number(n).toLocaleString(getLang() === 'am' ? 'am-ET' : undefined) + ' ' + t('Birr'))
 
+/** Where a request is in the process: registered, checked by a leader, decided, help given. */
+function Steps({ r }) {
+  const approved = r.status === 'APPROVED' || r.status === 'DONE'
+  const steps = [
+    { on: true, label: t('Registered'), by: r.requestedBy, at: r.createdAt },
+    { on: !!r.reviewedBy, label: t('Details checked'), by: r.reviewedBy },
+    { on: r.status !== 'NEW', label: r.status === 'DECLINED' ? t('Declined') : t('Approved'), by: r.decidedBy, at: r.decidedAt },
+    ...(r.status === 'DECLINED' ? [] : [{ on: r.status === 'DONE', label: t('Help given'), at: r.doneAt }]),
+  ]
+  return (
+    <ol className="chsteps" aria-label={t('Progress')}>
+      {steps.map((s, k) => (
+        <li key={k} className={(s.on ? 'on' : '') + (s.on && s.label === t('Declined') ? ' bad' : '')}>
+          <b>{s.on ? '✓' : '○'} {s.label}</b>
+          <small>{s.on ? [s.by, s.at ? fmtDate(s.at) : ''].filter(Boolean).join(' · ') : (approved || r.status === 'NEW' ? t('Waiting') : '')}</small>
+        </li>))}
+    </ol>
+  )
+}
+
 /** Church charity requests: a church asks the diocese (Hager Sebeket) for help. The kinds of request come from Settings. */
 export default function Charity({ me }) {
   const [list, setList] = useState(null)
   const [churches, setChurches] = useState([])
   const [filter, setFilter] = useState('NEW')
+  const [ftype, setFtype] = useState('')
+  const [fsub, setFsub] = useState('')
+  const [fwho, setFwho] = useState('')
+  const [fform, setFform] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [q, setQ] = useState('')
+  const [shownIds, setShownIds] = useState({})   // requests whose full detail is open
   const [form, setForm] = useState(null)
   const [picked, setPicked] = useState([])
   const [busy, setBusy] = useState(false)
@@ -31,8 +59,21 @@ export default function Charity({ me }) {
   const load = () => api('/charity').then(d => { setList(d); setErr('') }).catch(e => setErr(e.message))
   useEffect(() => { load(); api('/churches').then(setChurches).catch(() => {}) }, [])
 
-  const shown = useMemo(() => (list || []).filter(r => filter === 'ALL' || r.status === filter), [list, filter])
-  const counts = useMemo(() => { const c = { ALL: (list || []).length }; (list || []).forEach(r => { c[r.status] = (c[r.status] || 0) + 1 }); return c }, [list])
+  const narrow = useMemo(() => (list || []).filter(r => {
+    if (ftype && r.requestType !== ftype) return false
+    if (fsub && r.subCity !== fsub) return false
+    if (fwho && (r.requesterType || 'CHURCH') !== fwho) return false
+    if (fform && (r.helpForm || 'MONEY') !== fform) return false
+    const day = String(r.createdAt || '').slice(0, 10)
+    if (from && day < from) return false
+    if (to && day > to) return false
+    const s = q.trim().toLowerCase()
+    return !s || [r.code, r.churchName, r.requesterName, r.details, r.items, r.requesterPhone, r.requesterEmail].some(v => String(v || '').toLowerCase().includes(s))
+  }), [list, ftype, fsub, fwho, fform, from, to, q])
+  const shown = useMemo(() => narrow.filter(r => filter === 'ALL' || r.status === filter), [narrow, filter])
+  const counts = useMemo(() => { const c = { ALL: narrow.length }; narrow.forEach(r => { c[r.status] = (c[r.status] || 0) + 1 }); return c }, [narrow])
+  const anyFilter = ftype || fsub || fwho || fform || from || to || q
+  const clearFilters = () => { setFtype(''); setFsub(''); setFwho(''); setFform(''); setFrom(''); setTo(''); setQ('') }
 
   const open = () => { setPicked([]); setForm({ who: 'CHURCH', church: '', name: '', phone: '', email: '', helpForm: 'MONEY', items: '', requestType: (types.find(x => x.active) || {}).code || '', details: '', amount: '' }) }
   const submit = async e => {
@@ -123,10 +164,25 @@ export default function Charity({ me }) {
         </form>
       )}
 
-      <div className="chips" style={{ margin: '14px 0' }}>
-        {[['NEW', 'Waiting for a decision'], ['APPROVED', 'Approved'], ['DONE', 'Help given'], ['DECLINED', 'Declined'], ['ALL', 'All']].map(([k, l]) => (
-          <button key={k} className={'chip' + (filter === k ? ' on' : '')} onClick={() => setFilter(k)}>{t(l)} · {counts[k] || 0}</button>
-        ))}
+      <div className="card" style={{ margin: '14px 0' }}>
+        <div className="xf-grid">
+          <div><label>{t('Status')}</label>
+            <select value={filter} onChange={e => setFilter(e.target.value)}>
+              {[['ALL', 'All'], ['NEW', 'Waiting for a decision'], ['APPROVED', 'Approved'], ['DONE', 'Help given'], ['DECLINED', 'Declined']].map(([k, l]) => <option key={k} value={k}>{t(l)} · {counts[k] || 0}</option>)}
+            </select></div>
+          <div><label>{t('Kind of request')}</label>
+            <select value={ftype} onChange={e => setFtype(e.target.value)}><option value="">{t('All')}</option>{types.map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</select></div>
+          <div><label>{t('Sub-city')}</label>
+            <select value={fsub} onChange={e => setFsub(e.target.value)}><option value="">{t('All')}</option>{(OPTION_LISTS.subCities || []).map(x => <option key={x.code} value={x.code}>{name(x)}</option>)}</select></div>
+          <div><label>{t('Who is asking')}</label>
+            <select value={fwho} onChange={e => setFwho(e.target.value)}><option value="">{t('All')}</option>{WHO.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
+          <div><label>{t('Kind of help')}</label>
+            <select value={fform} onChange={e => setFform(e.target.value)}><option value="">{t('All')}</option>{FORMS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
+          <div><label>{t('From')}</label><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
+          <div><label>{t('To')}</label><input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+          <div><label>{t('Search')}</label><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Code, name, phone or words in the request')} /></div>
+        </div>
+        <p className="muted" style={{ margin: '8px 0 0' }}>{t('{n} request(s) shown', { n: shown.length })}{anyFilter && <> · <button type="button" className="btn ghost sm" onClick={clearFilters}>{t('Clear filters')}</button></>}</p>
       </div>
 
       {list === null ? <p className="muted">{t('Loading…')}</p> : shown.length === 0 ? <div className="card"><p className="muted">{t('No requests here.')}</p></div> : (
@@ -139,6 +195,14 @@ export default function Charity({ me }) {
                   <div><b>{r.churchName}</b>{r.subCity ? <small className="muted"> · {r.subCity}</small> : null}{r.requesterType && r.requesterType !== 'CHURCH' ? <small className="muted"> · {t((WHO.find(w => w[0] === r.requesterType) || [0, r.requesterType])[1])}</small> : null}<br /><small className="muted">{r.code} · {typeOf(r.requestType)} · {ago(r.createdAt)}</small></div>
                   <span className={'badge ' + cls}>{t(label)}</span>
                 </div>
+                <div className="row" style={{ gap: 8, margin: '8px 0 0', flexWrap: 'wrap', alignItems: 'center' }}>
+                  {r.amount != null && <b>{money(r.amount)}</b>}
+                  {r.helpForm && <small className="muted">{t((FORMS.find(w => w[0] === r.helpForm) || [0, r.helpForm])[1])}</small>}
+                  {r.files?.length > 0 && <small className="muted">· {t('{n} document(s)', { n: r.files.length })}</small>}
+                  <button type="button" className="btn ghost sm" onClick={() => setShownIds(s => ({ ...s, [r.id]: !s[r.id] }))}>{shownIds[r.id] ? t('Hide details') : t('Show details')}</button>
+                </div>
+                <Steps r={r} />
+                {shownIds[r.id] && <div className="ltr-row" style={{ display: 'block', marginTop: 8 }}>
                 <p style={{ margin: '10px 0 4px', whiteSpace: 'pre-wrap' }}>{r.details}</p>
                 {(r.requesterPhone || r.requesterEmail) && <p className="muted" style={{ margin: '4px 0' }}>{[r.requesterPhone, r.requesterEmail].filter(Boolean).join(' · ')}</p>}
                 {r.items && <p style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}><b>{t('Goods')}:</b> {r.items}</p>}
@@ -147,6 +211,7 @@ export default function Charity({ me }) {
                   <div className="row" key={f.id} style={{ gap: 8 }}><span className="grow">{f.originalName} <small className="muted">{fmtSize(f.size)}</small></span>
                     {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/charity/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}
                     <button className="btn ghost sm" onClick={() => downloadPath('/charity/files/' + f.id, f.originalName).catch(x => setErr(x.message))}>{t('Download')}</button></div>))}</div>}
+                </div>}
                 {r.decisionNote && <p className="muted" style={{ margin: '4px 0' }}>{r.decisionNote}</p>}
                 {review?.id === r.id && r.status === 'NEW' && (() => {
                   const fl = r.files || []
@@ -171,7 +236,7 @@ export default function Charity({ me }) {
                 })()}
                 <div className="row" style={{ marginTop: 10 }}>
                   {r.status === 'NEW' && LEADERS.includes(me.role) && <>
-                    <button className="btn sm" onClick={() => setReview(review?.id === r.id ? null : { id: r.id, opened: {}, read: false })}>{review?.id === r.id ? t('Close the check') : t('Check details and approve')}</button>
+                    <button className="btn sm" onClick={() => { setShownIds(s => ({ ...s, [r.id]: true })); setReview(review?.id === r.id ? null : { id: r.id, opened: {}, read: false }) }}>{review?.id === r.id ? t('Close the check') : t('Check details and approve')}</button>
                     <button className="btn ghost sm" onClick={() => decide(r, false)}>{t('Decline')}</button></>}
                   {r.status === 'APPROVED' && OFFICE.includes(me.role) && <button className="btn sm" onClick={() => given(r)}>{t('Mark help as given')}</button>}
                 </div>

@@ -1251,3 +1251,10 @@ input,select,textarea,button{font-family:inherit}
 .vc-act{display:flex;gap:6px;align-items:center}
 .vc-erow{display:grid;grid-template-columns:1fr 90px auto;gap:8px;margin-bottom:8px}.vc-erow input{margin:0}
 @media(max-width:700px){.vc-church{grid-template-columns:1fr}.vc-act{justify-content:space-between}.vc-erow{grid-template-columns:1fr 70px auto}}
+
+.chsteps{list-style:none;display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 0;padding:0}
+.chsteps li{flex:1 1 140px;min-width:130px;border:1px solid var(--line,#ddd);border-radius:8px;padding:6px 10px;opacity:.65}
+.chsteps li.on{opacity:1;border-color:var(--pri,#1b4f8a)}
+.chsteps li.on.bad{border-color:#b3261e}
+.chsteps li b{display:block;font-size:.88rem}
+.chsteps li small{display:block;color:var(--muted,#667);font-size:.78rem;min-height:1em}
