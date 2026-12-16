@@ -39,6 +39,12 @@ public class AnnouncementController {
     @PostMapping("/send")
     public AnnouncementDto.Result send(@Valid @RequestBody AnnouncementSendIn in, Authentication auth) { return service.send(in, current.get(auth)); }
 
+    @GetMapping("/scheduled")
+    public List<AnnouncementDto.Scheduled> scheduled() { return service.scheduled(); }
+
+    @DeleteMapping("/scheduled/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancel(@PathVariable Long id, Authentication auth) { service.cancelScheduled(id, current.get(auth)); }
+
     @GetMapping
     public List<AnnouncementDto> history() { return service.history(); }
 }

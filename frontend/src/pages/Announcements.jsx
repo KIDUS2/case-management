@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { isFull } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { ago } from '../ui.js'
+import { ago, fmtDate } from '../ui.js'
 import { askConfirm, askText, notify } from '../dialog.js'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -19,6 +19,10 @@ export default function Announcements({ me }) {
   const [code, setCode] = useState('')
   const [channel, setChannel] = useState('')
   const [reach, setReach] = useState(null)
+  const [when, setWhen] = useState('NOW')
+  const [sendOn, setSendOn] = useState('')
+  const [sendTime, setSendTime] = useState('08:00')
+  const [sched, setSched] = useState([])
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
@@ -26,6 +30,7 @@ export default function Announcements({ me }) {
   const load = () => {
     api('/announcements/templates').then(setTpls).catch(e => setErr(e.message))
     api('/announcements').then(setHist).catch(() => {})
+    api('/announcements/scheduled').then(setSched).catch(() => {})
   }
   useEffect(load, [])
   useEffect(() => {
@@ -53,11 +58,16 @@ export default function Announcements({ me }) {
   const send = async e => {
     e.preventDefault(); setErr('')
     if (!reach || reach.cases === 0) return setErr(t('No case matches. Check the date or the case number.'))
-    if (!(await askConfirm(t('Send this message to {n} case(s)? It cannot be taken back.', { n: reach.cases }), { title: t('Send the announcement'), confirmText: t('Send') }))) return
+    const later = when === 'LATER'
+    if (later && !sendOn) return setErr(t('Choose the day it should be sent.'))
+    if (!(await askConfirm(later ? t('This message will be sent on {d} at {h}. You can cancel it before then.', { d: sendOn, h: sendTime }) : t('Send this message to {n} case(s)? It cannot be taken back.', { n: reach.cases }),
+      { title: later ? t('Send it later') : t('Send the announcement'), confirmText: later ? t('Save for later') : t('Send') }))) return
     setBusy(true)
     try {
-      const r = await api('/announcements/send', { method: 'POST', body: { audience, date: audience === 'DATE' ? date : null, code: audience === 'CASE' || audience === 'CASES' ? code : null, channel: channel || null, ...f } })
-      notify(t('Reached {a} of {b} cases.', { a: r.reached, b: r.cases }), r.reached === r.cases ? 'success' : 'info'); load()
+      const r = await api('/announcements/send', { method: 'POST', body: { audience, date: audience === 'DATE' ? date : null, code: audience === 'CASE' || audience === 'CASES' ? code : null, channel: channel || null, sendOn: later ? sendOn : null, sendTime: later ? sendTime : null, ...f } })
+      if (r.scheduledFor) { notify(t('Saved. It will be sent on {d} at {h}.', { d: sendOn, h: sendTime }), 'success'); setWhen('NOW'); setSendOn('') }
+      else notify(t('Reached {a} of {b} cases.', { a: r.reached, b: r.cases }), r.reached === r.cases ? 'success' : 'info')
+      load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
 
@@ -99,11 +109,30 @@ export default function Announcements({ me }) {
           <option value="">{t('As set in Settings (email first, text as backup)')}</option>
           <option value="EMAIL">{t('Email only')}</option><option value="SMS">{t('Text message only')}</option><option value="BOTH">{t('Both')}</option>
         </select>
+        <h2 style={{ marginTop: 22 }}>{t('4. When should it go out?')}</h2>
+        <div className="chips">
+          <button type="button" className={'chip' + (when === 'NOW' ? ' on' : '')} onClick={() => setWhen('NOW')}>{t('Send now')}</button>
+          <button type="button" className={'chip' + (when === 'LATER' ? ' on' : '')} onClick={() => setWhen('LATER')}>{t('Send on a later day')}</button>
+        </div>
+        {when === 'LATER' && <div className="row" style={{ gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
+          <div><label>{t('Day')}</label><input type="date" min={today()} value={sendOn} onChange={e => setSendOn(e.target.value)} required /></div>
+          <div><label>{t('Time')}</label><input type="time" value={sendTime} onChange={e => setSendTime(e.target.value || '08:00')} /></div>
+        </div>}
+        {when === 'LATER' && <small className="hint">{t('Write it now, and the system sends it by itself at that time. For “Everyone”, the people are counted at the moment it is sent.')}</small>}
         <div className="row" style={{ marginTop: 16 }}>
-          <button className="btn" disabled={busy || !reach || reach.cases === 0}>{busy ? t('Sending…') : '' + t('Send the announcement')}</button>
+          <button className="btn" disabled={busy || !reach || (reach.cases === 0 && when === 'NOW')}>{busy ? t('Sending…') : when === 'LATER' ? t('Save for later') : t('Send the announcement')}</button>
           {isFull(me.role) && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
         </div>
       </form>
+
+      {sched.length > 0 && <>
+        <h2 style={{ margin: '22px 0 8px' }}>{t('Waiting to be sent')}</h2>
+        <div className="card list">{sched.map(s => (
+          <div className="row" key={s.id} style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--line)', gap: 10 }}>
+            <div><b>{s.subject}</b><br /><small className="muted">{fmtDate(s.sendAt)} {new Date(s.sendAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} · {t(s.status === 'PENDING' ? 'Waiting' : s.status === 'SENT' ? 'Sent' : s.status === 'CANCELLED' ? 'Cancelled' : s.status === 'FAILED' ? 'Failed' : 'Sending…')}{s.result ? ' · ' + s.result : ''} · {s.createdBy}</small></div>
+            {s.status === 'PENDING' && <button type="button" className="btn ghost sm" onClick={async () => { try { await api('/announcements/scheduled/' + s.id, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } }}>{t('Cancel')}</button>}
+          </div>))}</div>
+      </>}
 
       <h2 style={{ margin: '22px 0 8px' }}>{t('Saved templates')} <span className="count">{tpls.length}</span></h2>
       {tpls.length === 0 ? <div className="card"><p className="muted">{t('No saved templates yet. Write a message above and press “Save as template”.')}</p></div> : (

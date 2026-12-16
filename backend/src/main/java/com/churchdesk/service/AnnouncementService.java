@@ -4,7 +4,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.sql.Timestamp;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import com.churchdesk.util.Times;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,10 +42,11 @@ public class AnnouncementService {
     private final ChurchCaseRepository cases;
     private final SmsService sms;
     private final AuditService audit;
+    private final JdbcTemplate jdbc;
 
     public AnnouncementService(AnnouncementTemplateRepository templates, AnnouncementRepository log, AppointmentRepository appointments,
-                               ChurchCaseRepository cases, SmsService sms, AuditService audit) {
-        this.templates = templates; this.log = log; this.appointments = appointments; this.cases = cases; this.sms = sms; this.audit = audit;
+                               ChurchCaseRepository cases, SmsService sms, AuditService audit, JdbcTemplate jdbc) {
+        this.templates = templates; this.log = log; this.appointments = appointments; this.cases = cases; this.sms = sms; this.audit = audit; this.jdbc = jdbc;
     }
 
     // ---- templates ----
@@ -111,6 +119,67 @@ public class AnnouncementService {
     /** Sends the text to everyone the audience reaches. One failed case never stops the others. */
     @Transactional
     public AnnouncementDto.Result send(AnnouncementSendIn in, AppUser me) {
+        if (in.sendOn() != null) {
+            LocalTime tm = in.sendTime() == null || in.sendTime().isBlank() ? LocalTime.of(8, 0) : LocalTime.parse(in.sendTime());
+            Instant at = LocalDateTime.of(in.sendOn(), tm).atZone(Times.ZONE).toInstant();
+            if (at.isAfter(Instant.now().plusSeconds(60))) return schedule(in, me, at);
+        }
+        return sendNow(in, me.getUsername());
+    }
+
+    private AnnouncementDto.Result schedule(AnnouncementSendIn in, AppUser me, Instant at) {
+        if (blank(in.bodyAm()).isEmpty() && blank(in.bodyEn()).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write the message.");
+        if (blank(in.subjectAm()).isEmpty() && blank(in.subjectEn()).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write a title for the message.");
+        if ("DATE".equals(in.audience()) && in.date() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose the day of the appointments.");
+        int now = 0;
+        if ("CASE".equals(in.audience()) || "CASES".equals(in.audience())) {
+            now = audience(in.audience(), in.date(), in.code()).size();
+            if (now == 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No case matches. Check the case number.");
+        }
+        jdbc.update("insert into announcement_scheduled (audience, for_date, code, subject_am, subject_en, body_am, body_en, channel, send_at, created_by) values (?,?,?,?,?,?,?,?,?,?)",
+                in.audience(), in.date() == null ? null : java.sql.Date.valueOf(in.date()), blank(in.code()).isEmpty() ? null : blank(in.code()),
+                blank(in.subjectAm()), blank(in.subjectEn()), blank(in.bodyAm()), blank(in.bodyEn()), in.channel() == null || in.channel().isBlank() ? null : in.channel(),
+                Timestamp.from(at), me.getUsername());
+        audit.record(me.getUsername(), "ANNOUNCEMENT_SCHEDULED", "ANNOUNCEMENT", !blank(in.subjectEn()).isEmpty() ? blank(in.subjectEn()) : blank(in.subjectAm()), "to go out at " + at);
+        return new AnnouncementDto.Result(now, 0, at);
+    }
+
+    /** Every minute: send what was scheduled and is now due. Also checked whenever the page is opened, in case the server was asleep. */
+    @Scheduled(initialDelay = 30_000, fixedDelay = 60_000) @Transactional
+    public void sendDue() {
+        List<Object[]> due = jdbc.query("select id, audience, for_date, code, subject_am, subject_en, body_am, body_en, channel, created_by from announcement_scheduled where status = 'PENDING' and send_at <= now() order by send_at",
+                (rs, n) -> new Object[]{rs.getLong(1), rs.getString(2), rs.getDate(3), rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getString(9), rs.getString(10)});
+        for (Object[] r : due) {
+            Long id = (Long) r[0];
+            if (jdbc.update("update announcement_scheduled set status = 'SENDING' where id = ? and status = 'PENDING'", id) == 0) continue;   // another run took it
+            String status, result;
+            try {
+                AnnouncementSendIn in = new AnnouncementSendIn((String) r[1], r[2] == null ? null : ((java.sql.Date) r[2]).toLocalDate(), (String) r[3],
+                        (String) r[4], (String) r[5], (String) r[6], (String) r[7], r[8] == null ? "" : (String) r[8], null, null);
+                AnnouncementDto.Result res = sendNow(in, (String) r[9]);
+                status = "SENT"; result = "Reached " + res.reached() + " of " + res.cases() + " cases";
+            } catch (Exception e) {
+                status = "FAILED"; result = e instanceof ResponseStatusException rse && rse.getReason() != null ? rse.getReason() : String.valueOf(e.getMessage());
+            }
+            jdbc.update("update announcement_scheduled set status = ?, result = ? where id = ?", status, result == null ? null : result.substring(0, Math.min(300, result.length())), id);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<AnnouncementDto.Scheduled> scheduled() {
+        return jdbc.query("select id, coalesce(nullif(subject_en, ''), subject_am), audience, send_at, status, result, created_by from announcement_scheduled where status in ('PENDING','SENDING') or send_at > now() - interval '14 days' order by send_at desc limit 40",
+                (rs, n) -> new AnnouncementDto.Scheduled(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getTimestamp(4).toInstant(), rs.getString(5), rs.getString(6), rs.getString(7)));
+    }
+
+    @Transactional
+    public void cancelScheduled(Long id, AppUser me) {
+        if (jdbc.update("update announcement_scheduled set status = 'CANCELLED' where id = ? and status = 'PENDING'", id) == 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This announcement was already sent or cancelled.");
+        audit.record(me.getUsername(), "ANNOUNCEMENT_SCHEDULE_CANCELLED", "ANNOUNCEMENT", String.valueOf(id), null);
+    }
+
+    @Transactional
+    public AnnouncementDto.Result sendNow(AnnouncementSendIn in, String username) {
         boolean anyAm = !blank(in.bodyAm()).isEmpty(), anyEn = !blank(in.bodyEn()).isEmpty();
         if (!anyAm && !anyEn) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write the message.");
         if (blank(in.subjectAm()).isEmpty() && blank(in.subjectEn()).isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write a title for the message.");
@@ -123,7 +192,7 @@ public class AnnouncementService {
                 in.date() == null ? "" : in.date().toString(), in.date() == null ? "" : in.date().format(EN_DATE));
         int reached = 0;
         for (ChurchCase c : list) {
-            int[] r = sms.sendNotice(c, me.getUsername(), channel, notice);
+            int[] r = sms.sendNotice(c, username, channel, notice);
             if (r[0] > 0) reached++;
         }
         String subject = !blank(in.subjectEn()).isEmpty() ? blank(in.subjectEn()) : blank(in.subjectAm());
@@ -133,13 +202,14 @@ public class AnnouncementService {
             case "ALL" -> "Everyone with an open case";
             default -> "Appointments on " + in.date();
         };
-        log.save(new Announcement(subject, who, list.size(), reached, me.getUsername()));
-        audit.record(me.getUsername(), "ANNOUNCEMENT_SENT", "ANNOUNCEMENT", subject, who + ": " + reached + " of " + list.size() + " cases reached");
-        return new AnnouncementDto.Result(list.size(), reached);
+        log.save(new Announcement(subject, who, list.size(), reached, username));
+        audit.record(username, "ANNOUNCEMENT_SENT", "ANNOUNCEMENT", subject, who + ": " + reached + " of " + list.size() + " cases reached");
+        return new AnnouncementDto.Result(list.size(), reached, null);
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<AnnouncementDto> history() {
+        try { sendDue(); } catch (Exception ignored) { /* the page must still open */ }
         return log.findTop30ByOrderByIdDesc().stream()
                 .map(a -> new AnnouncementDto(a.getId(), a.getSubject(), a.getAudience(), a.getCasesCount(), a.getSentCount(), a.getSentBy(), a.getCreatedAt())).toList();
     }
