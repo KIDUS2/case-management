@@ -55,6 +55,9 @@ public class AppointmentController {
     @GetMapping("/cases/{id}/sms") @PreAuthorize(STAFF)
     public List<SmsLogItem> history(@PathVariable Long id, Authentication auth) { return sms.history(id, current.get(auth)); }
 
+    @GetMapping("/cases/{id}/sms/stats") @PreAuthorize(STAFF)
+    public SmsService.SendStats sendStats(@PathVariable Long id, Authentication auth) { return sms.stats(id, current.get(auth)); }
+
     @PostMapping("/cases/{id}/sms") @PreAuthorize(STAFF)
     public Map<String, Integer> resend(@PathVariable Long id, @RequestParam(required = false) String channel, Authentication auth) {
         return Map.of("sent", sms.resend(id, channel, current.get(auth)));

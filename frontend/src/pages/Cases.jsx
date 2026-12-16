@@ -126,7 +126,8 @@ function SendCard({ c, me, fix, setErr }) {
   const [busy, setBusy] = useState('')
   const [ok, setOk] = useState('')
   const [all, setAll] = useState(false)
-  const load = () => api(`/cases/${c.id}/sms`).then(setItems).catch(() => setItems([]))
+  const [stats, setStats] = useState(null)
+  const load = () => { api(`/cases/${c.id}/sms`).then(setItems).catch(() => setItems([])); api(`/cases/${c.id}/sms/stats`).then(setStats).catch(() => {}) }
   useEffect(() => { load() }, [c.id])
   if (!isStaff(me.role)) return null
   const people = c.complainants
@@ -168,6 +169,11 @@ function SendCard({ c, me, fix, setErr }) {
         </button>
       </div>
       {ok && <div className="sendok">{ok}</div>}
+      {stats && <p className="muted" style={{ margin: '8px 0 0', ...(stats.resent >= 3 ? { color: '#b3261e', fontWeight: 600 } : null) }}>
+        {stats.resent === 0 ? t('The case number has not been sent again.') : t('The case number was sent again {n} time(s). Last by {u} on {d}.', { n: stats.resent, u: stats.lastResentBy || '', d: fmtDate(stats.lastResentAt) })}
+        {stats.failed > 0 && ' · ' + t('{n} message(s) did not reach the person.', { n: stats.failed })}
+        {stats.resent >= 3 && ' · ' + t('Sent often. Please check the person’s identity before sending it again.')}
+      </p>}
 
       <div className="sendlog">
         {!items ? null : items.length === 0 ? <small>{t('Nothing has been sent to the person yet.')}</small> : <>

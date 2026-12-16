@@ -49,12 +49,13 @@ public class SmsService {
     private final AccessService access;
     private final AuditService audit;
     private final String envPublicUrl;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public SmsService(SmsGateway gateway, EmailSender email, SmsMessageRepository messages, AppointmentRepository appointments,
                       CaseEventRepository events, ChurchCaseRepository cases, SettingService settings, AccessService access, AuditService audit,
-                      @Value("${app.public-url:}") String envPublicUrl) {
+                      org.springframework.jdbc.core.JdbcTemplate jdbc, @Value("${app.public-url:}") String envPublicUrl) {
         this.gateway = gateway; this.email = email; this.messages = messages; this.appointments = appointments; this.events = events;
-        this.cases = cases; this.settings = settings; this.access = access; this.audit = audit; this.envPublicUrl = envPublicUrl;
+        this.cases = cases; this.settings = settings; this.access = access; this.audit = audit; this.envPublicUrl = envPublicUrl; this.jdbc = jdbc;
     }
 
     public String mode() { return gateway.mode(); }
@@ -136,6 +137,20 @@ public class SmsService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, base + hint);
         }
         return sent;
+    }
+
+    /** How often the case number went out again after the first time, who did it last, and how many messages reached or missed the person. */
+    public record SendStats(int resent, java.time.Instant lastResentAt, String lastResentBy, int delivered, int failed) {}
+
+    @Transactional(readOnly = true)
+    public SendStats stats(Long caseId, AppUser actor) {
+        ChurchCase c = cases.findById(caseId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Case not found"));
+        access.assertCanView(c, actor);
+        var r = jdbc.query("select count(*), max(at), (select a2.username from audit_log a2 where a2.action = 'CASE_NUMBER_RESENT' and a2.entity_id = ? order by a2.at desc, a2.id desc limit 1) from audit_log where action = 'CASE_NUMBER_RESENT' and entity_id = ?",
+                (rs, n) -> new Object[]{rs.getInt(1), rs.getTimestamp(2), rs.getString(3)}, c.getCode(), c.getCode()).get(0);
+        int delivered = 0, failed = 0;
+        for (SmsMessage m : messages.findByCaseIdOrderByIdDesc(caseId)) { if ("FAILED".equals(m.getStatus())) failed++; else delivered++; }
+        return new SendStats((Integer) r[0], r[1] == null ? null : ((java.sql.Timestamp) r[1]).toInstant(), (String) r[2], delivered, failed);
     }
 
     @Transactional(readOnly = true)
