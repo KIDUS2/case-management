@@ -9,6 +9,7 @@ import { t, locale } from '../i18n.js'
 import { SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
 import { printIdCard, SPIRITUAL_RANK } from '../idcard.js'
 import LettersCard from '../components/LettersCard.jsx'
+import IdPayCard from '../components/IdPayCard.jsx'
 import { askConfirm, notify } from '../dialog.js'
 import { readSheetFile, gridFromText, downloadCsv, SHEET_ACCEPT } from '../sheet.js'
 
@@ -306,6 +307,12 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
   const [e, setE] = useState(e0)
   const [ver, setVer] = useState(0)
   useEffect(() => setE(e0), [e0])
+  const [idpay, setIdpay] = useState(null)        // payment state of the ID card (null when the feature is off or not loaded)
+  const [idset, setIdset] = useState(null)
+  const loadPay = () => api('/idcard/person/' + e.id).then(s => { setIdpay(s); if (s.enabled) api('/idcard/settings').then(setIdset).catch(() => {}) }).catch(() => setIdpay(null))
+  useEffect(() => { loadPay() }, [e.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const payOn = !!idpay?.enabled
+  const issueCard = async () => { const n = await api('/employees/' + e.id); setE(n); onChanged(); await printIdCard(n) }
   const age = e.birthDate ? Math.floor((Date.now() - new Date(e.birthDate + 'T00:00:00')) / 31557600000) : null
   const setPhoto = async ev => {
     const f = ev.target.files[0]; ev.target.value = ''
@@ -333,13 +340,14 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
             <span className={'badge ' + (e.idExpired ? 's-court' : 's-ok')}>{e.idExpired ? t('Card expired {d}', { d: fmtDay(e.idExpiresOn) }) : t('Valid until {d}', { d: fmtDay(e.idExpiresOn) })}</span>
           </> : <div className="muted">No employee ID (not an employee).</div>}
           <div className="iact" style={{ marginTop: 12 }}>
-            {e.employeeId && <button className="btn sm" onClick={print}>{t('Print ID card')}</button>}
-            {canWrite && e.employeeId && <button className="btn ghost sm" onClick={renew}>Renew card</button>}
+            {e.employeeId && (!payOn || idpay.canPrint) && <button className="btn sm" onClick={print}>{t('Print ID card')}</button>}
+            {canWrite && e.employeeId && !payOn && <button className="btn ghost sm" onClick={renew}>Renew card</button>}
             {canWrite && <button className="btn ghost sm" onClick={() => onEdit(e)}>Edit</button>}
             <button className="btn ghost sm" onClick={() => onSeeCases(e.fullName)}>See cases ({e.totalCases})</button>
           </div>
         </div>
       </div>
+      {e.employeeId && <IdPayCard e={e} state={idpay} settings={idset} canWrite={canWrite} reload={loadPay} onIssue={issueCard} setErr={setErr} />}
       <div className="cols">
         <div>
           <div className="card"><h2 className="cardhead">Personal{canWrite && <button type="button" className="btn ghost sm" onClick={() => onEdit(e)}>{t('Update')}</button>}</h2>

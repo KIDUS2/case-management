@@ -265,6 +265,31 @@ function ContributionSettings({ setErr, setOk }) {
   )
 }
 
+/** Optional: ID card fees and how they are paid. Off until switched on here. */
+function IdPaySettings({ setErr, setOk }) {
+  const [f, setF] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/idcard/settings').then(setF).catch(e => setErr(e.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!f) return null
+  const save = async e => {
+    e.preventDefault(); setErr(''); setOk(''); setBusy(true)
+    try { setF(await api('/idcard/settings', { method: 'PUT', body: { enabled: !!f.enabled, feeFirst: Number(f.feeFirst), feeRenewal: Number(f.feeRenewal), feeReplacement: Number(f.feeReplacement), payTo: f.payTo || '' } })); setOk(t('Saved. Reload the page to see the menu change.')) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const fee = (k, label) => <div><label>{t(label)}</label><input type="number" min={0} step="0.01" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} required /></div>
+  return (
+    <form className="card apset" onSubmit={save}>
+      <h2>{t('ID card fees and payment')}</h2>
+      <p className="hint">{t('Optional. When it is on, an ID card is issued only after its fee is paid (cash, mobile banking or bank transfer) and the office has confirmed the payment reference. Cards already issued stay free to print again. Leave it off until you need it.')}</p>
+      <label className="xf-self"><input type="checkbox" checked={!!f.enabled} onChange={e => setF({ ...f, enabled: e.target.checked })} /> {t('Switch this feature on')}</label>
+      <div className="xf-grid">{fee('feeFirst', 'Fee for the first card (Birr)')}{fee('feeRenewal', 'Fee for a renewal (Birr)')}{fee('feeReplacement', 'Fee for a replacement (Birr)')}</div>
+      <label>{t('Where to pay (shown on every bill)')}</label>
+      <textarea rows={3} maxLength={600} value={f.payTo || ''} onChange={e => setF({ ...f, payTo: e.target.value })} placeholder={t('Bank name, account name and number, mobile banking number…')} />
+      <div className="iact"><button className="btn" disabled={busy}>{busy ? t('Saving…') : t('Save')}</button></div>
+    </form>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -272,7 +297,7 @@ const SECTIONS = [
   { key: 'cases', icon: '', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
   { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
   { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
-  { key: 'money', icon: '', title: 'Church income', desc: 'Optional: the share churches send up' },
+  { key: 'money', icon: '', title: 'Church income and fees', desc: 'Optional: church share and ID card fees' },
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
@@ -306,7 +331,7 @@ export default function Settings() {
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
-          {sec === 'money' && <ContributionSettings setErr={setErr} setOk={setOk} />}
+          {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
           {sec === 'cases' && <>

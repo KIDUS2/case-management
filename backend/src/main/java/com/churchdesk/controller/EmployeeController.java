@@ -55,10 +55,11 @@ public class EmployeeController {
     private final com.churchdesk.security.CurrentUser current;
     private final AccessService access;
     private final com.churchdesk.service.OptionService options;
+    private final com.churchdesk.service.IdCardPaymentService idPay;
 
     public EmployeeController(PersonRepository persons, ChurchRepository churches, CasePartyRepository partyRepo, EmployeeFileRepository docs, EmployeePostingRepository postings,
-                              com.churchdesk.security.CurrentUser current, AccessService access, com.churchdesk.service.OptionService options) {
-        this.current = current; this.access = access; this.options = options; this.postings = postings; this.persons = persons; this.churches = churches; this.partyRepo = partyRepo; this.docs = docs;
+                              com.churchdesk.security.CurrentUser current, AccessService access, com.churchdesk.service.OptionService options, com.churchdesk.service.IdCardPaymentService idPay) {
+        this.current = current; this.access = access; this.options = options; this.idPay = idPay; this.postings = postings; this.persons = persons; this.churches = churches; this.partyRepo = partyRepo; this.docs = docs;
     }
 
     @GetMapping @PreAuthorize(READ) @Transactional(readOnly = true)
@@ -136,6 +137,7 @@ public class EmployeeController {
     public EmployeeDto renew(@PathVariable Long id) {
         Person p = find(id);
         if (p.getEmployeeId() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This person has no employee ID");
+        if (!idPay.renewalAllowed(id)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Card payment is switched on. Request a renewal bill in the ID card payment section of this employee, pay it, then issue the card.");
         p.setIdIssuedOn(Times.today());
         p.setIdExpiresOn(Times.today().plusYears(5));
         return dto(persons.save(p));

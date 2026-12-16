@@ -97,6 +97,7 @@ export default function App() {
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
   useEffect(() => { if (user && !user.mustChangePassword) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
+  useEffect(() => { if (user && !user.mustChangePassword) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])
 
   // page -> address bar (each move adds a history entry, so the Back button works)
@@ -243,7 +244,7 @@ export default function App() {
         {current === 'subinbox' && <Notifications channel="SUBCITY" onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'audit' && <AuditLog />}
         {current === 'churches' && <Churches me={user} />}
-        {current === 'hr' && <Hr me={user} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
+        {current === 'hr' && <Hr me={user} features={features} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
         {current === 'departments' && <Departments me={user} />}
         {current === 'substaff' && <SubCityStaff />}
         {current === 'settings' && <Settings />}
