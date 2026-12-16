@@ -45,6 +45,13 @@ public class AppointmentController {
         return appointments.currentSettings(sms.mode(), sms.emailMode());
     }
 
+    public record TestMail(String to) {}
+    @PostMapping("/appointments/settings/test-email") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
+    public Map<String, String> testEmail(@RequestBody TestMail in) {
+        if (in.to() == null || !in.to().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Write a valid email address");
+        return sms.testEmail(in.to().trim());
+    }
+
     @GetMapping("/cases/{id}/sms") @PreAuthorize(STAFF)
     public List<SmsLogItem> history(@PathVariable Long id, Authentication auth) { return sms.history(id, current.get(auth)); }
 

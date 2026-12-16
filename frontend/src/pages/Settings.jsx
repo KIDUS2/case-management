@@ -74,6 +74,13 @@ const WEEK = [['MON', 'Mon'], ['TUE', 'Tue'], ['WED', 'Wed'], ['THU', 'Thu'], ['
 function AppointmentSettings({ setErr, setOk, part }) {
   const [f, setF] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [testTo, setTestTo] = useState('')
+  const [testRes, setTestRes] = useState(null)
+  const [testBusy, setTestBusy] = useState(false)
+  const sendTest = async () => {
+    setTestBusy(true); setTestRes(null)
+    try { setTestRes(await api('/appointments/settings/test-email', { method: 'POST', body: { to: testTo.trim() } })) } catch (x) { setTestRes({ ok: 'false', message: x.message }) } finally { setTestBusy(false) }
+  }
   useEffect(() => { api('/appointments/settings').then(setF).catch(e => setErr(e.message)) }, [])
   if (!f) return null
   const toggle = d => setF({ ...f, openDays: f.openDays.includes(d) ? f.openDays.filter(x => x !== d) : [...f.openDays, d] })
@@ -101,6 +108,13 @@ function AppointmentSettings({ setErr, setOk, part }) {
       <label>{t('Web address of this app (put in the messages)')}</label>
       <input type="url" value={f.publicUrl || ''} onChange={e => setF({ ...f, publicUrl: e.target.value })} placeholder="https://church-case-desk.vercel.app" maxLength={200} />
       <small className="hint">{t('The messages then tell the person where to follow their case. Leave it empty to send no link.')}</small>
+      <h3 style={{ margin: '18px 0 0' }}>{t('Check that email works')}</h3>
+      <small className="hint">{t('Sends one test email and shows the exact reason if it fails.')}</small>
+      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <input type="email" value={testTo} onChange={e => setTestTo(e.target.value)} placeholder="name@example.com" maxLength={120} style={{ maxWidth: 280 }} />
+        <button type="button" className="btn ghost sm" disabled={!testTo.trim() || testBusy} onClick={sendTest}>{testBusy ? t('Sending…') : t('Send a test email')}</button>
+      </div>
+      {testRes && <div className={'ccd-note ' + (testRes.ok === 'true' ? 'ok' : 'bad')} role="status"><div>{testRes.message}</div></div>}
       <h3 style={{ margin: '18px 0 0' }}>{t('Customers checking their case')}</h3>
       <small className="hint">{t('A customer enters the case number and their email or phone, then a one-time code that we send to the contact on the case.')}</small>
       <div className="grid">

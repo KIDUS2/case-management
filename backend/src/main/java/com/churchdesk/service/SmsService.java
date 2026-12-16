@@ -229,6 +229,21 @@ public class SmsService {
         }
     }
 
+    /** Sends one test email and says exactly what went wrong, so the administrator can fix the mail settings. */
+    public Map<String, String> testEmail(String to) {
+        String mode = email.mode();
+        if ("log".equals(mode)) return Map.of("ok", "false", "mode", mode, "message", "Email is in log mode: nothing leaves the server. Set MAIL_MODE=smtp with MAIL_USERNAME and MAIL_PASSWORD on the server.");
+        try {
+            email.send(to, "Test email from the Church Case Desk", "This is a test. If you can read it, the mail settings work.");
+            return Map.of("ok", "true", "mode", mode, "message", "Sent to " + to + ". Check the inbox (and the spam folder).");
+        } catch (Exception e) {
+            Throwable root = e; while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+            String why = shorten(e);
+            if (root != e && root.getMessage() != null && !why.contains(root.getMessage())) why += " | " + root.getClass().getSimpleName() + ": " + root.getMessage();
+            return Map.of("ok", "false", "mode", mode, "message", why.length() > 700 ? why.substring(0, 700) : why);
+        }
+    }
+
     private static String shorten(Exception e) {
         String err = String.valueOf(e.getMessage());
         if (err.contains("Authentication failed") || err.contains("535") || err.contains("Username and Password not accepted"))
