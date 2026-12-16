@@ -273,7 +273,7 @@ function IdPaySettings({ setErr, setOk }) {
   if (!f) return null
   const save = async e => {
     e.preventDefault(); setErr(''); setOk(''); setBusy(true)
-    try { setF(await api('/idcard/settings', { method: 'PUT', body: { enabled: !!f.enabled, feeFirst: Number(f.feeFirst), feeRenewal: Number(f.feeRenewal), feeReplacement: Number(f.feeReplacement), payTo: f.payTo || '' } })); setOk(t('Saved. Reload the page to see the menu change.')) }
+    try { setF(await api('/idcard/settings', { method: 'PUT', body: { enabled: !!f.enabled, feeFirst: Number(f.feeFirst), feeRenewal: Number(f.feeRenewal), feeReplacement: Number(f.feeReplacement), payTo: f.payTo || '', officerCovers: !!f.officerCovers } })); setOk(t('Saved. Reload the page to see the menu change.')) }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const fee = (k, label) => <div><label>{t(label)}</label><input type="number" min={0} step="0.01" value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} required /></div>
@@ -282,6 +282,8 @@ function IdPaySettings({ setErr, setOk }) {
       <h2>{t('ID card fees and payment')}</h2>
       <p className="hint">{t('Optional. When it is on, an ID card is issued only after its fee is paid (cash, mobile banking or bank transfer) and the office has confirmed the payment reference. Cards already issued stay free to print again. Leave it off until you need it.')}</p>
       <label className="xf-self"><input type="checkbox" checked={!!f.enabled} onChange={e => setF({ ...f, enabled: e.target.checked })} /> {t('Switch this feature on')}</label>
+      <label className="xf-self"><input type="checkbox" checked={!!f.officerCovers} onChange={e => setF({ ...f, officerCovers: e.target.checked })} /> {t('The cashier is away: officers may take payments')}</label>
+      <p className="hint">{t('Switch this on only for the days the cashier is not there, and off again afterwards. Each payment shows who took it.')}</p>
       <div className="xf-grid">{fee('feeFirst', 'Fee for the first card (Birr)')}{fee('feeRenewal', 'Fee for a renewal (Birr)')}{fee('feeReplacement', 'Fee for a replacement (Birr)')}</div>
       <label>{t('Where to pay (shown on every bill)')}</label>
       <textarea rows={3} maxLength={600} value={f.payTo || ''} onChange={e => setF({ ...f, payTo: e.target.value })} placeholder={t('Bank name, account name and number, mobile banking number…')} />

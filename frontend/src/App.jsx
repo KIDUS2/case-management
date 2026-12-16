@@ -99,7 +99,7 @@ export default function App() {
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
   useEffect(() => { if (user && !user.mustChangePassword) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
-  useEffect(() => { if (user && !user.mustChangePassword) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled }))).catch(() => {}) }, [user])
+  useEffect(() => { if (user && !user.mustChangePassword) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])
 
   // page -> address bar (each move adds a history entry, so the Back button works)
@@ -198,7 +198,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => n.roles.includes(user.role) && (!n.optional || features[n.optional]))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]))
   const current = items.some(n => n.key === page) ? page : HOME[user.role]
 
   return (

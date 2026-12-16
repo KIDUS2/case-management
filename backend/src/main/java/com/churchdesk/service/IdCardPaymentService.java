@@ -23,7 +23,7 @@ public class IdCardPaymentService {
     private static final String K_ON = "idpay.enabled", K_SINCE = "idpay.since", K_TO = "idpay.payTo", K_FEE = "idpay.fee.";
     private static final List<String> KINDS = List.of("FIRST", "RENEWAL", "REPLACEMENT"), METHODS = List.of("CASH", "MOBILE_BANKING", "BANK_TRANSFER");
 
-    public record Settings(boolean enabled, BigDecimal feeFirst, BigDecimal feeRenewal, BigDecimal feeReplacement, String payTo) {}
+    public record Settings(boolean enabled, BigDecimal feeFirst, BigDecimal feeRenewal, BigDecimal feeReplacement, String payTo, boolean officerCovers) {}
     public record Bill(Long id, String code, Long personId, String personName, String employeeId, String kind, BigDecimal amount, String status, String method, String reference,
                        String payerName, LocalDate paidOn, String note, String rejectReason, String requestedBy, Instant requestedAt, String submittedBy, Instant submittedAt,
                        String confirmedBy, Instant confirmedAt, Instant issuedAt) {}
@@ -41,7 +41,7 @@ public class IdCardPaymentService {
     public IdCardPaymentService(JdbcTemplate jdbc, SettingService settings, AuditService audit) { this.jdbc = jdbc; this.settings = settings; this.audit = audit; }
 
     public Settings settings() {
-        return new Settings("true".equals(settings.get(K_ON, "false")), fee("FIRST"), fee("RENEWAL"), fee("REPLACEMENT"), settings.get(K_TO, ""));
+        return new Settings("true".equals(settings.get(K_ON, "false")), fee("FIRST"), fee("RENEWAL"), fee("REPLACEMENT"), settings.get(K_TO, ""), "true".equals(settings.get("idpay.officerCovers", "false")));
     }
     private BigDecimal fee(String kind) {
         try { return new BigDecimal(settings.get(K_FEE + kind, "0").trim()).setScale(2, RoundingMode.HALF_UP); } catch (NumberFormatException e) { return BigDecimal.ZERO.setScale(2); }
@@ -53,11 +53,12 @@ public class IdCardPaymentService {
             if (f == null || f.signum() < 0 || f.compareTo(BigDecimal.valueOf(1_000_000)) > 0) throw bad("Write each fee as an amount of Birr (0 or more)");
         boolean was = settings().enabled();
         settings.put(K_ON, String.valueOf(in.enabled()));
+        settings.put("idpay.officerCovers", String.valueOf(in.officerCovers()));
         if (in.enabled() && !was) settings.put(K_SINCE, Times.today().toString());   // cards issued before this day stay free to print again
         settings.put(K_FEE + "FIRST", in.feeFirst().toPlainString()); settings.put(K_FEE + "RENEWAL", in.feeRenewal().toPlainString()); settings.put(K_FEE + "REPLACEMENT", in.feeReplacement().toPlainString());
         String to = in.payTo() == null ? "" : in.payTo().trim();
         settings.put(K_TO, to.length() > 600 ? to.substring(0, 600) : to);
-        audit.record(a.getName(), "IDPAY_SETTINGS", "Setting", null, "enabled=" + in.enabled());
+        audit.record(a.getName(), "IDPAY_SETTINGS", "Setting", null, "enabled=" + in.enabled() + ", officerCovers=" + in.officerCovers());
         return settings();
     }
 
@@ -112,6 +113,8 @@ public class IdCardPaymentService {
     @Transactional
     public void pay(Long billId, PayIn in, Authentication a) {
         requireOn();
+        boolean officer = a.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals("ROLE_OFFICER"));
+        if (officer && !settings().officerCovers()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the cashier takes payments. The administrator can allow officers to cover while the cashier is away.");
         Bill b = one(billId);
         if (!"PENDING".equals(b.status())) throw bad("This bill is not waiting for payment");
         if (in.method() == null || !METHODS.contains(in.method())) throw bad("Choose how it was paid");
@@ -125,7 +128,7 @@ public class IdCardPaymentService {
         // The cashier is the one who received the money (or saw the transfer), so the bill is paid at once and she gives the receipt.
         jdbc.update("update id_card_bill set method = ?, reference = ?, payer_name = ?, paid_on = ?, note = ?, reject_reason = null, status = 'PAID', submitted_by = ?, submitted_at = now(), confirmed_by = ?, confirmed_at = now() where id = ?",
                 in.method(), ref, clip(in.payerName(), 120), java.sql.Date.valueOf(on), clip(in.note(), 300), a.getName(), a.getName(), billId);
-        audit.record(a.getName(), "IDCARD_PAID_AT_CASHIER", "Bill", b.code(), in.method() + " · " + ref);
+        audit.record(a.getName(), "IDCARD_PAID_AT_CASHIER", "Bill", b.code(), in.method() + " · " + ref + (officer ? " (officer covering for the cashier)" : ""));
     }
 
     @Transactional
