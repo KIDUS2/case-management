@@ -88,7 +88,7 @@ public class IdCardPaymentService {
         String since = settings.get(K_SINCE, "");
         if (!since.isEmpty()) {
             List<LocalDate> d = jdbc.query("select id_issued_on from person where id = ?", (rs, n) -> rs.getDate(1) == null ? null : rs.getDate(1).toLocalDate(), personId);
-            legacy = !d.isEmpty() && d.get(0) != null && !d.get(0).isAfter(LocalDate.parse(since)) && bills.isEmpty();
+            legacy = !d.isEmpty() && d.get(0) != null && d.get(0).isBefore(LocalDate.parse(since)) && bills.isEmpty();
         }
         return new PersonState(true, issued || legacy || ready != null, ready == null ? null : ready.id(), ready == null ? null : ready.kind(), bills);
     }
