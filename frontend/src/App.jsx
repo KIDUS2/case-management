@@ -19,6 +19,7 @@ import Churches from './pages/Churches.jsx'
 import Charity from './pages/Charity.jsx'
 import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
+import Cashier from './pages/Cashier.jsx'
 import Hr from './pages/Hr.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Queue from './pages/Queue.jsx'
@@ -51,6 +52,7 @@ const NAV = [
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
   { group: 'org', key: 'contributions', icon: '', label: 'Church income', roles: [...DESK, 'SUBCITY'], optional: 'contributions' },
+  { group: 'org', key: 'cashier', icon: '', label: 'Cashier', roles: ['CASHIER', 'ADMIN'], optional: 'idpay' },
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
   { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', ...BOSS, 'SUBCITY'], subLabel: 'My departments' },
@@ -67,7 +69,7 @@ const saveView = v => { try { v ? sessionStorage.setItem('view', JSON.stringify(
 const parseHash = () => { const m = /^#\/([a-z]+)(?:\/(\d+))?$/.exec(location.hash); return m ? { page: m[1], openId: m[2] ? Number(m[2]) : null } : null }
 const toHash = (page, openId) => (page ? '#/' + page + (page === 'cases' && openId ? '/' + openId : '') : '')
 const GROUP = { work: 'Cases', news: 'News', org: 'Churches and people', admin: 'Administration', me: '' }
-const HOME = { ADMIN: 'dashboard', DEPARTMENT: 'inbox', RECEPTION: 'queue', OFFICER: 'cases', SUBCITY: 'cases', SERA_ASKIYAJIE: 'inbox', PAPAS: 'inbox' }
+const HOME = { ADMIN: 'dashboard', DEPARTMENT: 'inbox', RECEPTION: 'queue', OFFICER: 'cases', SUBCITY: 'cases', SERA_ASKIYAJIE: 'inbox', PAPAS: 'inbox', CASHIER: 'cashier' }
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -244,6 +246,7 @@ export default function App() {
         {current === 'subinbox' && <Notifications channel="SUBCITY" onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'audit' && <AuditLog />}
         {current === 'churches' && <Churches me={user} />}
+        {current === 'cashier' && <Cashier me={user} />}
         {current === 'hr' && <Hr me={user} features={features} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
         {current === 'departments' && <Departments me={user} />}
         {current === 'substaff' && <SubCityStaff />}

@@ -6,7 +6,6 @@ import Workforce from './Workforce.jsx'
 import Transfers from './Transfers.jsx'
 import Vacancies from './Vacancies.jsx'
 import Monitoring from './Monitoring.jsx'
-import IdPayments from './IdPayments.jsx'
 import { t } from '../i18n.js'
 
 const readTab = () => { try { return sessionStorage.getItem('hrTab') } catch { return null } }
@@ -20,7 +19,6 @@ export default function Hr({ me, features, focus, onFocusDone, onSeeCases, onOpe
     ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
     ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
     ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'monitoring', icon: '', label: 'Monitoring', hint: 'Evaluations and follow-up' }] : []),
-    ...(['ADMIN', 'OFFICER'].includes(me.role) && features?.idpay ? [{ key: 'idpay', icon: '', label: 'ID card payments', hint: 'Check payment references' }] : []),
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
@@ -63,7 +61,6 @@ export default function Hr({ me, features, focus, onFocusDone, onSeeCases, onOpe
         {tab === 'vacancies' && <Vacancies me={me} />}
         {tab === 'transfers' && <Transfers me={me} />}
         {tab === 'monitoring' && <Monitoring me={me} />}
-        {tab === 'idpay' && <IdPayments me={me} />}
         {tab === 'payroll' && admin && <Workforce onOpenEmployees={() => pick('people')} />}
       </div>
     </div>

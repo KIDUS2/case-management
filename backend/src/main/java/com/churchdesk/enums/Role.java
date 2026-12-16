@@ -8,7 +8,7 @@ package com.churchdesk.enums;
  * PAPAS: the head of the diocese. Sees every case and gives the final decision on issues passed up to him.
  */
 public enum Role {
-    ADMIN, OFFICER, RECEPTION, DEPARTMENT, SUBCITY, SERA_ASKIYAJIE, PAPAS;
+    ADMIN, OFFICER, RECEPTION, DEPARTMENT, SUBCITY, SERA_ASKIYAJIE, PAPAS, CASHIER;
 
     /** Sera Askiyajie and Papas. */
     public boolean isLeadership() { return this == SERA_ASKIYAJIE || this == PAPAS; }

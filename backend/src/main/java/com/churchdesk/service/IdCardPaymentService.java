@@ -122,11 +122,10 @@ public class IdCardPaymentService {
         if (on.isAfter(Times.today())) throw bad("The payment date cannot be in the future");
         if (jdbc.queryForObject("select count(*) from id_card_bill where upper(reference) = upper(?) and method = ? and status in ('CHECKING','PAID') and id <> ?", Integer.class, ref, in.method(), billId) > 0)
             throw bad("This reference was already used for another payment");
-        boolean cash = "CASH".equals(in.method());
-        jdbc.update("update id_card_bill set method = ?, reference = ?, payer_name = ?, paid_on = ?, note = ?, reject_reason = null, status = ?, submitted_by = ?, submitted_at = now(), confirmed_by = ?, confirmed_at = ? where id = ?",
-                in.method(), ref, clip(in.payerName(), 120), java.sql.Date.valueOf(on), clip(in.note(), 300), cash ? "PAID" : "CHECKING", a.getName(), cash ? a.getName() : null,
-                cash ? java.sql.Timestamp.from(Instant.now()) : null, billId);
-        audit.record(a.getName(), cash ? "IDCARD_CASH_PAID" : "IDCARD_PAYMENT_SUBMITTED", "Bill", b.code(), in.method() + " · " + ref);
+        // The cashier is the one who received the money (or saw the transfer), so the bill is paid at once and she gives the receipt.
+        jdbc.update("update id_card_bill set method = ?, reference = ?, payer_name = ?, paid_on = ?, note = ?, reject_reason = null, status = 'PAID', submitted_by = ?, submitted_at = now(), confirmed_by = ?, confirmed_at = now() where id = ?",
+                in.method(), ref, clip(in.payerName(), 120), java.sql.Date.valueOf(on), clip(in.note(), 300), a.getName(), a.getName(), billId);
+        audit.record(a.getName(), "IDCARD_PAID_AT_CASHIER", "Bill", b.code(), in.method() + " · " + ref);
     }
 
     @Transactional

@@ -11,7 +11,9 @@ import com.churchdesk.service.IdCardPaymentService;
 @RestController
 @RequestMapping("/api/idcard")
 public class IdCardPaymentController {
-    private static final String READ = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')";
+    private static final String READ = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','CASHIER')";
+    private static final String TELLER = "hasAnyRole('ADMIN','CASHIER')";             // takes the money and gives the receipt
+    private static final String WINDOW = "hasAnyRole('ADMIN','OFFICER','CASHIER')";   // can see the bills
     private static final String DESK = "hasAnyRole('ADMIN','OFFICER')";
     private final IdCardPaymentService svc;
     public IdCardPaymentController(IdCardPaymentService svc) { this.svc = svc; }
@@ -24,7 +26,7 @@ public class IdCardPaymentController {
     @PutMapping("/settings") @PreAuthorize("hasRole('ADMIN')")
     public IdCardPaymentService.Settings save(@RequestBody IdCardPaymentService.Settings in, Authentication a) { return svc.save(in, a); }
 
-    @GetMapping("/bills") @PreAuthorize(DESK)
+    @GetMapping("/bills") @PreAuthorize(WINDOW)
     public List<IdCardPaymentService.Bill> queue(@RequestParam(required = false) String status) { return svc.queue(status); }
 
     @GetMapping("/person/{id}") @PreAuthorize(READ)
@@ -33,7 +35,7 @@ public class IdCardPaymentController {
     @PostMapping("/person/{id}/bills") @PreAuthorize(DESK)
     public void request(@PathVariable Long id, @RequestBody Map<String, String> in, Authentication a) { svc.request(id, in.get("kind"), a); }
 
-    @PostMapping("/bills/{id}/pay") @PreAuthorize(DESK)
+    @PostMapping("/bills/{id}/pay") @PreAuthorize(TELLER)
     public void pay(@PathVariable Long id, @RequestBody IdCardPaymentService.PayIn in, Authentication a) { svc.pay(id, in, a); }
 
     @PostMapping("/bills/{id}/confirm") @PreAuthorize(DESK)
