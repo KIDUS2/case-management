@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../api.js'
 import { t, getLang } from '../i18n.js'
 import { fmtDate, todayStr } from '../ui.js'
+import { printIdSlip } from '../idslip.js'
 
 export const money = n => Number(n || 0).toLocaleString(getLang() === 'am' ? 'am-ET' : undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + t('Birr')
 export const KIND = { FIRST: 'First card', RENEWAL: 'Renewal (new 5 years)', REPLACEMENT: 'Replacement (lost or damaged)' }
@@ -34,6 +35,7 @@ export default function IdPayCard({ e, state, settings, canWrite, reload, onIssu
         <b>{open.code}</b> · {t(KIND[open.kind])} · <b>{money(open.amount)}</b> <span className={'badge ' + BILL_STATE[open.status][0]}>{t(BILL_STATE[open.status][1])}</span>
         {open.rejectReason && <p className="err" style={{ margin: '6px 0' }}>{t('The payment was not accepted:')} {open.rejectReason}</p>}
         {open.status === 'PENDING' && <>
+          <div className="iact" style={{ margin: '6px 0' }}><button type="button" className="btn ghost sm" onClick={() => printIdSlip('bill', open, e, settings?.payTo)}>{t('Print the bill')}</button></div>
           {settings?.payTo && <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0' }}><b>{t('Pay to')}:</b> {settings.payTo}</p>}
           {canWrite && <form onSubmit={ev => { ev.preventDefault(); run(() => api(`/idcard/bills/${open.id}/pay`, { method: 'POST', body: pay })) }}>
             <div className="xf-grid">
@@ -52,6 +54,7 @@ export default function IdPayCard({ e, state, settings, canWrite, reload, onIssu
       {ready && <div className="ltr-row" style={{ display: 'block' }}>
         <b>{ready.code}</b> · {t(KIND[ready.kind])} · <span className="badge s-ok">{t('Paid')}</span>
         <small className="muted" style={{ display: 'block' }}>{t(METHOD[ready.method] || '')} {ready.reference || ''} {ready.confirmedBy ? '· ' + t('confirmed by {u}', { u: ready.confirmedBy }) : ''}</small>
+        <div className="iact"><button type="button" className="btn ghost sm" onClick={() => printIdSlip('receipt', ready, e)}>{t('Print the receipt')}</button></div>
         {canWrite && <div className="iact"><button className="btn sm" disabled={busy} onClick={() => run(async () => { await api(`/idcard/bills/${ready.id}/issue`, { method: 'POST' }); await onIssue() })}>{t('Issue and print the card')}</button></div>}
       </div>}
 
