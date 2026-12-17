@@ -130,6 +130,7 @@ const AM = {
   'You are still signed in. This is usually a slow connection. Try again.': 'አሁንም ገብተዋል። ይህ በአብዛኛው የዘገየ ግንኙነት ነው። እንደገና ይሞክሩ።',
   'Sign in again': 'እንደገና ግባ',
   'means required. Everything else is optional.': 'ማለት ግዴታ ነው። ሌላው ሁሉ አማራጭ ነው።',
+  'The end date cannot be before the start date.': 'የማብቂያ ቀን ከመጀመሪያ ቀን በፊት መሆን አይችልም።',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',

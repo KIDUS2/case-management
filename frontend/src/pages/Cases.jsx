@@ -776,7 +776,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const [departments, setDepartments] = useState([])
   const [churches, setChurches] = useState([])
   const [tab, setTab] = useState('overview')
-  const recLocked = me.role === 'RECEPTION' && (c.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)
+  const recLocked = me.role === 'RECEPTION' && (c?.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)
   const desk = isStaff(me.role) && me.role !== 'DEPARTMENT' && !recLocked
   const [openFix, setOpenFix] = useState(null)
   const fixCtx = { c, me, churches, onChange: setC, setErr, openId: openFix, setOpenId: setOpenFix }

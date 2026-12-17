@@ -112,6 +112,9 @@ public class EmployeeRecordsController {
     private void applyPosting(EmployeePosting p, PostingRequest r) {
         if (r.startDate() != null && r.endDate() != null && r.endDate().isBefore(r.startDate()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The end date cannot be before the start date");
+        java.time.LocalDate today = com.churchdesk.util.Times.today();
+        if ((r.startDate() != null && r.startDate().isAfter(today)) || (r.endDate() != null && r.endDate().isAfter(today)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A date of service cannot be in the future");
         p.setPlace(r.place().trim()); p.setPosition(blank(r.position())); p.setStartDate(r.startDate()); p.setEndDate(r.endDate()); p.setNotes(blank(r.notes()));
     }
 

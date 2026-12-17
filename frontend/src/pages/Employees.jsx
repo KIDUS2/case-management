@@ -6,7 +6,7 @@ import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
 import { api, upload, blob, downloadPath } from '../api.js'
 import { t, locale } from '../i18n.js'
-import { OPTION_LISTS, SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
+import { todayStr, OPTION_LISTS, SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
 import { printIdCard, SPIRITUAL_RANK } from '../idcard.js'
 import LettersCard from '../components/LettersCard.jsx'
 import IdPayCard from '../components/IdPayCard.jsx'
@@ -165,6 +165,7 @@ function ServiceCard({ e, churches, canWrite, setErr, onChanged }) {
   useEffect(() => { load() }, [e.id, e.churchName, e.position]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async ev => {
     ev.preventDefault(); setErr('')
+    if (form.startDate && form.endDate && form.endDate < form.startDate) return setErr(t('The end date cannot be before the start date.'))
     const body = { place: form.place, position: form.position, startDate: form.startDate || null, endDate: form.endDate || null, notes: form.notes }
     try { setList(form.id ? await api('/employee-service/' + form.id, { method: 'PUT', body }) : await api(`/employees/${e.id}/service`, { method: 'POST', body })); setForm(null) } catch (x) { setErr(x.message) }
   }
@@ -199,8 +200,8 @@ function ServiceCard({ e, churches, canWrite, setErr, onChanged }) {
           <div className="grid">
             <div><label>Church or office</label><input list="svc-places" value={form.place} onChange={f('place')} required maxLength={200} autoFocus /></div>
             <div><label>Position</label><PositionSelect value={form.position} onChange={f('position')} /></div>
-            <div><label>From</label><DateInput value={form.startDate} onChange={f('startDate')} /></div>
-            <div><label>Until (leave empty if still serving)</label><DateInput value={form.endDate} onChange={f('endDate')} /></div>
+            <div><label>From</label><DateInput value={form.startDate} onChange={f('startDate')} max={todayStr()} /></div>
+            <div><label>Until (leave empty if still serving)</label><DateInput value={form.endDate} onChange={f('endDate')} min={form.startDate || undefined} max={todayStr()} /></div>
           </div>
           <label>Notes</label><input value={form.notes} onChange={f('notes')} maxLength={1000} />
           <div className="iact"><button className="btn sm">Save</button><button type="button" className="btn ghost sm" onClick={() => setForm(null)}>Cancel</button></div>
@@ -258,8 +259,12 @@ function EduDraft({ items, setItems }) {
 /** Churches and offices served, each with its own position and dates. The same church can appear again with another role. */
 function SvcDraft({ items, setItems, churches }) {
   const [row, setRow] = useState(null)
+  const [bad, setBad] = useState('')
   const f = k => ev => setRow({ ...row, [k]: ev.target.value })
-  const add = () => { if (!row.place.trim()) return; setItems([...items, row]); setRow(null) }
+  const add = () => {
+    if (!row.place.trim()) return
+    if (row.startDate && row.endDate && row.endDate < row.startDate) { return setBad(t('The end date cannot be before the start date.')) }
+    setBad(''); setItems([...items, row]); setRow(null) }
   return (
     <>
       <datalist id="svc-places">{churches.map(c => <option key={c.id} value={c.name} />)}</datalist>
@@ -277,8 +282,9 @@ function SvcDraft({ items, setItems, churches }) {
           <div className="grid">
             <div><label>{t('Church or office')}</label><input list="svc-places" value={row.place} onChange={f('place')} maxLength={200} autoFocus /></div>
             <div><label>{t('Position')}</label><PositionSelect value={row.position} onChange={f('position')} /></div>
-            <div><label>{t('From')}</label><DateInput value={row.startDate} onChange={f('startDate')} /></div>
-            <div><label>{t('Until (leave empty if still serving)')}</label><DateInput value={row.endDate} onChange={f('endDate')} /></div>
+            <div><label>{t('From')}</label><DateInput value={row.startDate} onChange={f('startDate')} max={todayStr()} /></div>
+            {bad && <div className="err" style={{ gridColumn: '1 / -1' }}>{bad}</div>}
+            <div><label>{t('Until (leave empty if still serving)')}</label><DateInput value={row.endDate} onChange={f('endDate')} min={row.startDate || undefined} max={todayStr()} /></div>
           </div>
           <div className="iact"><button type="button" className="btn sm" onClick={add}>{t('Add to the list')}</button><button type="button" className="btn ghost sm" onClick={() => setRow(null)}>{t('Cancel')}</button></div>
         </div>
@@ -548,7 +554,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
           <div className="grid">
             <div><label>Mother’s name</label><input value={form.motherName} onChange={f('motherName')} required maxLength={160} /></div>
             <div><label>Gender</label><select value={form.gender} onChange={f('gender')} required><option value="">—</option><option value="MALE">Male</option><option value="FEMALE">Female</option></select></div>
-            <div><label>Date of birth</label><DateInput value={form.birthDate} onChange={f('birthDate')} required /></div>
+            <div><label>Date of birth</label><DateInput value={form.birthDate} onChange={f('birthDate')} max={todayStr()} required /></div>
             <div><label>Photo</label><input type="file" accept=".jpg,.jpeg,.png,.webp" onChange={e => setPhoto(e.target.files[0] || null)} />{photo && <small className="muted">{photo.name}</small>}</div>
           </div>
           <h3 className="sect">Spiritual life</h3>
@@ -556,7 +562,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
             <div><label>Christian name</label><input value={form.christianName} onChange={f('christianName')} maxLength={120} /></div>
             <div><label>Father confessor</label><input value={form.fatherConfessor} onChange={f('fatherConfessor')} maxLength={160} /></div>
             <div><label>Service in the church</label><select value={form.spiritualRank} onChange={f('spiritualRank')}><option value="">—</option>{Object.entries(SPIRITUAL_RANK).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>
-            <div><label>Ordained on</label><DateInput value={form.ordainedOn} onChange={f('ordainedOn')} /></div>
+            <div><label>Ordained on</label><DateInput value={form.ordainedOn} onChange={f('ordainedOn')} max={todayStr()} /></div>
           </div>
           <h3 className="sect">Work and contact</h3>
           <div className="grid">
@@ -579,7 +585,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
               </div>
             </div>
             <div><label>Email</label><input type="email" value={form.email} onChange={f('email')} maxLength={120} /></div>
-            <div><label>Hired on</label><DateInput value={form.hireDate} onChange={f('hireDate')} /></div>
+            <div><label>Hired on</label><DateInput value={form.hireDate} onChange={f('hireDate')} max={todayStr()} /></div>
             <div><label>Address</label><input value={form.address} onChange={f('address')} maxLength={255} /></div>
             <div><label>Church’s own number (optional)</label><input value={form.churchRef} onChange={f('churchRef')} maxLength={40} /></div>
             {form.id && form.employeeId && <div><label>Card valid until</label><DateInput value={form.idExpiresOn} onChange={f('idExpiresOn')} /></div>}
