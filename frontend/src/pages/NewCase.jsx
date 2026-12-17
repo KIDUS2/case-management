@@ -205,26 +205,36 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
   )
 }
 
+/** A half-written case is kept for this tab (not the files), so switching the language or refreshing never loses it. */
+const DRAFT = 'newcase-draft'
+const readDraft = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT) || 'null') || {} } catch { return {} } }
+const clearDraft = () => { try { sessionStorage.removeItem(DRAFT) } catch { /* private mode */ } }
+
 export default function NewCase({ me, onCreated, onQueued, goChurches }) {
+  const [D] = useState(readDraft)
   const [ref] = useState(newRef)   // identifies this case, so sending it twice never makes two
-  const [complainants, setComplainants] = useState([blankParty()])
-  const [size, setSize] = useState('1')              // 1, 2, 3 or 'many' (more than 3)
-  const [expected, setExpected] = useState(4)         // how many people are expected when the group is big
-  const [rows, setRows] = useState([blankRow(), blankRow(), blankRow()]) // the people after the first, for a big group
+  const [complainants, setComplainants] = useState(D.complainants || [blankParty()])
+  const [size, setSize] = useState(D.size || '1')              // 1, 2, 3 or 'many' (more than 3)
+  const [expected, setExpected] = useState(D.expected || 4)         // how many people are expected when the group is big
+  const [rows, setRows] = useState(D.rows || [blankRow(), blankRow(), blankRow()]) // the people after the first, for a big group
   const many = size === 'many'
-  const [subjects, setSubjects] = useState([])
-  const [issues, setIssues] = useState([blankIssue()])
-  const [notes, setNotes] = useState('')
-  const [letter, setLetter] = useState(false)
-  const [topic, setTopic] = useState('')
+  const [subjects, setSubjects] = useState(D.subjects || [])
+  const [issues, setIssues] = useState(D.issues || [blankIssue()])
+  const [notes, setNotes] = useState(D.notes || '')
+  const [letter, setLetter] = useState(!!D.letter)
+  const [topic, setTopic] = useState(D.topic || '')
   const [charity] = useState(false)   // charity requests have their own page; a case is always an issue
-  const [solved, setSolved] = useState(false)     // sub-city only: already solved at the sub-city
-  const [solution, setSolution] = useState('')
+  const [solved, setSolved] = useState(!!D.solved)     // sub-city only: already solved at the sub-city
+  const [solution, setSolution] = useState(D.solution || '')
   const [churches, setChurches] = useState([])
   const [departments, setDepartments] = useState([])
   const [files, setFiles] = useState([])
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    const h = setTimeout(() => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ complainants, size, expected, rows, subjects, issues, notes, letter, topic, solved, solution })) } catch { /* private mode */ } }, 300)
+    return () => clearTimeout(h)
+  }, [complainants, size, expected, rows, subjects, issues, notes, letter, topic, solved, solution])
   const topics = (OPTION_LISTS.caseTopics || []).filter(x => x.active)
   const sub = me.role === 'SUBCITY'   // a sub-city office submits for review instead of registering
 
@@ -275,8 +285,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       })
       if (many && comp.length < expected && !(await askConfirm(t('Only {a} of {b} people are listed. Save the case now? You can add the others later from the case page.', { a: comp.length, b: expected }), { title: t('Not everyone is listed'), confirmText: t('Save anyway') }))) return
       const subj = subjects.filter(p => p.fullName.trim()).map((p, i) => toPayload(p, t('Person {n} it is about', { n: i + 1 }), false, 's' + i))
-      const bad = issues.findIndex(i => (charity || i.category !== 'UNCLEAR') && !i.description.trim())
-      if (bad >= 0) throw new Problem(charity ? t('Please write what help is needed.') : t('Issue {n}: please describe the cause, or mark it “Not clear yet”.', { n: bad + 1 }), `[data-pk="issue${bad}"]`)
+      if (files.length === 0) throw new Problem(t('Please attach at least one file (the letter, a scan or the evidence). Writing a description is optional.'), '[data-pk="files"]')
       if (!charity && topics.length > 0 && !topic) throw new Problem(t('Please choose the case title / type.'), '[data-pk="topic"]')
       if (sub && solved && !solution.trim()) throw new Problem(t('Please write what the sub-city did to solve it.'), '[data-pk="solution"]')
       setBusy(true)
@@ -293,7 +302,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         // no connection: keep the whole case (documents too) on this device; it is sent by itself when the internet is back
         await queueCase({ id: ref, owner: me.username, path, body, files, label: personName(comp[0]) + (comp.length > 1 ? ' +' + (comp.length - 1) : '') })
         celebrate({ tone: 'wait', title: t('Saved on this device'), message: t('There is no internet right now. The case will be sent by itself when the connection is back. You can keep working.') })
-        onQueued?.(); flush(me.username)
+        clearDraft(); onQueued?.(); flush(me.username)
         return
       }
 
@@ -301,7 +310,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       const failed = []
       for (const f of files) { try { await upload(`/cases/${c.id}/files`, f) } catch (x) { failed.push(f.name + ': ' + x.message) } }
       celebrate({ title: sub ? t('Case submitted') : t('Case registered successfully'), message: personName(comp[0]) + (comp.length > 1 ? ' ' + t('and {n} more', { n: comp.length - 1 }) : '') + ' — ' + (sub ? t('The diocese will review it.') : t('Give this code to the person so they can follow the case.')), code: fmtCode(c.code) })
-      onCreated(c.id, failed)
+      clearDraft(); onCreated(c.id, failed)
     } catch (x) {
       setErr(x.message)
       if (x instanceof Problem) setTimeout(() => flagField(x.sel, x.message.replace(/^[^:]+: /, '')), 0)
@@ -368,7 +377,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
             {!charity && <select value={it.category} onChange={e => setIssue(i, { category: e.target.value })}>
               {catOptions().filter(([k]) => k !== 'CHARITY').map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
             </select>}
-            <textarea data-pk={'issue' + i} rows={3} placeholder={charity ? t('What help does the person need?') : 'Describe the cause…'} value={it.description} maxLength={4000} onChange={e => setIssue(i, { description: e.target.value })} />
+            <textarea data-pk={'issue' + i} rows={3} placeholder={charity ? t('What help does the person need?') : t('Describe the cause (optional)')} value={it.description} maxLength={4000} onChange={e => setIssue(i, { description: e.target.value })} />
             {!sub && departments.length > 0 && (
               <div className="grid" style={{ marginTop: 8 }}>
                 <div><label>Send to a department now? (optional)</label>
@@ -400,8 +409,8 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       </div>
 
       <div className="card">
-        <h2><span className="num">6</span>Documents <small className="inl">(optional)</small></h2>
-        <p className="hint">Attach the letter, scans or evidence. They are saved with the case.</p>
+        <h2><span className="num">6</span>{t('Documents')} <span className="req">*</span></h2>
+        <p className="hint" data-pk="files">{t('Attach the letter, scans or evidence. At least one file is required. They are saved with the case.')}</p>
         {files.map((f, k) => (
           <div className="filerow" key={k}><span className="iicon"><Icon name="file" /></span><div className="grow"><div className="fname">{f.name}</div><small>{fmtSize(f.size)}</small></div>
             <button type="button" className="btn ghost sm" onClick={() => previewFile(null, f.name, f.size, f)}>{t('Preview')}</button>

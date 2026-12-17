@@ -185,7 +185,7 @@ export default function App() {
     return () => { clearInterval(timer); events.forEach(e => window.removeEventListener(e, touch)) }
   }, [user]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const logout = () => { history.replaceState(null, '', location.pathname); saveView(null); localStorage.removeItem('token'); forgetKept(); setUser(null); setPage(null); setOpenId(null); setFresh(null); lastUnread.current = 0; setUnread(0) }
+  const logout = () => { history.replaceState(null, '', location.pathname); saveView(null); try { sessionStorage.removeItem('newcase-draft'); sessionStorage.removeItem('draft') } catch { /* private mode */ } localStorage.removeItem('token'); forgetKept(); setUser(null); setPage(null); setOpenId(null); setFresh(null); lastUnread.current = 0; setUnread(0) }
   const go = key => { setOpenId(null); setFresh(null); setQuery(''); setPage(key) }
   const openCase = (id, isNew = false, failed = []) => { setOpenId(id); setFresh(isNew ? { failed } : null); setPage('cases') }
   const seeAll = q => { setOpenId(null); setFresh(null); setQuery(q); setPage('cases') }
