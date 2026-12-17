@@ -204,14 +204,17 @@ public class CaseService {
         String name = in.fullName().trim();
         String typed = blankToNull(in.employeeId());
         Person person = typed == null ? null : findByAnyId(typed);
+        String sebekaTyped = blankToNull(in.sebekaGubayeNo());
+        // a Sebeka Gubaye number belongs to one person: if we already hold it, that person is reused, never a second one
+        if (person == null && sebekaTyped != null) person = persons.findFirstBySebekaGubayeNoIgnoreCase(sebekaTyped).orElse(null);
         if (person == null) person = persons.findFirstByFullNameIgnoreCaseAndChurchId(name, church.getId()).orElseGet(Person::new);
         if (typed != null && person.getId() == null && !EmployeeIds.looksLikeId(typed)) person.setChurchRef(typed);
         String sebeka = blankToNull(in.sebekaGubayeNo());
         if (sebeka != null) person.setSebekaGubayeNo(sebeka);
         if (role == PartyRole.COMPLAINANT) requireIdNumber(person, in, typed, name);
         person.setFullName(name);
-        String fn = blankToNull(in.firstName()), ln = blankToNull(in.lastName());
-        if (fn != null && ln != null) { person.setFirstName(fn); person.setLastName(ln); } else if (person.getFirstName() == null) person.splitFullName();
+        String fn = blankToNull(in.firstName()), mn = blankToNull(in.middleName()), ln = blankToNull(in.lastName());
+        if (fn != null && ln != null) { person.setFirstName(fn); person.setMiddleName(mn); person.setLastName(ln); } else if (person.getFirstName() == null) person.splitFullName();
         if (in.title() != null) person.setTitle(options.optionalTitle(in.title()));
         person.setChurch(church);
         person.setWorkingStatus(options.requireWorkingStatus(in.workingStatus()));

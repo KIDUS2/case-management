@@ -1287,3 +1287,7 @@ input,select,textarea,button{font-family:inherit}
 
 /* menu entries and case rows are real links so they can open in a new tab */
 a.nav,a.crow{text-decoration:none;box-sizing:border-box}
+
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}@media(max-width:640px){.grid3{grid-template-columns:1fr}}
+
+.sfx-find{padding:6px;position:sticky;top:0;background:var(--card);list-style:none}.sfx-find input{width:100%;min-height:36px}.sfx-none{padding:10px 12px;color:var(--muted);list-style:none}

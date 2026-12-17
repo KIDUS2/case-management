@@ -14,6 +14,7 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
 
     Optional<Person> findFirstByEmployeeIdIgnoreCase(String employeeId);
     Optional<Person> findFirstByChurchRefIgnoreCase(String churchRef);
+    Optional<Person> findFirstBySebekaGubayeNoIgnoreCase(String sebekaGubayeNo);
     Optional<Person> findFirstByFullNameIgnoreCaseAndMotherNameIgnoreCase(String fullName, String motherName);
     List<Person> findByFirstNameIsNull();
     boolean existsByEmployeeId(String employeeId);
@@ -24,7 +25,7 @@ public interface PersonRepository extends JpaRepository<Person, Long> {
             + "or regexp_replace(coalesce(p.extra_phones,''), '[^0-9\\n]', '', 'g') ~ ('(^|\\n)[0-9]*' || :tail || '($|\\n)')", nativeQuery = true)
     List<Long> idsByPhoneTail(@Param("tail") String last9);
 
-    @Query("select p from Person p join fetch p.church where (lower(p.fullName) like :pattern or lower(coalesce(p.employeeId,'')) like :digits or lower(coalesce(p.churchRef,'')) like :pattern or coalesce(p.phone,'') like :pattern or coalesce(p.phone,'') like :digits or lower(coalesce(p.motherName,'')) like :pattern) order by p.fullName")
+    @Query("select p from Person p join fetch p.church where (lower(p.fullName) like :pattern or lower(coalesce(p.employeeId,'')) like :digits or lower(coalesce(p.churchRef,'')) like :pattern or coalesce(p.phone,'') like :pattern or coalesce(p.phone,'') like :digits or lower(coalesce(p.motherName,'')) like :pattern or lower(coalesce(p.sebekaGubayeNo,'')) like :pattern) order by p.fullName")
     List<Person> search(@Param("pattern") String pattern, @Param("digits") String digits, Pageable pageable);
 
     @Query(value = "select p from Person p join fetch p.church c where (:cid is null or c.id = :cid) and (lower(p.fullName) like :q or lower(coalesce(p.employeeId,'')) like :q or lower(coalesce(p.churchRef,'')) like :q or lower(coalesce(p.phone,'')) like :q or lower(coalesce(p.profession,'')) like :q or lower(coalesce(p.motherName,'')) like :q or lower(coalesce(p.christianName,'')) like :q) and (:all = true or p.workingStatus <> 'CHURCH_MEMBER') and (:subCity = '' or c.subCity = :subCity) and (:byAge = false or (p.birthDate is not null and p.birthDate between :bornFrom and :bornTo)) and ((:status = '' and p.workingStatus <> 'LEFT') or p.workingStatus = :status)",

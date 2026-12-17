@@ -12,7 +12,7 @@ import { previewFile } from '../preview.js'
 import { OPTION_LISTS, topicName, applyOptions, personName, titleOptions, splitName, initial, fmtCode, CATEGORY, catOptions, workingOptions, addDays, todayStr, fmtSize, fmtId } from '../ui.js'
 
 const blankIssue = () => ({ category: 'HR', description: '', departmentId: '', returnOn: addDays(todayStr(), 7) })
-const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
+const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', middleName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
 
 function Chips({ options, value, onChange }) {
   return <div className="chips">{Object.entries(options).map(([k, v]) =>
@@ -20,7 +20,8 @@ function Chips({ options, value, onChange }) {
 }
 
 /** What a found person fills into the name fields. */
-const nameOf = m => ({ title: m.title || '', fullName: m.fullName, ...splitName(m.fullName) })
+const split3 = full => { const [a = '', b = '', ...rest] = (full || '').trim().split(/\s+/); return { firstName: a, middleName: b, lastName: rest.join(' ') } }
+const nameOf = m => ({ title: m.title || '', fullName: m.fullName, sebekaGubayeNo: m.sebekaGubayeNo || '', ...split3(m.fullName) })
 
 /** Work status and title: a dropdown, like the other filters. `none` adds an empty first choice. */
 function ChipPicker({ all, value, onChange, none, label }) {
@@ -82,7 +83,7 @@ function AddTitle({ onAdded }) {
 
 function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus, isAdmin, sub, needId }) {
   const [matches, setMatches] = useState([])
-  const setName = patch => { const n = { ...party, ...patch }; set({ ...patch, fullName: [n.firstName, n.lastName].map(x => x.trim()).filter(Boolean).join(' ') }) }
+  const setName = patch => { const n = { ...party, ...patch }; set({ ...patch, fullName: [n.firstName, n.middleName, n.lastName].map(x => x.trim()).filter(Boolean).join(' ') }) }
   const set = patch => onChange({ ...party, ...patch })
 
   useEffect(() => {
@@ -100,6 +101,17 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       const m = await api('/persons/by-employee-id?id=' + encodeURIComponent(id))
       setFound(m); set({ ...nameOf(m), churchName: m.churchName, phone: m.phone || party.phone, extraPhones: m.extraPhones?.length ? m.extraPhones : party.extraPhones, phoneExempt: !!m.phoneExempt, workingStatus: m.workingStatus })
     } catch (x) { setIdMsg(x.message && x.message.includes('valid') ? x.message : t('No one with this number yet. Fill in the details below; a new employee ID is created when the case is saved.')) }
+  }
+
+  const [sebMsg, setSebMsg] = useState(null)
+  const findBySebeka = async () => {
+    const s = (party.sebekaGubayeNo || '').trim(); setSebMsg(null)
+    if (s.length < 3) return
+    try {
+      const r = await api('/persons/lookup?name=' + encodeURIComponent(s))
+      const m = r.find(x => (x.sebekaGubayeNo || '').toLowerCase() === s.toLowerCase())
+      if (m) { setFound(m); setSebMsg(m); set({ ...nameOf(m), sebekaGubayeNo: s, churchName: m.churchName, phone: m.phone || party.phone, extraPhones: m.extraPhones?.length ? m.extraPhones : party.extraPhones, phoneExempt: !!m.phoneExempt, workingStatus: m.workingStatus }) }
+    } catch { /* the person can still be added as new */ }
   }
 
   const [q, setQ] = useState('')
@@ -122,7 +134,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
     <div className="issue" data-pk={pk}>
       <div className="top"><b>{title}</b>{onRemove && <button type="button" className="btn x" onClick={onRemove}>Remove</button>}</div>
       {!sub && <><label>{t('Find an existing person')}</label>
-      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Name, phone or ID number')} maxLength={80} /></>}
+      <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('Name, phone, ID or Sebeka number')} maxLength={80} /></>}
       {hits.length > 0 && <div className="pickbox">{hits.map(m =>
         <button type="button" key={m.id} className="pickrow" onClick={() => pick(m)}>
           <b>{personName(m)}</b><span>{[m.employeeId && fmtId(m.employeeId), m.churchName, m.phone].filter(Boolean).join(' · ')}</span>
@@ -130,8 +142,9 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
       {q.trim().length >= 3 && hits.length === 0 && <small className="muted">{t('No one found. Fill in the details below to add a new person.')}</small>}
       {party.workingStatus === 'CHURCH_MEMBER' ? <>
         <label>{t('Sebeka Gubaye number')}{needId && <span className="req"> *</span>}</label>
-        <input data-f="id" value={party.sebekaGubayeNo || ''} onChange={e => set({ sebekaGubayeNo: e.target.value })} maxLength={40} required={!!needId} placeholder={t('Number on the Sebeka Gubaye card')} />
-        <small className="muted">{t('Asked for people who are not employees.')}</small></>
+        <input data-f="id" value={party.sebekaGubayeNo || ''} onChange={e => { setSebMsg(null); set({ sebekaGubayeNo: e.target.value }) }} onBlur={findBySebeka} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findBySebeka() } }} maxLength={40} required={!!needId} placeholder={t('Number on the Sebeka Gubaye card')} />
+        {sebMsg ? <div className="banner"><b>{t('Already registered with this number:')}</b> {personName(sebMsg)} · {sebMsg.churchName}. {t('The details are filled in. No new person is created.')}</div>
+          : <small className="muted">{t('Required for church members. If the number is already registered, the details are filled in for you.')}</small>}</>
       : sub ? <>
         <label>{t('Employee ID')}</label>
         <input data-f="id" value={party.employeeId} onChange={e => set({ employeeId: e.target.value })} maxLength={40} placeholder="0000 0000 0000" autoCapitalize="characters" /></>
@@ -149,9 +162,10 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
         {titleOptions().length > 0 && <ChipPicker all={titleOptions()} none label={t('Title')} value={party.title} onChange={v => set({ title: v })} />}
         {isAdmin && <AddTitle onAdded={code => set({ title: code })} />}
       </>}
-      <div className="two">
-        <div><label>{t('First name')}</label><input data-f="name" value={party.firstName} onChange={e => setName({ firstName: e.target.value })} maxLength={80} autoFocus={autoFocus} autoComplete="off" /></div>
-        <div><label>{t('Last name')}</label><input data-f="last" value={party.lastName} onChange={e => setName({ lastName: e.target.value })} maxLength={80} autoComplete="off" /></div>
+      <div className="grid3">
+        <div><label>{t('First name')} (ስም) <span className="req">*</span></label><input data-f="name" value={party.firstName} onChange={e => setName({ firstName: e.target.value })} maxLength={80} autoFocus={autoFocus} autoComplete="off" placeholder="ስም" /></div>
+        <div><label>{t('Father’s name')} (የአባት ስም) <span className="req">*</span></label><input data-f="middle" value={party.middleName || ''} onChange={e => setName({ middleName: e.target.value })} maxLength={80} autoComplete="off" placeholder="የአባት ስም" /></div>
+        <div><label>{t('Grandfather’s name')} (የአያት ስም) <span className="req">*</span></label><input data-f="last" value={party.lastName} onChange={e => setName({ lastName: e.target.value })} maxLength={80} autoComplete="off" placeholder="የአያት ስም" /></div>
       </div>
       {party.fullName.trim() && <div className="namecard" aria-live="polite"><span className="avatar sm">{initial(party.fullName)}</span><div><small>{t('Will appear as')}</small><b>{personName(party)}</b></div></div>}
       {exact.map(m => (
@@ -241,8 +255,9 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
     const church = findChurch(p.churchName)
     if (!church) throw new Problem(t('{x}: please choose the church from the list (start typing its name).', { x: label }), at('church'))
     if (!p.phoneExempt && !p.phone.trim()) throw new Problem(t('{x}: please enter a phone number.', { x: label }), at('phone'))
-    if (!p.fromSheet && !p.lastName.trim()) throw new Problem(t('{x}: please enter the last name.', { x: label }), at('last'))
-    const named = p.fromSheet ? {} : { title: p.title || null, firstName: p.firstName.trim(), lastName: p.lastName.trim() }
+    if (!p.fromSheet && !(p.middleName || '').trim()) throw new Problem(t('{x}: please enter the father’s name.', { x: label }), at('middle'))
+    if (!p.fromSheet && !p.lastName.trim()) throw new Problem(t('{x}: please enter the grandfather’s name.', { x: label }), at('last'))
+    const named = p.fromSheet ? {} : { title: p.title || null, firstName: p.firstName.trim(), middleName: (p.middleName || '').trim(), lastName: p.lastName.trim() }
     return { ...named, fullName: p.fullName.trim(), churchId: church.id, phone: p.phone.trim(), email: (p.email || '').trim() || null, messageLang: p.messageLang || 'AM', extraPhones: (p.extraPhones || []).map(x => x.trim()).filter(Boolean), phoneExempt: !!p.phoneExempt, workingStatus: p.workingStatus, employeeId: p.workingStatus === 'CHURCH_MEMBER' ? null : p.employeeId.trim() || null, sebekaGubayeNo: p.workingStatus === 'CHURCH_MEMBER' ? (p.sebekaGubayeNo || '').trim() || null : null }
   }
 

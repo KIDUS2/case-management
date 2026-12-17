@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from 'react'
  * Filter dropdown that matches the date filter: a button that opens a listbox.
  * options: [{ value, label }]; the option whose value is '' is the "no filter" choice.
  */
-export default function Select({ value, onChange, options, label, block = false, className = '' }) {
+export default function Select({ value, onChange, options: allOptions, label, block = false, className = '', searchable: wantSearch }) {
   const [open, setOpen] = useState(false)
+  const [term, setTerm] = useState('')
+  const full = allOptions
+  const searchable = wantSearch ?? allOptions.length > 8   // long lists get a search box
+  const options = searchable && term.trim() ? allOptions.filter(o => String(o.label).toLowerCase().includes(term.trim().toLowerCase())) : allOptions
   const [cur, setCur] = useState(0)
   const box = useRef(null)
   const idx = Math.max(0, options.findIndex(o => String(o.value) === String(value)))
-  const sel = options[idx]
+  const sel = full.find(o => String(o.value) === String(value)) || full[0]
   const active = sel && String(sel.value) !== ''
 
   useEffect(() => {
@@ -19,10 +23,13 @@ export default function Select({ value, onChange, options, label, block = false,
     return () => document.removeEventListener('mousedown', down)
   }, [open])
   useEffect(() => { if (open) setCur(idx) }, [open]) // eslint-disable-line
+  useEffect(() => { if (!open) setTerm('') }, [open])
+  useEffect(() => { setCur(0) }, [term])
 
   const choose = i => { const o = options[i]; if (o) onChange(o.value); setOpen(false) }
   const key = e => {
     if (e.key === 'Escape') { setOpen(false); return }
+    if (e.key === ' ' && e.target.tagName === 'INPUT') return
     const move = d => { e.preventDefault(); if (!open) { setOpen(true); return } setCur(c => Math.min(options.length - 1, Math.max(0, c + d))) }
     if (e.key === 'ArrowDown') move(1)
     else if (e.key === 'ArrowUp') move(-1)
@@ -39,6 +46,8 @@ export default function Select({ value, onChange, options, label, block = false,
       </button>
       {open && (
         <ul className="sfx-list" role="listbox" aria-label={label}>
+          {searchable && <li className="sfx-find" onMouseDown={e => e.stopPropagation()}><input autoFocus value={term} onChange={e => setTerm(e.target.value)} placeholder="Search…" aria-label="Search" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); choose(cur) } }} /></li>}
+          {options.length === 0 && <li className="sfx-none">No match</li>}
           {options.map((o, i) => (
             <li key={String(o.value)} role="option" aria-selected={i === idx} className={(i === idx ? 'sel ' : '') + (i === cur ? 'cur' : '')}
               onMouseEnter={() => setCur(i)} onMouseDown={e => e.preventDefault()} onClick={() => choose(i)}>
