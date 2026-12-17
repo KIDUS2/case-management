@@ -75,6 +75,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const brand = useBrandName()
   const [ready, setReady] = useState(false)
+  const [meErr, setMeErr] = useState('')   // the account could not be loaded although the person is signed in
   const [page, setPage] = useState(() => (new URLSearchParams(location.search).get('emp') ? 'hr' : localStorage.getItem('token') ? parseHash()?.page || readView()?.page || null : null))
   const [openId, setOpenId] = useState(() => (localStorage.getItem('token') ? (parseHash() ? parseHash().openId : readView()?.openId) || null : null))
   // on a phone or tablet the menu is a sideways strip: keep the open page's button in view
@@ -127,7 +128,9 @@ export default function App() {
 
   useEffect(() => {
     if (!localStorage.getItem('token')) return setReady(true)
-    api('/auth/me').then(setUser).catch(() => {}).finally(() => setReady(true))
+    const load = () => api('/auth/me').then(setUser).catch(x => { if (localStorage.getItem('token')) setMeErr(x.message || 'Could not load your account.') }).finally(() => setReady(true))
+    window.__retryMe = () => { setMeErr(''); load() }
+    load()
   }, [])
 
   const refreshUnread = useCallback(async () => {
@@ -193,6 +196,14 @@ export default function App() {
   if (!ready || (user && !optsReady)) return <div className="center">Loading…</div>
   if (verify !== null) return <VerifyLetter start={verify} onBack={() => { setVerify(null); history.replaceState(null, '', location.pathname) }} />
   if (!user && track) return <TrackCase onBack={() => { setTrack(false); history.replaceState(null, '', location.pathname) }} />
+  if (!user && meErr) return (
+    <div className="card" style={{ maxWidth: 520, margin: '12vh auto', padding: 24 }}>
+      <h2>{t('Your account could not be opened')}</h2>
+      <p>{meErr}</p>
+      <p className="hint">{t('You are still signed in. This is usually a slow connection. Try again.')}</p>
+      <div className="iact"><button className="btn" onClick={() => window.__retryMe()}>{t('Try again')}</button> <button className="btn ghost" onClick={() => { localStorage.removeItem('token'); setMeErr(''); location.reload() }}>{t('Sign in again')}</button></div>
+    </div>
+  )
   if (!user) return signIn
     ? <Login onBack={() => setSignIn(false)} onTrack={() => setTrack(true)} onLogin={(t, u) => { localStorage.setItem('token', t); setUser(u) }} />
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />

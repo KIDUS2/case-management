@@ -120,6 +120,7 @@ export function applyOptions(o) {
   OPTION_LISTS.subCities = o.subCities
   OPTION_LISTS.requestTypes = o.requestTypes || []
   OPTION_LISTS.caseTopics = o.caseTopics || []
+  OPTION_LISTS.positions = o.positions || []
 }
 
 /** The administrator, Sera Askiyajie and Papas have full access. */

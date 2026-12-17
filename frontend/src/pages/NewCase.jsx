@@ -176,7 +176,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
         </div>
       ))}
       <div className="grid">
-        <div><label>Church</label><input data-f="church" list="church-list" value={party.churchName} onChange={e => set({ churchName: e.target.value })} placeholder="Start typing…" />
+        <div><label>{t('Church')} <span className="req">*</span></label><input data-f="church" list="church-list" value={party.churchName} onChange={e => set({ churchName: e.target.value })} placeholder="Start typing…" />
           {chosen && <small className={'subnote' + (chosen.subCity ? '' : ' warn')}>{chosen.subCity ? t('Sub-city: {x}', { x: chosen.subCity }) : t('Sub-city not set for this church yet. Ask the administrator to set it in Churches.')}</small>}</div>
         <div><label>{t('Phone number')}{!party.phoneExempt && <span className="req"> *</span>}</label>
           <input data-f="phone" value={party.phone} onChange={e => set({ phone: e.target.value })} inputMode="tel" maxLength={40} required={!party.phoneExempt} placeholder="09…" /></div>
@@ -319,6 +319,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
 
   return (
     <form onSubmit={submit} noValidate>
+      <p className="hint legend"><span className="req">*</span> {t('means required. Everything else is optional.')}</p>
       <h1>{sub ? t('Submit a case') : 'Register a case'}</h1>
       <p className="muted">{sub ? t('Cases from {x} are sent to the diocese for review. You will be told when it is accepted or returned.', { x: me.subCity || '' }) : 'Listen first, then record. A short code is created when you save.'}</p>
       {err && <div className="err">{err}</div>}

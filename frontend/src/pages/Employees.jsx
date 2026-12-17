@@ -6,7 +6,7 @@ import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
 import { api, upload, blob, downloadPath } from '../api.js'
 import { t, locale } from '../i18n.js'
-import { SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
+import { OPTION_LISTS, SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
 import { printIdCard, SPIRITUAL_RANK } from '../idcard.js'
 import LettersCard from '../components/LettersCard.jsx'
 import IdPayCard from '../components/IdPayCard.jsx'
@@ -15,6 +15,18 @@ import { readSheetFile, gridFromText, downloadCsv, SHEET_ACCEPT } from '../sheet
 
 const fmtDay = fmtDayFull
 const DOC_KINDS = ['Appointment letter', 'Certificate', 'ID copy', 'Contract', 'Recommendation', 'Medical', 'Other']
+function PositionSelect({ value, onChange, ...rest }) {
+  const list = (OPTION_LISTS.positions || []).filter(x => x.active)
+  const labels = list.map(x => x.label)
+  return (
+    <select value={value || ''} onChange={onChange} {...rest}>
+      <option value="">{t('— choose —')}</option>
+      {value && !labels.includes(value) && <option value={value}>{value}</option>}
+      {list.map(x => <option key={x.code} value={x.label}>{x.label}</option>)}
+    </select>
+  )
+}
+
 const blank = { title: '', churchRef: '', firstName: '', middleName: '', lastName: '', motherName: '', churchName: '', phone: '', extraPhones: [], phoneExempt: false, salary: '', email: '', profession: '', position: '', gender: '', birthDate: '', hireDate: '', address: '', notes: '', christianName: '', fatherConfessor: '', spiritualRank: '', ordainedOn: '', idExpiresOn: '', workingStatus: 'ACTIVE_EMPLOYEE' }
 const COLS = ['churchRef', 'firstName', 'middleName', 'lastName', 'motherName', 'church', 'phone', 'email', 'profession', 'position', 'gender', 'birthDate', 'hireDate', 'address', 'christianName', 'fatherConfessor']
 
@@ -186,7 +198,7 @@ function ServiceCard({ e, churches, canWrite, setErr, onChanged }) {
         <form className="panel" onSubmit={save}>
           <div className="grid">
             <div><label>Church or office</label><input list="svc-places" value={form.place} onChange={f('place')} required maxLength={200} autoFocus /></div>
-            <div><label>Position</label><input value={form.position} onChange={f('position')} maxLength={160} /></div>
+            <div><label>Position</label><PositionSelect value={form.position} onChange={f('position')} /></div>
             <div><label>From</label><DateInput value={form.startDate} onChange={f('startDate')} /></div>
             <div><label>Until (leave empty if still serving)</label><DateInput value={form.endDate} onChange={f('endDate')} /></div>
           </div>
@@ -264,7 +276,7 @@ function SvcDraft({ items, setItems, churches }) {
         <div className="panel">
           <div className="grid">
             <div><label>{t('Church or office')}</label><input list="svc-places" value={row.place} onChange={f('place')} maxLength={200} autoFocus /></div>
-            <div><label>{t('Position')}</label><input value={row.position} onChange={f('position')} maxLength={160} /></div>
+            <div><label>{t('Position')}</label><PositionSelect value={row.position} onChange={f('position')} /></div>
             <div><label>{t('From')}</label><DateInput value={row.startDate} onChange={f('startDate')} /></div>
             <div><label>{t('Until (leave empty if still serving)')}</label><DateInput value={row.endDate} onChange={f('endDate')} /></div>
           </div>
@@ -551,7 +563,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
             <div><label>Church</label><input list="emp-church-list" value={form.churchName} onChange={f('churchName')} required placeholder="Start typing…" disabled={!!form.id} />{form.id && <small className="muted">{t('To move this person to another church, ask for a transfer in HR > Transfers.')}</small>}</div>
             <div><label>Working status</label><select value={form.workingStatus} onChange={f('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
-            <div><label>Position at the church</label><input value={form.position} onChange={f('position')} maxLength={120} /></div>
+            <div><label>Position at the church</label><PositionSelect value={form.position} onChange={f('position')} /></div>
             {isFull(me.role) && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
             <div><label>{t('Phone number')}{!form.phoneExempt && <span className="req"> *</span>}</label><input value={form.phone} onChange={f('phone')} inputMode="tel" maxLength={40} required={!form.phoneExempt} /></div>
             <div className="span">

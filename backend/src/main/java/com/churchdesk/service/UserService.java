@@ -93,6 +93,11 @@ public class UserService {
         boolean self = u.getUsername().equals(actingUsername);
         if (self && ((r.active() != null && !r.active()) || (r.role() != null && r.role() != Role.ADMIN)))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You can’t deactivate or demote your own account");
+        boolean actorIsAdmin = repo.findByUsername(actingUsername).map(a -> a.getRole() == Role.ADMIN).orElse(false);
+        // the role, the department and the job title are set by the administrator only
+        if (!actorIsAdmin && ((r.role() != null && r.role() != u.getRole()) || (r.jobTitle() != null && !java.util.Objects.equals(blank(r.jobTitle()), blank(u.getJobTitle())))
+                || (r.departmentId() != null && (u.getDepartment() == null || !r.departmentId().equals(u.getDepartment().getId())))))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can change a role, a department or a job title.");
         if (r.fullName() != null && !r.fullName().isBlank()) u.setFullName(r.fullName().trim());
         Role role = r.role() != null ? r.role() : u.getRole();
         Long deptId = r.departmentId() != null ? r.departmentId() : (u.getDepartment() == null ? null : u.getDepartment().getId());
@@ -112,7 +117,8 @@ public class UserService {
     public UserDto updateProfile(AppUser who, AccountProfileRequest r) {
         AppUser u = repo.findById(who.getId()).orElseThrow();
         u.setFullName(r.fullName().trim());
-        u.setPhone(blank(r.phone())); u.setEmail(blank(r.email())); u.setJobTitle(blank(r.jobTitle()));
+        u.setPhone(blank(r.phone())); u.setEmail(blank(r.email()));
+        if (who.getRole() == Role.ADMIN) u.setJobTitle(blank(r.jobTitle()));   // the job title is the administrator's to set
         return UserDto.of(u);
     }
 

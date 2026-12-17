@@ -118,7 +118,7 @@ export default function Users({ me }) {
             <h2>Edit details</h2>
             <div className="grid">
               <div><label>Full name</label><input value={edit.fullName} onChange={e => setEdit({ ...edit, fullName: e.target.value })} /></div>
-              <div><label>Job title</label><input value={edit.jobTitle} onChange={e => setEdit({ ...edit, jobTitle: e.target.value })} /></div>
+              <div><label>Job title</label><input disabled={me.role !== 'ADMIN'} value={edit.jobTitle} onChange={e => setEdit({ ...edit, jobTitle: e.target.value })} /></div>
               <div><label>Phone</label><input value={edit.phone} onChange={e => setEdit({ ...edit, phone: e.target.value })} inputMode="tel" /></div>
               <div><label>Email</label><input type="email" value={edit.email} onChange={e => setEdit({ ...edit, email: e.target.value })} /></div>
             </div>

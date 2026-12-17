@@ -43,10 +43,10 @@ export default function Account({ me, onUser }) {
           <h2>Profile</h2>
           {pErr && <div className="err">{pErr}</div>}{pOk && <div className="okmsg">{pOk}</div>}
           <label>Full name</label><input value={p.fullName} onChange={set('fullName')} required maxLength={120} />
-          <label>Job title</label><input value={p.jobTitle} onChange={set('jobTitle')} maxLength={120} placeholder="e.g. Finance officer" />
+          <label>Job title</label><input value={p.jobTitle} onChange={set('jobTitle')} maxLength={120} placeholder="e.g. Finance officer" disabled={me.role !== 'ADMIN'} />
           <label>Phone</label><input value={p.phone} onChange={set('phone')} inputMode="tel" maxLength={40} />
           <label>Email</label><input type="email" value={p.email} onChange={set('email')} maxLength={120} />
-          <small style={{ marginTop: 10 }}>Your username, role and department are set by the administrator.</small>
+          <small style={{ marginTop: 10 }}>Your username, role, department and job title are set by the administrator.</small>
           <button className="btn" disabled={pBusy}>{pBusy ? 'Saving…' : 'Save profile'}</button>
         </form>
         <form className="card" onSubmit={submit}>

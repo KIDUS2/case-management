@@ -314,6 +314,7 @@ const SECTIONS = [
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
   { key: 'messages', icon: '', title: 'Messages', desc: 'Email, text messages and case checking' },
   { key: 'cases', icon: '', title: 'Cases and issues', desc: 'Types of issue, time per type, titles, work status' },
+  { key: 'hr', icon: '', title: 'People (HR)', desc: 'Positions people hold in a church' },
   { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
   { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
   { key: 'money', icon: '', title: 'Church income and fees', desc: 'Optional: church share and ID card fees' },
@@ -353,6 +354,9 @@ export default function Settings() {
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
+          {sec === 'hr' && <>
+            {lists && ed('POSITION', 'Positions', 'The choices shown for “Position” on an employee. Add your own, rename or switch one off. Positions already used by people cannot be deleted.', lists.positions)}
+          </>}
           {sec === 'cases' && <>
             <RoutingSettings setErr={setErr} setOk={setOk} />
             {lists && ed('CASE_TOPIC', 'Case title / type', 'The first choice when registering a case: what the visit is about. Add your own, rename, switch one off or delete one that was never used.', lists.caseTopics)}
