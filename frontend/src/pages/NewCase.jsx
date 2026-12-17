@@ -100,7 +100,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
     try {
       const m = await api('/persons/by-employee-id?id=' + encodeURIComponent(id))
       setFound(m); set({ ...nameOf(m), churchName: m.churchName, phone: m.phone || party.phone, extraPhones: m.extraPhones?.length ? m.extraPhones : party.extraPhones, phoneExempt: !!m.phoneExempt, workingStatus: m.workingStatus })
-    } catch (x) { setIdMsg(x.message && x.message.includes('valid') ? x.message : t('No one with this number yet. Fill in the details below; a new employee ID is created when the case is saved.')) }
+    } catch (x) { setIdMsg(x.message && x.message.startsWith('No employee') ? t('No one with this number yet. Fill in the details below; a new employee ID is created when the case is saved.') : (x.message || t('Something went wrong. Please try again.'))) }
   }
 
   const [sebMsg, setSebMsg] = useState(null)

@@ -417,6 +417,7 @@ public class CaseService {
     }
 
     /** Typing an employee ID brings back everything we know about that person. */
+    @Transactional(readOnly = true)
     public PersonInfo byEmployeeId(String id) {
         if (id == null || id.isBlank()) return null;
         if (EmployeeIds.looksLikeId(id) && !EmployeeIds.isValid(id))
