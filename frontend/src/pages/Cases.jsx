@@ -234,7 +234,7 @@ function ReviewBanner({ c, me, onChange, setErr }) {
 }
 
 /** Who may fix a typing mistake: the administrator any time; officers and reception until the case is finished. */
-const canFixCase = (me, c) => isFull(me.role) || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED')
+const canFixCase = (me, c) => me.role !== 'ADMIN' && (isFull(me.role) || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED'))
 
 function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
   const [f, setF] = useState({
@@ -351,14 +351,15 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const atSub = c.reviewStatus === 'AT_SUBCITY'   // the sub-city is handling it with its own departments
   const desk = isStaff(me.role) || (me.role === 'SUBCITY' && atSub)
   const held = !!c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && !atSub   // not reviewed yet: nothing moves
-  const canRefer = desk && !done && !held
+  const ro = me.role === 'ADMIN' // IT administrators may look at cases but never change them
+  const canRefer = !ro && desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
-  const canResolve = !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
-  const canCourt = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
-  const canHold = !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
+  const canResolve = !ro && !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
+  const canCourt = !ro && ['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
+  const canHold = !ro && !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
-  const canPassUp = !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
+  const canPassUp = !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 
@@ -431,7 +432,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         {i.courtAt && (
           <div className="courtbox">{t('In court since {d} ·', { d: fmtDate(i.courtAt) })}{' '}
             {i.courtAckAt ? <b>{t('acknowledged by @{u}', { u: i.courtAckBy })}</b> : <b className="warn">waiting for the admin to acknowledge</b>}
-            {isFull(me.role) && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
+            {!ro && isFull(me.role) && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
           </div>
         )}
         <div className="iact">
@@ -439,11 +440,11 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
           {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
           {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>{t('Set aside for now')}</button>}
-          {i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
+          {!ro && i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
           {canPassUp && <button className="btn ghost sm" onClick={() => open('passup')}>{upTo === 2 ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
           {canCourt && <button className="btn court sm" onClick={() => open('court')}>Take to court</button>}
-          {isFull(me.role) && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '' + t('Mark urgent')}</button>}
-          {isFull(me.role) && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>{t('Weight')}
+          {!ro && isFull(me.role) && !done && i.departmentId && i.status === 'REFERRED' && <button className="btn ghost sm" disabled={busy} onClick={toggleUrgent}>{i.priority === 'URGENT' ? '↩ ' + t('Remove urgent') : '' + t('Mark urgent')}</button>}
+          {!ro && isFull(me.role) && !done && <label className="wtpick" title={t('How much time this case takes. Heavier cases are served first.')}>{t('Weight')}
             <select value={i.weight || 1} disabled={busy} onChange={e => changeWeight(e.target.value)}>{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}</option>)}</select></label>}
           {(desk || me.role === 'DEPARTMENT') && <label className="btn ghost sm" style={{ margin: 0, cursor: 'pointer', display: 'inline-flex', alignItems: 'center' }}>Attach file<input type="file" multiple hidden disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={attach} /></label>}
         </div>

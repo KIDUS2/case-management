@@ -39,6 +39,15 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.getWriter().write("{\"message\":\"Please choose your own password first.\"}");
                         return;
                     }
+                    // the IT administrator may read cases but never change them (no overlap with the case roles)
+                    String m = req.getMethod();
+                    boolean write = !(m.equals("GET") || m.equals("HEAD") || m.equals("OPTIONS"));
+                    if (write && u.getRole() == com.churchdesk.enums.Role.ADMIN && isCaseWork(path)) {
+                        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"The administrator can view cases but cannot change them.\"}");
+                        return;
+                    }
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
                     SecurityContextHolder.getContext().setAuthentication(auth);
@@ -46,5 +55,13 @@ public class JwtFilter extends OncePerRequestFilter {
             } catch (Exception ignored) { /* invalid or expired token: stay unauthenticated */ }
         }
         chain.doFilter(req, res);
+    }
+
+    /** Case work = anything under /api/cases or the department inbox or appointments, except case-access control and appointment settings. */
+    private static boolean isCaseWork(String path) {
+        if (path.startsWith("/api/cases")) return !path.contains("/access");
+        if (path.startsWith("/api/inbox")) return true;
+        if (path.startsWith("/api/appointments")) return !path.startsWith("/api/appointments/settings");
+        return false;
     }
 }
