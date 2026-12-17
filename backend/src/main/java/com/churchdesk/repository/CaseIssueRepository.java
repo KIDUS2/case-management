@@ -41,4 +41,11 @@ public interface CaseIssueRepository extends JpaRepository<CaseIssue, Long> {
     Page<CaseIssue> findAtLevel(@Param("min") int min, @Param("max") int max, @Param("resolved") IssueStatus resolved, @Param("from") java.time.Instant from, @Param("to") java.time.Instant to, Pageable pageable);
 
     long countByDepartmentIdAndStatus(Long departmentId, IssueStatus status);
+
+    /** Issues of a case that have already left the reception desk (sent to a department or passed up) or are finished. */
+    @Query("select count(i) from CaseIssue i where i.churchCase.id = :caseId and (i.status <> com.churchdesk.enums.IssueStatus.NEW or i.handlerLevel > 0 or i.department is not null)")
+    long countLeftDesk(@Param("caseId") Long caseId);
+
+    @Query("select count(i) from CaseIssue i where i.id = :issueId and (i.status <> com.churchdesk.enums.IssueStatus.NEW or i.handlerLevel > 0 or i.department is not null)")
+    long issueLeftDesk(@Param("issueId") Long issueId);
 }

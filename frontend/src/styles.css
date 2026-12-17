@@ -1284,3 +1284,6 @@ input,select,textarea,button{font-family:inherit}
   .btn{max-width:100%}
   table{font-size:.9rem}
 }
+
+/* menu entries and case rows are real links so they can open in a new tab */
+a.nav,a.crow{text-decoration:none;box-sizing:border-box}

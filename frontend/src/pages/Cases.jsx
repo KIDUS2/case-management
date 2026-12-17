@@ -77,7 +77,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
         {data.items.map(c => {
           const pct = c.issueCount ? Math.round((c.resolvedCount / c.issueCount) * 100) : 0
           return (
-            <button key={c.id} role="row" className={'crow ' + STATUS[c.status].cls} onClick={() => onOpen(c.id)}>
+            <a key={c.id} role="row" href={'#/cases/' + c.id} className={'crow ' + STATUS[c.status].cls} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onOpen(c.id) }}>
               <span className="c-case">
                 <span className="avatar">{initial(c.complainants[0])}</span>
                 <span className="grow">
@@ -102,7 +102,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
               </span>
               <span className="c-wait">{c.status !== 'RESOLVED' ? <Waiting since={c.createdAt} /> : <small>—</small>}</span>
               <span className="c-date"><small>{fmtDate(c.createdAt)}</small></span>
-            </button>
+            </a>
           )
         })}
         {!loading && !data.items.length && (
@@ -352,7 +352,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const desk = isStaff(me.role) || (me.role === 'SUBCITY' && atSub)
   const held = !!c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && !atSub   // not reviewed yet: nothing moves
   const ro = me.role === 'ADMIN' // IT administrators may look at cases but never change them
-  const canRefer = !ro && desk && !done && !held
+  const recLocked = me.role === 'RECEPTION' && (i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId) // left the reception desk: look only
+  const canRefer = !ro && !recLocked && desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
   const canResolve = !ro && !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
@@ -775,7 +776,8 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const [departments, setDepartments] = useState([])
   const [churches, setChurches] = useState([])
   const [tab, setTab] = useState('overview')
-  const desk = isStaff(me.role) && me.role !== 'DEPARTMENT'
+  const recLocked = me.role === 'RECEPTION' && (c.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)
+  const desk = isStaff(me.role) && me.role !== 'DEPARTMENT' && !recLocked
   const [openFix, setOpenFix] = useState(null)
   const fixCtx = { c, me, churches, onChange: setC, setErr, openId: openFix, setOpenId: setOpenFix }
 

@@ -215,11 +215,11 @@ export default function App() {
           {items.map((n, i) => (
             <Fragment key={n.key}>
             {n.group !== items[i - 1]?.group && GROUP[n.group] && <div className="navhead">{t(GROUP[n.group])}</div>}
-            <button className={'nav' + (current === n.key ? ' on' : '')} onClick={() => go(n.key)}>
+            <a href={'#/' + n.key} className={'nav' + (current === n.key ? ' on' : '')} onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); go(n.key) }}>
               <span className="nlabel">{user.role === 'SUBCITY' && n.subLabel ? n.subLabel : n.label}</span>
               {n.badge === true && (isFull(user.role) ? counts.general : unread) > 0 && <span className="nbadge">{Math.min(isFull(user.role) ? counts.general : unread, 99)}</span>}
               {n.badge === 'sub' && counts.subCity > 0 && <span className="nbadge sub">{Math.min(counts.subCity, 99)}</span>}
-            </button>
+            </a>
             </Fragment>
           ))}
         </nav>

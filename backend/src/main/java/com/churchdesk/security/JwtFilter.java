@@ -18,8 +18,9 @@ import com.churchdesk.repository.UserRepository;
 public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserRepository users;
+    private final com.churchdesk.repository.CaseIssueRepository issues;
 
-    public JwtFilter(JwtService jwt, UserRepository users) { this.jwt = jwt; this.users = users; }
+    public JwtFilter(JwtService jwt, UserRepository users, com.churchdesk.repository.CaseIssueRepository issues) { this.jwt = jwt; this.users = users; this.issues = issues; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
@@ -48,6 +49,13 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.getWriter().write("{\"message\":\"The administrator can view cases but cannot change them.\"}");
                         return;
                     }
+                    // reception may change a case only while it is still with the desk; after that only the department and Sera Askiyajie can
+                    if (write && u.getRole() == com.churchdesk.enums.Role.RECEPTION && receptionLocked(path)) {
+                        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.\"}");
+                        return;
+                    }
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null,
                             List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
                     SecurityContextHolder.getContext().setAuthentication(auth);
@@ -63,5 +71,19 @@ public class JwtFilter extends OncePerRequestFilter {
         if (path.startsWith("/api/inbox")) return true;
         if (path.startsWith("/api/appointments")) return !path.startsWith("/api/appointments/settings");
         return false;
+    }
+
+    private static final java.util.regex.Pattern ISSUE_PATH = java.util.regex.Pattern.compile("^/api/cases/(\\d+)/issues/(\\d+)(/.*)?$");
+    private static final java.util.regex.Pattern CASE_PATH = java.util.regex.Pattern.compile("^/api/cases/(\\d+)(/.*)?$");
+
+    /** True when this change is on a case (or issue) that has already left the reception desk. */
+    private boolean receptionLocked(String path) {
+        var im = ISSUE_PATH.matcher(path);
+        if (im.matches()) return issues.issueLeftDesk(Long.valueOf(im.group(2))) > 0;
+        var cm = CASE_PATH.matcher(path);
+        if (!cm.matches()) return false;
+        String rest = cm.group(2) == null ? "" : cm.group(2);
+        if (rest.equals("/arrived") || rest.startsWith("/sms")) return false;   // marking Arrived and resending the case number stay open
+        return issues.countLeftDesk(Long.valueOf(cm.group(1))) > 0;
     }
 }
