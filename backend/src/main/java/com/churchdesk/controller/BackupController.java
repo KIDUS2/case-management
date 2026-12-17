@@ -23,6 +23,14 @@ public class BackupController {
 
     @GetMapping public BackupService.Status status() { return backups.status(); }
 
+    @GetMapping("/schedule") public BackupService.Schedule schedule() { return backups.schedule(); }
+
+    @PutMapping("/schedule") @PreAuthorize("hasRole('ADMIN')")
+    public BackupService.Schedule saveSchedule(@RequestBody BackupService.Schedule s, Authentication auth) {
+        try { var saved = backups.saveSchedule(s); audit.record(auth.getName(), "BACKUP_SCHEDULE", "backup", "schedule", (saved.enabled() ? String.join(",", saved.days()) + " at " + saved.time() : "off") + ", keep " + saved.keepDays() + " days"); return saved; }
+        catch (IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage()); }
+    }
+
     @PostMapping("/run")
     public BackupService.Status run(Authentication auth) {
         try { backups.run(auth.getName()); }

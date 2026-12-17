@@ -30,13 +30,13 @@ public class AppointmentController {
     }
 
     /** Which days have spots left, starting from today (or the given day). */
-    @GetMapping("/appointments/days") @PreAuthorize(STAFF)
+    @GetMapping("/appointments/days") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','SUBCITY')")
     public List<AppointmentDay> days(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                      @RequestParam(defaultValue = "21") int count) {
         return appointments.days(from, count);
     }
 
-    @GetMapping("/appointments/settings") @PreAuthorize(STAFF)
+    @GetMapping("/appointments/settings") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','SUBCITY')")
     public AppointmentSettingsDto settings() { return appointments.currentSettings(sms.mode(), sms.emailMode()); }
 
     @PutMapping("/appointments/settings") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")

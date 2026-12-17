@@ -201,6 +201,8 @@ public class CaseService {
     private int addParty(ChurchCase c, PartyIn in, PartyRole role, int order, Set<String> seen, AppUser actor) {
         Church church = churches.findById(in.churchId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please choose a church from the list for " + in.fullName().trim()));
+        if (actor.getRole() == Role.SUBCITY && !java.util.Objects.equals(actor.getSubCity(), church.getSubCity()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A sub-city office can file cases only for churches of its own sub-city (" + church.getName() + " belongs to another).");
         String name = in.fullName().trim();
         String typed = blankToNull(in.employeeId());
         Person person = typed == null ? null : findByAnyId(typed);

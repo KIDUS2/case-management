@@ -420,7 +420,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         {canFixCase(me, c) && !fixing && !(done && !isFull(me.role)) && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>{t('Correct')}</button>}
         {fixing && <FixIssue c={c} i={i} onChange={onChange} onClose={() => setFixing(false)} setErr={setErr} />}
         {i.held && !done && <div className="holdbox">{t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
-        {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
+        {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.handlerLevel >= 2 ? ' by Papas (final decision)' : i.handlerLevel === 1 ? ' by Sera Askiyajie' : i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
         {myFiles.length > 0 && (
           <div style={{ marginTop: 8 }}>
             {myFiles.map(f => (

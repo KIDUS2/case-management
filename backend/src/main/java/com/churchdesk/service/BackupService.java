@@ -39,9 +39,11 @@ public class BackupService {
     private final String pgDump, schedule, dbUrl, dbUser, dbPass;
     private final boolean enabled;
     private final AuditService audit;
+    private final SettingService settings;
+    private volatile java.time.LocalDate lastAutoDay;
     private volatile Instant lastOk; private volatile String lastBy, lastError;
 
-    public BackupService(AuditService audit,
+    public BackupService(AuditService audit, SettingService settings,
                          @Value("${app.backup.enabled:true}") boolean enabled,
                          @Value("${app.backup.dir:./backups}") String dir,
                          @Value("${app.backup.copy-to:}") String copyTo,
@@ -52,18 +54,44 @@ public class BackupService {
                          @Value("${spring.datasource.url}") String dbUrl,
                          @Value("${spring.datasource.username}") String dbUser,
                          @Value("${spring.datasource.password}") String dbPass) {
-        this.audit = audit; this.enabled = enabled; this.keepDays = Math.max(1, keepDays); this.schedule = schedule; this.pgDump = pgDump;
+        this.audit = audit; this.settings = settings; this.enabled = enabled; this.keepDays = Math.max(1, keepDays); this.schedule = schedule; this.pgDump = pgDump;
         this.dir = Path.of(dir).toAbsolutePath().normalize();
         this.copyTo = copyTo == null || copyTo.isBlank() ? null : Path.of(copyTo).toAbsolutePath().normalize();
         this.uploads = Path.of(uploads).toAbsolutePath().normalize();
         this.dbUrl = dbUrl; this.dbUser = dbUser; this.dbPass = dbPass;
     }
 
-    /** Runs every night, at 02:00 Addis Ababa time unless app.backup.cron says otherwise. */
-    @Scheduled(cron = "${app.backup.cron:0 0 2 * * *}", zone = "Africa/Addis_Ababa")
-    public void nightly() {
-        if (!enabled) return;
-        try { run("system"); } catch (Exception e) { log.error("Nightly backup failed: {}", e.getMessage()); }
+    public static final java.util.List<String> DAYS = java.util.List.of("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN");
+    public record Schedule(boolean enabled, String time, java.util.List<String> days, int keepDays) {}
+
+    /** The schedule the administrator set in Settings; until then every night at 02:00. */
+    public Schedule schedule() {
+        String days = settings.get("backup.days", String.join(",", DAYS));
+        java.util.List<String> list = java.util.Arrays.stream(days.split(",")).map(String::trim).filter(DAYS::contains).toList();
+        return new Schedule(!"false".equals(settings.get("backup.enabled", enabled ? "true" : "false")), settings.get("backup.time", "02:00"), list, settings.getInt("backup.keepDays", keepDays));
+    }
+
+    public Schedule saveSchedule(Schedule s) {
+        if (s.time() == null || !s.time().matches("([01]\\d|2[0-3]):[0-5]\\d")) throw new IllegalArgumentException("Write the time as hours and minutes, for example 02:00");
+        java.util.List<String> days = s.days() == null ? java.util.List.of() : s.days().stream().filter(DAYS::contains).distinct().toList();
+        if (s.enabled() && days.isEmpty()) throw new IllegalArgumentException("Choose at least one day");
+        if (s.keepDays() < 1 || s.keepDays() > 3650) throw new IllegalArgumentException("Keep backups for 1 to 3650 days");
+        settings.put("backup.enabled", s.enabled() ? "true" : "false"); settings.put("backup.time", s.time());
+        settings.put("backup.days", String.join(",", days)); settings.put("backup.keepDays", String.valueOf(s.keepDays()));
+        return schedule();
+    }
+
+    /** Looks every minute whether it is time for the backup the administrator scheduled (Addis Ababa time). */
+    @Scheduled(cron = "0 * * * * *", zone = "Africa/Addis_Ababa")
+    public void tick() {
+        Schedule s = schedule();
+        if (!s.enabled()) return;
+        java.time.ZonedDateTime now = java.time.ZonedDateTime.now(java.time.ZoneId.of("Africa/Addis_Ababa"));
+        String day = DAYS.get(now.getDayOfWeek().getValue() - 1);
+        String hm = String.format("%02d:%02d", now.getHour(), now.getMinute());
+        if (!s.days().contains(day) || !hm.equals(s.time()) || now.toLocalDate().equals(lastAutoDay)) return;
+        lastAutoDay = now.toLocalDate();
+        try { run("system"); } catch (Exception e) { log.error("Scheduled backup failed: {}", e.getMessage()); }
     }
 
     /** Makes one backup set now. Returns its files. */
@@ -114,7 +142,7 @@ public class BackupService {
     private void prune() throws IOException {
         List<Path> dumps;
         try (Stream<Path> s = Files.list(dir)) { dumps = s.filter(p -> p.getFileName().toString().endsWith(".dump")).sorted(Comparator.comparing(p -> p.getFileName().toString())).toList(); }
-        Instant limit = Instant.now().minusSeconds(keepDays * 86400L);
+        Instant limit = Instant.now().minusSeconds(schedule().keepDays() * 86400L);
         for (int i = 0; i < dumps.size() - 3; i++) {
             Path d = dumps.get(i);
             if (Files.getLastModifiedTime(d).toInstant().isBefore(limit)) {
@@ -135,7 +163,8 @@ public class BackupService {
         if (Files.isDirectory(dir)) try (Stream<Path> s = Files.list(dir)) { s.filter(p -> NAME.matcher(p.getFileName().toString()).matches()).map(this::item).forEach(items::add); } catch (IOException ignored) { }
         items.sort(Comparator.comparing(Item::createdAt).reversed());
         Instant ok = lastOk != null ? lastOk : items.stream().filter(i -> "database".equals(i.kind())).map(Item::createdAt).findFirst().orElse(null);
-        return new Status(enabled, dir.toString(), copyTo == null ? null : copyTo.toString(), schedule, keepDays, ok, lastBy, lastError, items);
+        Schedule sc = schedule();
+        return new Status(sc.enabled(), dir.toString(), copyTo == null ? null : copyTo.toString(), sc.days().size() == 7 ? "Every day at " + sc.time() : String.join(", ", sc.days()) + " at " + sc.time(), sc.keepDays(), ok, lastBy, lastError, items);
     }
 
     /** The file for a download. Only names this service made are accepted. */

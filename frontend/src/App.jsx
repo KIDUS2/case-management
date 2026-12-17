@@ -33,7 +33,7 @@ import SearchBar from './components/SearchBar.jsx'
 import Bell from './components/Bell.jsx'
 import Prefs from './components/Prefs.jsx'
 import { notify } from './dialog.js'
-import { t } from './i18n.js'
+import { t, onLang } from './i18n.js'
 
 const IDLE_MINUTES = 30 // sign out after this long without use (the token itself lasts 8 hours at most)
 
@@ -75,6 +75,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const brand = useBrandName()
   const [ready, setReady] = useState(false)
+  const [, langTick] = useState(0)   // bumped when the language is switched, so every screen draws again in the new language
   const [meErr, setMeErr] = useState('')   // the account could not be loaded although the person is signed in
   const [page, setPage] = useState(() => (new URLSearchParams(location.search).get('emp') ? 'hr' : localStorage.getItem('token') ? parseHash()?.page || readView()?.page || null : null))
   const [openId, setOpenId] = useState(() => (localStorage.getItem('token') ? (parseHash() ? parseHash().openId : readView()?.openId) || null : null))
@@ -125,6 +126,11 @@ export default function App() {
     if (!user) { setOptsReady(false); return }
     api('/options').then(applyOptions).catch(() => {}).finally(() => setOptsReady(true))
   }, [user])
+
+  useEffect(() => onLang(() => {
+    langTick(n => n + 1)
+    if (localStorage.getItem('token')) api('/options').then(applyOptions).catch(() => {}).finally(() => langTick(n => n + 1))
+  }), [])
 
   useEffect(() => {
     if (!localStorage.getItem('token')) return setReady(true)

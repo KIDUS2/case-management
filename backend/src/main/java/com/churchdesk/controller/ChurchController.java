@@ -32,10 +32,13 @@ public class ChurchController {
     private final CurrentUser current;
     public ChurchController(ChurchRepository repo, com.churchdesk.service.OptionService options, CurrentUser current) { this.repo = repo; this.options = options; this.current = current; }
 
-    /** Every church is defined once, at the diocese; a sub-city office can choose any of them. */
+    /** Every church is defined once, at the diocese; a sub-city office sees only the churches of its own sub-city. */
     @GetMapping
     public List<ChurchDto> list(Authentication auth) {
+        var me = current.get(auth);
+        boolean own = me.getRole() == com.churchdesk.enums.Role.SUBCITY && me.getSubCity() != null;
         return repo.findAllByOrderByNameAsc().stream()
+                .filter(c -> !own || me.getSubCity().equalsIgnoreCase(c.getSubCity() == null ? "" : c.getSubCity()))
                 .map(c -> new ChurchDto(c.getId(), c.getName(), c.getSubCity(), c.getLatitude() != null)).toList();
     }
 

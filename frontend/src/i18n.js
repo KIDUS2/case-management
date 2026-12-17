@@ -4,7 +4,17 @@
  * Changing the language reloads the page, so there is no half-translated state.
  */
 export const getLang = () => { try { return localStorage.getItem('lang') === 'am' ? 'am' : 'en' } catch { return 'en' } }
-export const setLang = l => { saveDraft(); try { localStorage.setItem('lang', l) } catch { /* private mode */ } location.reload() }
+const langListeners = new Set()
+export const onLang = fn => { langListeners.add(fn); return () => langListeners.delete(fn) }
+/** Changes the language on the spot: nothing is reloaded, so a half-written form and the open page stay as they are. */
+export const setLang = l => {
+  try { localStorage.setItem('lang', l) } catch { /* private mode */ }
+  try {
+    document.documentElement.lang = l === 'am' ? 'am' : 'en'
+    langListeners.forEach(f => f())
+    setTimeout(retranslate, 30); setTimeout(retranslate, 300)
+  } catch { location.reload() }
+}
 
 /* Switching language reloads the page. So that a half-written form is not lost, the typed values are kept
    for the reload and put back once the same page has drawn its fields again. */
@@ -131,6 +141,15 @@ const AM = {
   'Sign in again': 'እንደገና ግባ',
   'means required. Everything else is optional.': 'ማለት ግዴታ ነው። ሌላው ሁሉ አማራጭ ነው።',
   'The end date cannot be before the start date.': 'የማብቂያ ቀን ከመጀመሪያ ቀን በፊት መሆን አይችልም።',
+  'Backup schedule': 'የምትኬ መርሃ ግብር',
+  'Back up automatically': 'በራስ-ሰር ምትኬ ያዝ',
+  'Days': 'ቀናት',
+  'Time (Addis Ababa)': 'ሰዓት (አዲስ አበባ)',
+  'Keep copies for (days)': 'ቅጂዎችን የሚቆዩበት (ቀናት)',
+  'Save schedule': 'መርሃ ግብሩን አስቀምጥ',
+  'Backup schedule saved': 'የምትኬ መርሃ ግብር ተቀምጧል',
+  'The backup will run at the time you chose (Addis Ababa time).': 'ምትኬው በመረጡት ሰዓት (በአዲስ አበባ ሰዓት) ይወሰዳል።',
+  'The database and all uploaded documents are saved automatically on the schedule below: {s}. Keep a copy away from this computer too.': 'የውሂብ ጎታውና ሁሉም የተጫኑ ሰነዶች ከታች ባለው መርሃ ግብር በራስ-ሰር ይቀመጣሉ፦ {s}። ከዚህ ኮምፒውተር ውጭም ቅጂ ያስቀምጡ።',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',
@@ -615,8 +634,20 @@ function fixText(node) {
   const v = node.nodeValue
   if (done.get(node) === v) return
   const out = tr(v)
-  if (out !== v) { done.set(node, out); node.nodeValue = out }
+  if (out !== v) { origText.set(node, v); done.set(node, out); node.nodeValue = out }
 }
+
+/** Puts back the English the page had before it was translated (used when switching back to English). */
+function restore(root) {
+  if (root.nodeType === 3) { const o = origText.get(root); if (o !== undefined && root.nodeValue === done.get(root)) { root.nodeValue = o; done.delete(root) } return }
+  if (root.nodeType !== 1) return
+  const oa = origAttr.get(root)
+  if (oa) { const key = done.get(root) || {}; for (const a of Object.keys(oa)) if (root.getAttribute(a) === key[a]) root.setAttribute(a, oa[a]); done.delete(root); origAttr.delete(root) }
+  for (const c of root.childNodes) restore(c)
+}
+function retranslate() { if (getLang() === 'am') walk(document.body); else restore(document.body) }
+const origText = new WeakMap() // text node -> the English it had before we translated it
+const origAttr = new WeakMap() // element -> { attribute: English }
 function fixAttrs(el) {
   for (const a of ATTRS) {
     const v = el.getAttribute?.(a)
@@ -624,7 +655,7 @@ function fixAttrs(el) {
     const key = done.get(el) || {}
     if (key[a] === v) continue
     const out = tr(v)
-    if (out !== v) { key[a] = out; done.set(el, key); el.setAttribute(a, out) }
+    if (out !== v) { key[a] = out; done.set(el, key); origAttr.set(el, { ...(origAttr.get(el) || {}), [a]: v }); el.setAttribute(a, out) }
   }
 }
 function walk(root) {
@@ -637,8 +668,7 @@ function walk(root) {
 
 /** Keeps the page in Amharic as React updates it. Does nothing in English. */
 export function startTranslator() {
-  if (getLang() !== 'am') return
-  document.documentElement.lang = 'am'
+  document.documentElement.lang = getLang() === 'am' ? 'am' : 'en'
   const run = () => walk(document.body)
   new MutationObserver(list => {
     for (const m of list) {

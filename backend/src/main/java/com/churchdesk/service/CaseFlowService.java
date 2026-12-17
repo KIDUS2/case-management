@@ -245,8 +245,22 @@ public class CaseFlowService {
                 label(i.getCategory()) + " issue resolved by " + by + (i.getResolutionNote() == null ? "" : ". " + i.getResolutionNote()), actor.getUsername()));
 
         boolean whole = c.getStatus() == CaseStatus.RESOLVED;
+        if (whole) {
+            // the person is told that the case is finished, in their own language, by the channel set in Settings
+            try {
+                sms.sendNotice(c, actor.getUsername(), null, new SmsService.Notice("ጉዳይዎ ተፈትቷል", "Your case is resolved",
+                        "ጉዳይዎ (ቁጥር {code}) ተጠናቋል። ውጤቱን በጉዳይ ቁጥርዎ መመልከት ይችላሉ።", "Your case {code} has been resolved. You can check the outcome with your case number.", "", ""));
+            } catch (Exception ignored) { /* a message that cannot be sent never stops the decision */ }
+        }
         List<AppUser> who = new ArrayList<>(users.findByRoleAndActiveTrue(Role.ADMIN));
         users.findByUsername(c.getCreatedBy()).ifPresent(who::add);
+        // a decision given higher up is told to the department that passed it up, and to Sera Askiyajie when Papas decided
+        if (i.getHandlerLevel() >= 1) {
+            if (i.getDepartment() != null) who.addAll(users.findByDepartmentIdAndActiveTrue(i.getDepartment().getId()));
+            if (i.getHandlerLevel() >= 2) who.addAll(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
+        }
+        who.removeIf(w -> w.getUsername().equals(actor.getUsername()));
+        { var seen = new java.util.HashSet<Long>(); who.removeIf(w -> !seen.add(w.getId())); }
         notifier.send(who, "RESOLVED",
                 whole ? "Case " + code(c) + " fully resolved" : label(i.getCategory()) + " issue resolved by " + by,
                 "Case " + code(c) + " · " + complainant(c) + (i.getResolutionNote() == null ? "" : " — " + i.getResolutionNote()),
@@ -330,10 +344,15 @@ public class CaseFlowService {
                 "Case " + code(c) + " · " + complainant(c) + " — " + solution, c.getId(), c.getCode(), actor.getUsername());
     }
 
-    /** Only the administrator decides what jumps the queue. */
+    /** How a person is named in an alert: by office, not just "the administrator". */
+    private static String whoIs(AppUser a) {
+        return switch (a.getRole()) { case SERA_ASKIYAJIE -> "Sera Askiyajie"; case PAPAS -> "Papas"; default -> "The administrator"; };
+    }
+
+    /** Only the administrator, Sera Askiyajie and Papas decide what jumps the queue. */
     @Transactional
     public void setUrgent(Long caseId, Long issueId, boolean urgent, AppUser actor) {
-        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can mark an issue urgent");
+        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator, Sera Askiyajie or Papas can mark an issue urgent");
         ChurchCase c = load(caseId);
         CaseIssue i = issue(c, issueId);
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
@@ -342,10 +361,10 @@ public class CaseFlowService {
         i.setUrgentBy(urgent ? actor.getUsername() : null);
         i.setUrgentAt(urgent ? Instant.now() : null);
         events.save(new CaseEvent(c.getId(), i.getId(), EventType.NOTE,
-                urgent ? "Marked URGENT by the administrator: served before the others" : "No longer urgent: served in order", actor.getUsername()));
+                urgent ? "Marked URGENT by " + whoIs(actor) + ": served before the others" : "No longer urgent: served in order", actor.getUsername()));
         if (urgent && i.getDepartment() != null)
             notifier.send(users.findByDepartmentIdAndActiveTrue(i.getDepartment().getId()), "URGENT", "Urgent · case " + code(c),
-                    "The administrator marked this " + label(i.getCategory()) + " issue urgent. Serve it first.", c.getId(), c.getCode(), actor.getUsername());
+                    whoIs(actor) + " marked this " + label(i.getCategory()) + " issue urgent. Serve it first.", c.getId(), c.getCode(), actor.getUsername());
     }
 
     /** Only the administrator decides how much time an issue takes; heavier issues are served first. */
