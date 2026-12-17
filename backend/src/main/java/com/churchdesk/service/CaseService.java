@@ -192,7 +192,7 @@ public class CaseService {
             if (in.departmentId() == null) continue;
             Department d = departments.findById(in.departmentId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
-            flow.applyReferral(c, c.getIssues().get(k), d, in.returnOn(), null, actor);
+            flow.sendOnwards(c, c.getIssues().get(k), d, in.returnOn(), null, actor);
         }
         return toDetail(c);
     }
@@ -485,7 +485,7 @@ public class CaseService {
         if (in.departmentId() != null) {
             Department d = departments.findById(in.departmentId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
-            flow.applyReferral(c, saved, d, in.returnOn(), null, actor);
+            flow.sendOnwards(c, saved, d, in.returnOn(), null, actor);
         } else {
             flow.refreshStatus(c);
         }

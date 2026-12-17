@@ -42,11 +42,12 @@ public class CaseFlowService {
     private final CaseIssueRepository issueRepo;
     private final AppointmentService appointments;
     private final SmsService sms;
+    private final SettingService settings;
 
     public CaseFlowService(ChurchCaseRepository cases, CaseEventRepository events, DepartmentRepository departments,
                            UserRepository users, NotificationService notifier, AccessService access, CaseIssueRepository issueRepo, com.churchdesk.service.OptionService options,
-                           AppointmentService appointments, SmsService sms) {
-        this.appointments = appointments; this.sms = sms;
+                           AppointmentService appointments, SmsService sms, SettingService settings) {
+        this.appointments = appointments; this.sms = sms; this.settings = settings;
         this.options = options; this.issueRepo = issueRepo; this.cases = cases; this.events = events; this.departments = departments; this.users = users; this.notifier = notifier; this.access = access;
     }
 
@@ -54,6 +55,27 @@ public class CaseFlowService {
 
     public void recordCreated(ChurchCase c, AppUser actor) {
         events.save(new CaseEvent(c.getId(), null, EventType.CREATED, "Case registered", actor.getUsername()));
+    }
+
+    /**
+     * The reception desk sends an issue to a department directly only while that is switched on in Settings.
+     * When it is off, the issue goes to Sera Askiyajie, who chooses the department.
+     */
+    public void sendOnwards(ChurchCase c, CaseIssue i, Department d, LocalDate returnOn, String note, AppUser actor) {
+        boolean direct = !"false".equals(settings.get(com.churchdesk.controller.RoutingController.KEY, "true"));
+        if (direct || actor.getRole() != Role.RECEPTION) { applyReferral(c, i, d, returnOn, note, actor); return; }
+        if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
+        i.setDepartment(null);
+        i.setStatus(IssueStatus.NEW);
+        i.setReferredAt(Instant.now());
+        i.setHandlerLevel(1); i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
+        String msg = label(i.getCategory()) + " issue sent to Sera Askiyajie, who will choose the department. Reception suggested " + d.getName()
+                + (note != null && !note.isBlank() ? ". " + note.trim() : "");
+        events.save(new CaseEvent(c.getId(), i.getId(), EventType.ESCALATED, msg, actor.getUsername()));
+        List<AppUser> to = new ArrayList<>(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
+        notifier.send(to, "ESCALATED", "Choose a department · case " + code(c), label(i.getCategory()) + " · " + complainant(c) + " — suggested " + d.getName(),
+                c.getId(), c.getCode(), actor.getUsername());
+        refreshStatus(c);
     }
 
     /** Sends one issue to a department. The caller has already saved the case. */
@@ -191,8 +213,8 @@ public class CaseFlowService {
         CaseIssue i = issue(c, issueId);
         Department d = departments.findById(departmentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
         assertDepartmentFits(c, d);
-        applyReferral(c, i, d, returnOn, note, actor);
-        if (returnOn != null) sms.sendCaseNumber(c, actor.getUsername());
+        sendOnwards(c, i, d, returnOn, note, actor);
+        if (returnOn != null && i.getDepartment() != null) sms.sendCaseNumber(c, actor.getUsername());
     }
 
     @Transactional

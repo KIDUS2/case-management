@@ -292,6 +292,23 @@ function IdPaySettings({ setErr, setOk }) {
   )
 }
 
+function RoutingSettings({ setErr, setOk }) {
+  const [on, setOn] = useState(null)
+  useEffect(() => { api('/case-routing').then(r => setOn(r.receptionDirect)).catch(e => setErr(e.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (on === null) return null
+  const change = async v => {
+    setErr(''); setOk('')
+    try { const r = await api('/case-routing', { method: 'PUT', body: { receptionDirect: v } }); setOn(r.receptionDirect); setOk(t('Saved.')) } catch (x) { setErr(x.message) }
+  }
+  return (
+    <div className="card apset">
+      <h2>{t('Who sends an issue to a department')}</h2>
+      <label className="xf-self"><input type="checkbox" checked={on} onChange={e => change(e.target.checked)} /> {t('Reception can send an issue to a department directly')}</label>
+      <p className="hint">{on ? t('On: the reception desk chooses the department and the issue goes there at once.') : t('Off: when reception sends an issue, it goes to Sera Askiyajie, who chooses the department.')}</p>
+    </div>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -337,6 +354,7 @@ export default function Settings() {
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
           {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
           {sec === 'cases' && <>
+            <RoutingSettings setErr={setErr} setOk={setOk} />
             {lists && ed('CASE_TOPIC', 'Case title / type', 'The first choice when registering a case: what the visit is about. Add your own, rename, switch one off or delete one that was never used.', lists.caseTopics)}
             {lists && ed('ISSUE_TYPE', 'Types of issue', 'Shown when registering a case or a sub-case, and when choosing what a department handles.', lists.issueTypes, true)}
             <WeightSettings setErr={setErr} setOk={setOk} />

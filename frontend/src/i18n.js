@@ -4,7 +4,39 @@
  * Changing the language reloads the page, so there is no half-translated state.
  */
 export const getLang = () => { try { return localStorage.getItem('lang') === 'am' ? 'am' : 'en' } catch { return 'en' } }
-export const setLang = l => { try { localStorage.setItem('lang', l) } catch { /* private mode */ } location.reload() }
+export const setLang = l => { saveDraft(); try { localStorage.setItem('lang', l) } catch { /* private mode */ } location.reload() }
+
+/* Switching language reloads the page. So that a half-written form is not lost, the typed values are kept
+   for the reload and put back once the same page has drawn its fields again. */
+const fields = () => [...document.querySelectorAll('input, textarea, select')].filter(e => !['file', 'password', 'hidden', 'button', 'submit'].includes(e.type))
+function saveDraft() {
+  try {
+    const vals = fields().map(e => (e.type === 'checkbox' || e.type === 'radio' ? { c: e.checked } : { v: e.value }))
+    if (vals.some(x => x.c || x.v)) sessionStorage.setItem('draft', JSON.stringify({ hash: location.hash, n: vals.length, vals }))
+  } catch { /* private mode */ }
+}
+export function restoreDraft() {
+  let d; try { d = JSON.parse(sessionStorage.getItem('draft') || 'null') } catch { d = null }
+  if (!d) return
+  let tries = 0
+  const set = (el, v) => {
+    const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : el.tagName === 'SELECT' ? HTMLSelectElement.prototype : HTMLInputElement.prototype
+    Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v)
+    el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }))
+  }
+  const timer = setInterval(() => {
+    tries++
+    const f = fields()
+    if (location.hash === d.hash && f.length === d.n) {
+      f.forEach((el, i) => {
+        const x = d.vals[i]
+        if (x.c !== undefined) { if (el.checked !== x.c) el.click() }
+        else if (x.v && !el.value) set(el, x.v)
+      })
+      clearInterval(timer); sessionStorage.removeItem('draft')
+    } else if (tries > 25) { clearInterval(timer); sessionStorage.removeItem('draft') }
+  }, 300)
+}
 export const locale = () => (getLang() === 'am' ? 'am-ET' : undefined)
 
 const AM = {
@@ -72,6 +104,10 @@ const AM = {
   'Print the bill': 'ሂሳቡን አትም', 'Print the receipt': 'ደረሰኙን አትም', 'Payment receipt': 'የክፍያ ደረሰኝ', 'Bill for an ID card': 'የመታወቂያ ካርድ ሂሳብ', 'What is it for?': 'ለምንድን ነው?', 'Date of the bill': 'የሂሳቡ ቀን', 'Bill made by': 'ሂሳቡን ያዘጋጀው', 'Payment confirmed by': 'ክፍያውን ያረጋገጠው', 'Amount': 'መጠን', 'PAID': 'ተከፍሏል', 'Cashier / office': 'ገንዘብ ተቀባይ / ጽሕፈት ቤት', 'Office': 'ጽሕፈት ቤት', 'Person who paid': 'ክፍያውን የከፈለ ሰው', 'Write this code in the transfer note or give it to the cashier: {c}. Bring the receipt or the transaction number back to the office.': 'ይህን ኮድ በዝውውር ማስታወሻ ላይ ይጻፉ ወይም ለገንዘብ ተቀባዩ ይስጡ፦ {c}። ደረሰኙን ወይም የግብይት ቁጥሩን ይዘው ወደ ጽሕፈት ቤቱ ይመለሱ።', 
   'Cashier': 'ገንዘብ ተቀባይ', 'Cashier (takes payments)': 'ገንዘብ ተቀባይ (ክፍያ ይቀበላል)', 'Find the bill by its code or the name, take the payment, and give the person the receipt.': 'ሂሳቡን በኮዱ ወይም በስሙ ፈልገው፣ ክፍያውን ተቀብለው ደረሰኙን ለሰውየው ይስጡ።', 'Bill code, name or ID': 'የሂሳብ ኮድ፣ ስም ወይም መታወቂያ', 'Take the payment': 'ክፍያውን ተቀበል', 'Amount to receive': 'የሚቀበሉት መጠን', 'Record the payment and print the receipt': 'ክፍያውን መዝግብና ደረሰኙን አትም', 'Payment recorded for {c}. Give the person the receipt.': 'ለ{c} ክፍያው ተመዝግቧል። ደረሰኙን ለሰውየው ይስጡ።', 'Give the printed bill to the person. They pay at the cashier window and bring back the receipt. The card can be issued once the cashier has recorded the payment.': 'የታተመውን ሂሳብ ለሰውየው ይስጡ። በገንዘብ ተቀባይ መስኮት ይከፍላሉ፤ ደረሰኙንም ይዘው ይመለሳሉ። ገንዘብ ተቀባዩ ክፍያውን ከመዘገበ በኋላ ካርዱ ሊሰጥ ይችላል።', 
   'The cashier is away: officers may take payments': 'ገንዘብ ተቀባዩ የለም፦ ኦፊሰሮች ክፍያ ሊቀበሉ ይችላሉ', 'Switch this on only for the days the cashier is not there, and off again afterwards. Each payment shows who took it.': 'ገንዘብ ተቀባዩ በሌለባቸው ቀናት ብቻ ያብሩት፤ ከዚያ በኋላ መልሰው ያጥፉት። እያንዳንዱ ክፍያ ማን እንደተቀበለው ይታያል።', 
+  'Who sends an issue to a department': 'ጉዳይን ወደ መምሪያ የሚልክ ማን ነው',
+  'Reception can send an issue to a department directly': 'አቀባበል ጉዳይን በቀጥታ ወደ መምሪያ መላክ ይችላል',
+  'On: the reception desk chooses the department and the issue goes there at once.': 'በርቷል፦ አቀባበል መምሪያውን ይመርጣል፣ ጉዳዩም ወዲያው ወደዚያ ይሄዳል።',
+  'Off: when reception sends an issue, it goes to Sera Askiyajie, who chooses the department.': 'ጠፍቷል፦ አቀባበል ጉዳይ ሲልክ ወደ ሥራ አስኪያጁ ይሄዳል፤ መምሪያውን እሱ ይመርጣል።',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',

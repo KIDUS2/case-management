@@ -5,10 +5,11 @@ import FilePreview from './components/FilePreview.jsx'
 import Dialogs from './components/Dialogs.jsx'
 import './styles.css'
 import './kit.css'
-import { startTranslator } from './i18n.js'
+import { startTranslator, restoreDraft } from './i18n.js'
 import { startBrand } from './brand.js'
 createRoot(document.getElementById('root')).render(<><App /><Dialogs /><FilePreview /></>)
 startTranslator()
+restoreDraft()
 startBrand()
 
 // A normal mouse wheel only scrolls up and down, so a sideways strip (menu tabs, HR tabs, wide tables) could not be moved with it.
