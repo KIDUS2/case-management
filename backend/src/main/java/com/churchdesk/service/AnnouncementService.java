@@ -188,8 +188,7 @@ public class AnnouncementService {
         int cap = "ALL".equals(in.audience()) ? 500 : 100;
         if (list.size() > cap) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That is " + list.size() + " cases. Please send to a smaller group (at most " + cap + ").");
         String channel = in.channel() == null || in.channel().isBlank() ? null : in.channel();
-        SmsService.Notice notice = new SmsService.Notice(blank(in.subjectAm()), blank(in.subjectEn()), blank(in.bodyAm()), blank(in.bodyEn()),
-                in.date() == null ? "" : in.date().toString(), in.date() == null ? "" : in.date().format(EN_DATE));
+        SmsService.Notice notice = new SmsService.Notice(blank(in.subjectAm()), blank(in.subjectEn()), blank(in.bodyAm()), blank(in.bodyEn()), in.date());
         int reached = 0;
         for (ChurchCase c : list) {
             int[] r = sms.sendNotice(c, username, channel, notice);

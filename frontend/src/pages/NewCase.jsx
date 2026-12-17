@@ -154,7 +154,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
           onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); findById() } }} maxLength={40} placeholder="0000 0000 0000" autoCapitalize="characters" />
         <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={findById} disabled={!party.employeeId.trim()}>Find</button>
       </div></>}
-      {found && <div className="banner"><b>{t('Employee found')} {fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
+      {found && <div className="banner"><b>{found.workingStatus === 'CHURCH_MEMBER' ? t('Church member found') + (found.sebekaGubayeNo ? ' · ' + found.sebekaGubayeNo : '') : t('Employee found') + ' ' + fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
         {found.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}</div>}
       {idMsg && <small className="muted">{idMsg}</small>}
       {(titleOptions().length > 0 || isAdmin) && <>

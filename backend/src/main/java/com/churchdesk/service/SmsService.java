@@ -165,7 +165,7 @@ public class SmsService {
 
 
     /** What an announcement says: a subject and a body in each language. {name}, {code} and {date} are filled in for each person. */
-    public record Notice(String subjectAm, String subjectEn, String bodyAm, String bodyEn, String dateAm, String dateEn) {}
+    public record Notice(String subjectAm, String subjectEn, String bodyAm, String bodyEn, java.time.LocalDate date) {}
 
     /**
      * Sends an announcement to every complainant of the case, in each person's own language, by the administrator's channel
@@ -189,8 +189,11 @@ public class SmsService {
         for (String[] who : people.values()) {
             String phone = who[0], mail = who[1], lang = who[3];
             boolean en = "EN".equals(lang);
-            String subject = fill(en ? orElse(n.subjectEn(), n.subjectAm()) : orElse(n.subjectAm(), n.subjectEn()), who[2], c.getCode(), en ? n.dateEn() : n.dateAm());
-            String body = fill(en ? orElse(n.bodyEn(), n.bodyAm()) : orElse(n.bodyAm(), n.bodyEn()), who[2], c.getCode(), en ? n.dateEn() : n.dateAm());
+            // {date} is the day chosen for the announcement, or else this case's own appointment day; Amharic always gets an Ethiopian date
+            java.time.LocalDate day = n.date() != null ? n.date() : appointments.findByCaseIdAndStatus(c.getId(), AppointmentStatus.BOOKED).stream().map(Appointment::getDate).min(java.util.Comparator.naturalOrder()).orElse(null);
+            String dateText = day == null ? "" : en ? day.format(EN_DATE) : com.churchdesk.util.EthCal.amharic(day);
+            String subject = fill(en ? orElse(n.subjectEn(), n.subjectAm()) : orElse(n.subjectAm(), n.subjectEn()), who[2], com.churchdesk.util.EthCal.code(c.getCode()), dateText);
+            String body = fill(en ? orElse(n.bodyEn(), n.bodyAm()) : orElse(n.bodyAm(), n.bodyEn()), who[2], com.churchdesk.util.EthCal.code(c.getCode()), dateText);
             String text = (who[2] == null || who[2].isBlank() ? (en ? "Dear customer, " : "ውድ ደንበኛችን፣ ") : (en ? "Dear " + who[2].trim() + ", " : "ውድ " + who[2].trim() + "፣ "))
                     + body + (en ? " — Addis Ababa Diocese" : " — የአዲስ አበባ ሀገረ ስብከት");
             String html = EmailTemplates.notice(lang, who[2], subject, body, trackLink(), publicBase());
@@ -290,14 +293,14 @@ public class SmsService {
         String link = trackLink();
         if ("EN".equals(lang)) {
             StringBuilder en = new StringBuilder(who == null ? "Dear customer," : "Dear " + who + ",")
-                    .append(" the case you started is registered. Your case number is ").append(code).append('.');
+                    .append(" the case you started is registered. Your case number is ").append(com.churchdesk.util.EthCal.code(code)).append('.');
             for (Appointment a : appts) en.append(" Please come on ").append(a.getDate().format(EN_DATE)).append(", spot number ").append(a.getSpotNo()).append('.');
             if (link != null) en.append(" Follow your case: ").append(link);
             return en.append(" — Addis Ababa Diocese").toString();
         }
         StringBuilder am = new StringBuilder(who == null ? "ውድ ደንበኛችን፣" : "ውድ " + who + "፣")
-                .append(" ያስጀመሩት ጉዳይ ተመዝግቧል። የጉዳይ ቁጥርዎ ").append(code).append(" ነው።");
-        for (Appointment a : appts) am.append(" እባክዎ በ").append(a.getDate()).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
+                .append(" ያስጀመሩት ጉዳይ ተመዝግቧል። የጉዳይ ቁጥርዎ ").append(com.churchdesk.util.EthCal.code(code)).append(" ነው።");
+        for (Appointment a : appts) am.append(" እባክዎ በ").append(com.churchdesk.util.EthCal.amharic(a.getDate())).append(" ይምጡ፣ የቦታ ቁጥር ").append(a.getSpotNo()).append("።");
         if (link != null) am.append(" ጉዳይዎን እዚህ ይከታተሉ፦ ").append(link);
         return am.append(" — የአዲስ አበባ ሀገረ ስብከት").toString();
     }

@@ -100,8 +100,8 @@ export default function App() {
   const [signIn, setSignIn] = useState(() => !!new URLSearchParams(location.search).get('emp'))
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
-  useEffect(() => { if (user && !user.mustChangePassword) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
-  useEffect(() => { if (user && !user.mustChangePassword) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
+  useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(user.role)) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
+  useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'CASHIER'].includes(user.role)) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])
 
   // page -> address bar (each move adds a history entry, so the Back button works)

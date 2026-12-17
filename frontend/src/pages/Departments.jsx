@@ -43,7 +43,7 @@ export default function Departments({ me }) {
   return (
     <>
       <h1>Departments</h1>
-      <p className="muted">{admin ? 'The offices that receive issues (HR, Finance, Legal…). Add, rename or switch them off. Staff accounts are linked to a department in Users.' : 'The offices of your sub-city that receive issues. Add, rename or switch them off. The administrator creates the staff accounts for them.'}</p>
+      <p className="muted">{admin ? 'The offices that receive issues (HR, Finance, Legal…). Add, rename or switch them off. Staff accounts are linked to a department in Users.' : 'The offices of your sub-city that receive issues. Add, rename or switch them off. Create their staff accounts under Department staff.'}</p>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
       <form className="card grid inlineadd" onSubmit={add}>
         <div><label>Department name</label><input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={120} /></div>

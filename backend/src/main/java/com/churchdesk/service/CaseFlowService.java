@@ -249,7 +249,7 @@ public class CaseFlowService {
             // the person is told that the case is finished, in their own language, by the channel set in Settings
             try {
                 sms.sendNotice(c, actor.getUsername(), null, new SmsService.Notice("ጉዳይዎ ተፈትቷል", "Your case is resolved",
-                        "ጉዳይዎ (ቁጥር {code}) ተጠናቋል። ውጤቱን በጉዳይ ቁጥርዎ መመልከት ይችላሉ።", "Your case {code} has been resolved. You can check the outcome with your case number.", "", ""));
+                        "ጉዳይዎ (ቁጥር {code}) ተጠናቋል። ውጤቱን በጉዳይ ቁጥርዎ መመልከት ይችላሉ።", "Your case {code} has been resolved. You can check the outcome with your case number.", null));
             } catch (Exception ignored) { /* a message that cannot be sent never stops the decision */ }
         }
         List<AppUser> who = new ArrayList<>(users.findByRoleAndActiveTrue(Role.ADMIN));

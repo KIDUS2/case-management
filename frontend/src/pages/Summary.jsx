@@ -138,7 +138,7 @@ export default function Summary({ me, onOpen }) {
                 <button key={w.id} className="mini" onClick={() => onOpen(w.caseId)}>
                   <span className="mrow"><span className="avatar sm">{(w.churchName || "?").trim()[0]}</span><span><b>{fmtCode(w.caseCode)} · {w.churchName}</b>
                     <small>{w.departmentName ? w.departmentName + ' · ' : ''}{(w.finding || '').slice(0, 110)}{(w.finding || '').length > 110 ? '…' : ''}</small></span></span>
-                  <span className="badge s-ref">{t('Decide')}</span>
+                  <span className="badge s-ref">{isFull(me.role) ? t('Decide') : t('View')}</span>
                 </button>
               ))}
             </div>
