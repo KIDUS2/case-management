@@ -5,7 +5,7 @@ import { t } from '../i18n.js'
 import AnnounceVacancy from '../components/AnnounceVacancy.jsx'
 
 /** Rows of "position + seats" the office can edit: the template for all churches, or one church's own changes. */
-function SeatEditor({ title, hint, rows, setRows, known, onSave, onCancel, busy }) {
+function SeatEditor({ title, hint, rows, setRows, known, onSave, onCancel, busy, canSalary }) {
   const set = (i, k, v) => setRows(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
   return (
     <div className="card vc-edit">
@@ -13,14 +13,15 @@ function SeatEditor({ title, hint, rows, setRows, known, onSave, onCancel, busy 
       <p className="muted">{hint}</p>
       <datalist id="vc-known">{known.map(k => <option key={k} value={k} />)}</datalist>
       {rows.map((r, i) => (
-        <div className="vc-erow" key={i}>
+        <div className={'vc-erow' + (canSalary ? ' sal' : '')} key={i}>
           <input list="vc-known" value={r.position} maxLength={120} placeholder={t('Position, for example Priest')} onChange={e => set(i, 'position', e.target.value)} />
           <input type="number" min="0" max="99" value={r.seats} onChange={e => set(i, 'seats', e.target.value)} aria-label={t('Seats')} />
+          {canSalary && <input type="number" min="0" step="0.01" value={r.salary ?? ''} onChange={e => set(i, 'salary', e.target.value)} placeholder={t('Salary (birr)')} aria-label={t('Salary (birr)')} />}
           <button type="button" className="btn x" onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t('Remove')}</button>
         </div>
       ))}
       <div className="iact">
-        <button type="button" className="btn ghost sm" onClick={() => setRows([...rows, { position: '', seats: 1 }])}>+ {t('Add a position')}</button>
+        <button type="button" className="btn ghost sm" onClick={() => setRows([...rows, { position: '', seats: 1, salary: '' }])}>+ {t('Add a position')}</button>
         <button type="button" className="btn sm" disabled={busy} onClick={onSave}>{t('Save')}</button>
         <button type="button" className="btn ghost sm" onClick={onCancel}>{t('Cancel')}</button>
       </div>
@@ -57,17 +58,17 @@ export default function Vacancies({ me }) {
   const all = d?.churches || []
   const open = all.reduce((n, c) => n + c.vacant, 0), req = all.reduce((n, c) => n + c.required, 0)
 
-  const startTemplate = () => { setRows((d.template || []).map(s => ({ position: s.position, seats: s.required }))); setEdit({ kind: 'template' }) }
+  const startTemplate = () => { setRows((d.template || []).map(s => ({ position: s.position, seats: s.required, salary: s.salary ?? '' }))); setEdit({ kind: 'template' }) }
   const startChurch = async c => {
     try {
       const own = await api('/vacancies/church/' + c.churchId)
-      setRows(own.map(x => ({ position: x.position, seats: x.seats }))); setEdit({ kind: 'church', id: c.churchId, name: c.church })
+      setRows(own.map(x => ({ position: x.position, seats: x.seats, salary: x.salary ?? '' }))); setEdit({ kind: 'church', id: c.churchId, name: c.church })
     } catch (x) { setErr(x.message) }
   }
   const save = async () => {
     setBusy(true); setErr('')
     try {
-      const body = rows.filter(r => r.position.trim()).map(r => ({ position: r.position.trim(), seats: Number(r.seats) }))
+      const body = rows.filter(r => r.position.trim()).map(r => ({ position: r.position.trim(), seats: Number(r.seats), salary: r.salary === '' || r.salary == null ? null : Number(r.salary) }))
       await api(edit.kind === 'template' ? '/vacancies/template' : '/vacancies/church/' + edit.id, { method: 'PUT', body })
       setEdit(null); load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
@@ -82,7 +83,7 @@ export default function Vacancies({ me }) {
       {edit && <SeatEditor
         title={edit.kind === 'template' ? t('Positions every church needs') : t('Changes for {c}', { c: edit.name })}
         hint={edit.kind === 'template' ? t('How many people each position needs in a church. This applies to every church unless a church has its own change.') : t('Only what is different here. Use 0 when this church does not need that position.')}
-        rows={rows} setRows={setRows} known={d.knownPositions} onSave={save} onCancel={() => setEdit(null)} busy={busy} />}
+        rows={rows} setRows={setRows} known={d.knownPositions} onSave={save} onCancel={() => setEdit(null)} busy={busy} canSalary={canSet} />}
       <div className="card">
         <div className="xf-top">
           <div><h2>{t('Open places')}</h2><p className="muted">{d.template.length === 0 && all.every(c => c.required === 0) ? t('No positions are set up yet. Set what each church needs first.') : t('Places that are still empty, by church, sub-city and the whole diocese.')}</p></div>

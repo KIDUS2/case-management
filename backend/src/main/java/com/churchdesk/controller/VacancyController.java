@@ -16,13 +16,16 @@ public class VacancyController {
     public VacancyController(VacancyService svc) { this.svc = svc; }
 
     @GetMapping @PreAuthorize(SEE)
-    public VacancyService.Overview overview() { return svc.overview(); }
+    public VacancyService.Overview overview(Authentication a) { return svc.overview(canSet(a)); }
+
+    /** Only the senior offices see and set the salaries of positions. */
+    private static boolean canSet(Authentication a) { return a != null && a.getAuthorities().stream().anyMatch(x -> java.util.Set.of("ROLE_ADMIN", "ROLE_SERA_ASKIYAJIE", "ROLE_PAPAS").contains(x.getAuthority())); }
 
     @PutMapping("/template") @PreAuthorize(SET)
     public void template(@RequestBody List<VacancyService.TemplateItem> items, Authentication a) { svc.saveTemplate(items, a); }
 
     @GetMapping("/church/{id}") @PreAuthorize(SEE)
-    public List<VacancyService.ChurchItem> church(@PathVariable Long id) { return svc.churchItems(id); }
+    public List<VacancyService.ChurchItem> church(@PathVariable Long id, Authentication a) { return svc.churchItems(id, canSet(a)); }
 
     @PutMapping("/church/{id}") @PreAuthorize(SET)
     public void saveChurch(@PathVariable Long id, @RequestBody List<VacancyService.ChurchItem> items, Authentication a) { svc.saveChurch(id, items, a); }

@@ -199,6 +199,9 @@ public class EmployeeController {
         if (strict && p.getPhone() == null && !p.isPhoneExempt())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a phone number. Only the administrator can allow a person without one.");
         p.setProfession(blank(r.profession())); p.setPosition(blank(r.position()));
+        // the holders of the four key positions can always be reached: no exception, not even from the administrator
+        if (strict && com.churchdesk.util.KeyPositions.is(p.getPosition()) && p.getPhone() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A phone number is needed for " + p.getPosition().trim() + ". Every church must be able to reach this person.");
         p.setGender(blank(r.gender()));
         p.setBirthDate(r.birthDate()); p.setHireDate(r.hireDate());
         p.setAddress(blank(r.address())); p.setNotes(blank(r.notes()));

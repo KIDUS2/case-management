@@ -97,7 +97,7 @@ function NewTransfer({ churches, onSent }) {
         ? { personIds: ids, kind: 'PROMOTION', newPosition: position.trim(), effectiveDate: date || null, reason }
         : exit
         ? { personIds: ids, kind: 'EXIT', exitKind, replacementId: repl ? Number(repl) : null, effectiveDate: date || null, reason }
-        : { personIds: ids, toChurchId: Number(to), newPosition: position.trim() || null, effectiveDate: date || null, reason } })
+        : { personIds: ids, toChurchId: to ? Number(to) : null, newPosition: position.trim() || null, effectiveDate: date || null, reason } })
       setPicked({}); setReason(''); setPosition(''); setExitKind(''); setRepl(''); onSent()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
@@ -116,9 +116,10 @@ function NewTransfer({ churches, onSent }) {
         <div><label>{t('Moving from')}</label><Select block value={from} onChange={setFrom} label={t('Moving from')} options={[{ value: '', label: t('Any church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
         {mode === 'EXIT' && <div><label>{t('Why they leave')}</label><Select block value={exitKind} onChange={setExitKind} label={t('Why they leave')} options={[{ value: '', label: t('Choose') }, ...Object.entries(EXIT).map(([k, l]) => ({ value: k, label: t(l) }))]} /></div>}
         {mode === 'EXIT' && <div><label>{t('Who takes over the place (optional)')}</label><Select block value={repl} onChange={setRepl} label={t('Who takes over the place')} options={[{ value: '', label: only ? t('Nobody yet') : t('Select one person first') }, ...mates.map(m => ({ value: String(m.id), label: m.fullName + (m.position ? ' · ' + m.position : '') }))]} /></div>}
-        {mode === 'MOVE' && <div><label>{t('Moving to')}</label><Select block value={to} onChange={setTo} label={t('Moving to')} options={[{ value: '', label: t('Choose the church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>}
+        {mode === 'MOVE' && <div><label>{t('Moving to')}</label><Select block value={to} onChange={setTo} label={t('Moving to')} options={[{ value: '', label: t('Not chosen yet — the office will find a place') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>}
         {mode === 'PROMOTION' && <div><label>{t('New position')}</label><input value={position} maxLength={120} required onChange={e => setPosition(e.target.value)} /></div>}
         {mode === 'MOVE' && <div><label>{t('New position (if it changes)')}</label><input value={position} maxLength={120} onChange={e => setPosition(e.target.value)} /></div>}
+        {mode === 'MOVE' && !to && <p className="muted span">{t('The office will see open places for the same position that pay at least the same salary, and choose one.')}</p>}
         <div><label>{t('Starts on')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
       </div>
       <label>{t('Reason')}</label>
@@ -220,6 +221,16 @@ function Requests({ me, rules, refresh, version }) {
   }
   const withdraw = async r => { try { await api('/transfers/' + r.id, { method: 'DELETE' }); refresh() } catch (x) { setErr(x.message) } }
   const mine = r => r.requestedBy === me.username
+  const [finding, setFinding] = useState(null) // { id, list }
+  const find = async r => {
+    setErr('')
+    if (finding?.id === r.id) { setFinding(null); return }
+    try { setFinding({ id: r.id, list: await api(`/transfers/${r.id}/matches`) }) } catch (x) { setErr(x.message) }
+  }
+  const choose = async (r, churchId) => {
+    try { await api(`/transfers/${r.id}/place`, { method: 'PUT', body: { churchId } }); setFinding(null); refresh() } catch (x) { setErr(x.message) }
+  }
+  const SAL = { OK: 'Salary is the same or higher', UNKNOWN: 'Salary not set yet', LOWER: 'Salary is lower' }
 
   return (
     <>
@@ -243,11 +254,21 @@ function Requests({ me, rules, refresh, version }) {
               {rows.map(r => (
                 <tr key={r.id}>
                   <td><b>{r.personName}</b>{r.employeeId ? <small className="muted"> {r.employeeId}</small> : null}</td>
-                  <td>{r.kind === 'PROMOTION' ? <>{r.fromChurch} · {r.newPosition}</> : r.kind === 'EXIT' ? <>{r.fromChurch}{r.replacementName ? ' · ' + t('replaced by {n}', { n: r.replacementName }) : ''}</> : <>{r.fromChurch} → {r.toChurch}{r.newPosition ? ' · ' + r.newPosition : ''}</>}</td>
+                  <td>{r.kind === 'PROMOTION' ? <>{r.fromChurch} · {r.newPosition}</> : r.kind === 'EXIT' ? <>{r.fromChurch}{r.replacementName ? ' · ' + t('replaced by {n}', { n: r.replacementName }) : ''}</> : <>{r.fromChurch} → {r.toChurch || <i className="muted">{t('place not chosen yet')}</i>}{r.newPosition ? ' · ' + r.newPosition : ''}</>}</td>
                   <td>{r.status !== first.status || rows.length > 1 ? <span className={'badge ' + (STATE[r.status]?.[0] || '')}>{t(STATE[r.status]?.[1] || r.status)}</span> : null}</td>
-                  <td className="r">{r.status === 'APPROVED' && r.letterId ? <LetterBits r={r} me={me} refresh={refresh} /> : null}{r.status === 'PENDING' && (mine(r) || me.role === 'ADMIN') ? <button className="btn x" onClick={() => withdraw(r)}>{t('Withdraw')}</button> : null}</td>
+                  <td className="r">{r.status === 'APPROVED' && r.letterId ? <LetterBits r={r} me={me} refresh={refresh} /> : null}{r.status === 'PENDING' && r.kind !== 'EXIT' && r.kind !== 'PROMOTION' && rules?.canApprove ? <button className="btn x" onClick={() => find(r)}>{r.toChurch ? t('Change place') : t('Find places')}</button> : null}{r.status === 'PENDING' && (mine(r) || me.role === 'ADMIN') ? <button className="btn x" onClick={() => withdraw(r)}>{t('Withdraw')}</button> : null}</td>
                 </tr>))}
             </tbody></table>
+            {finding && rows.some(r => r.id === finding.id) && (
+              <div className="xf-find">
+                <b>{t('Open places for the same position')}</b>
+                {finding.list.length === 0 ? <p className="muted">{t('No church has an open place for this position right now.')}</p> : (
+                  <ul>{finding.list.map(m => (
+                    <li key={m.churchId}>
+                      <span><b>{m.church}</b> <small className="muted">{m.subCity} · {t('{n} open', { n: m.vacant })} · {t(SAL[m.salary] || m.salary)}</small></span>
+                      <button className="btn sm" disabled={m.salary === 'LOWER'} onClick={() => choose(rows.find(r => r.id === finding.id), m.churchId)}>{t('Choose this place')}</button>
+                    </li>))}</ul>)}
+              </div>)}
             {first.decidedBy && first.status !== 'PENDING' && <p className="muted">{t('Decided by {u} on {d}', { u: first.decidedBy, d: fmtDate(first.decidedAt) })}{first.decisionNote ? ' · ' + first.decisionNote : ''}</p>}
             {waiting.length > 0 && rules?.canApprove && !canDecide && <p className="muted">{t('You asked for this yourself, so another approver has to decide it.')}</p>}
             {canDecide && (

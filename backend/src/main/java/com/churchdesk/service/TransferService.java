@@ -45,10 +45,11 @@ public class TransferService {
     private final SettingService settings;
     private final AuditService audit;
     private final LetterService letters;
+    private final VacancyService vacancies;
 
     public TransferService(TransferRequestRepository repo, PersonRepository persons, ChurchRepository churches, EmployeePostingRepository postings,
-                           SettingService settings, AuditService audit, LetterService letters) {
-        this.repo = repo; this.persons = persons; this.churches = churches; this.postings = postings; this.settings = settings; this.audit = audit; this.letters = letters;
+                           SettingService settings, AuditService audit, LetterService letters, VacancyService vacancies) {
+        this.vacancies = vacancies; this.repo = repo; this.persons = persons; this.churches = churches; this.postings = postings; this.settings = settings; this.audit = audit; this.letters = letters;
     }
 
     // ---- who may approve ----
@@ -126,22 +127,52 @@ public class TransferService {
             audit.record(a.getName(), "PROMOTION_ASKED", "Transfer", batch, ids.size() + " employee(s) to " + np + ": " + reason);
             return batch;
         }
-        if (in.toChurchId() == null) throw bad("Choose the church they move to");
-        Church to = churches.findById(in.toChurchId()).orElseThrow(() -> bad("Church not found"));
+        // the employee may only ask to move; with no church given, the office finds a place later (matching open places)
+        Church to = in.toChurchId() == null ? null : churches.findById(in.toChurchId()).orElseThrow(() -> bad("Church not found"));
         String position = in.newPosition() == null || in.newPosition().isBlank() ? null : in.newPosition().trim();
         if (position != null && position.length() > 120) throw bad("The position is too long");
         for (Long pid : ids) {
             Person p = persons.findById(pid).orElseThrow(() -> bad("Employee not found"));
             if (WorkingStatus.CHURCH_MEMBER.equals(p.getWorkingStatus()) || WorkingStatus.LEFT.equals(p.getWorkingStatus())) throw bad(p.getFullName() + " is not a serving employee");
-            if (p.getChurch().getId().equals(to.getId())) throw bad(p.getFullName() + " already serves at " + to.getName());
+            if (to != null && p.getChurch().getId().equals(to.getId())) throw bad(p.getFullName() + " already serves at " + to.getName());
+            if (to != null) assertSalaryHolds(p, to, position);
             if (repo.existsByPersonIdAndStatus(pid, "PENDING")) throw bad(p.getFullName() + " already has a transfer waiting for a decision");
             TransferRequest t = new TransferRequest();
-            t.setBatchId(batch); t.setPersonId(pid); t.setFromChurchId(p.getChurch().getId()); t.setToChurchId(to.getId());
+            t.setBatchId(batch); t.setPersonId(pid); t.setFromChurchId(p.getChurch().getId()); t.setToChurchId(to == null ? null : to.getId());
             t.setNewPosition(position); t.setEffectiveDate(in.effectiveDate()); t.setReason(reason); t.setRequestedBy(a.getName());
             repo.save(t);
         }
-        audit.record(a.getName(), "TRANSFER_ASKED", "Transfer", batch, ids.size() + " employee(s) to " + to.getName() + ": " + reason);
+        audit.record(a.getName(), "TRANSFER_ASKED", "Transfer", batch, ids.size() + " employee(s) to " + (to == null ? "a place to be found" : to.getName()) + ": " + reason);
         return batch;
+    }
+
+    /** The new place must pay at least as much as the person earns now. When the salary of either is not on record, nothing is refused. */
+    private void assertSalaryHolds(Person p, Church to, String newPosition) {
+        String pos = newPosition != null ? newPosition : p.getPosition();
+        if ("LOWER".equals(vacancies.salaryVerdict(p.getSalary(), to.getId(), pos)))
+            throw bad(p.getFullName() + ": the salary of " + (pos == null ? "this position" : pos) + " at " + to.getName() + " is lower than the salary now. A transfer must pay at least the same.");
+    }
+
+    /** Open places for the position of the person in this request, with the salary check. */
+    @Transactional(readOnly = true)
+    public List<VacancyService.Match> matches(Long requestId) {
+        TransferRequest t = repo.findById(requestId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
+        Person p = persons.findById(t.getPersonId()).orElseThrow(() -> bad("Employee not found"));
+        return vacancies.matches(t.getNewPosition() != null ? t.getNewPosition() : p.getPosition(), t.getFromChurchId(), p.getSalary());
+    }
+
+    /** The office chooses the place for a request that has none yet. */
+    @Transactional
+    public void place(Long requestId, Long churchId, Authentication a) {
+        TransferRequest t = repo.findById(requestId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Request not found"));
+        if (!"PENDING".equals(t.getStatus())) throw bad("This request was already decided");
+        if ("EXIT".equals(t.getKind()) || "PROMOTION".equals(t.getKind())) throw bad("This request has no place to choose");
+        Church to = churches.findById(churchId).orElseThrow(() -> bad("Church not found"));
+        Person p = persons.findById(t.getPersonId()).orElseThrow(() -> bad("Employee not found"));
+        if (p.getChurch().getId().equals(to.getId())) throw bad(p.getFullName() + " already serves at " + to.getName());
+        assertSalaryHolds(p, to, t.getNewPosition());
+        t.setToChurchId(to.getId());
+        audit.record(a.getName(), "TRANSFER_PLACE", "Transfer", String.valueOf(requestId), p.getFullName() + " -> " + to.getName());
     }
 
     @Transactional
@@ -175,7 +206,9 @@ public class TransferService {
             }
             if ("EXIT".equals(t.getKind())) { moved += applyExit(t, p, a); continue; }
             if ("PROMOTION".equals(t.getKind())) { moved += applyPromotion(t, p, why, a); continue; }
+            if (t.getToChurchId() == null) throw bad(p.getFullName() + " has no place yet. Press “Find places” on the request and choose one first.");
             Church to = churches.findById(t.getToChurchId()).orElseThrow();
+            assertSalaryHolds(p, to, t.getNewPosition());
             String oldPos = p.getPosition();
             p.setChurch(to);
             if (t.getNewPosition() != null) p.setPosition(t.getNewPosition());

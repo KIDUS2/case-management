@@ -27,6 +27,7 @@ function PositionSelect({ value, onChange, ...rest }) {
   )
 }
 
+const KEY_POSITIONS = ['ደብር አስተዳዳሪ', 'ጸሐፊ', 'ቁጥጥር', 'ሂሳብ ሹም']
 const blank = { title: '', churchRef: '', firstName: '', middleName: '', lastName: '', motherName: '', churchName: '', phone: '', extraPhones: [], phoneExempt: false, salary: '', email: '', profession: '', position: '', gender: '', birthDate: '', hireDate: '', address: '', notes: '', christianName: '', fatherConfessor: '', spiritualRank: '', ordainedOn: '', idExpiresOn: '', workingStatus: 'ACTIVE_EMPLOYEE' }
 const COLS = ['churchRef', 'firstName', 'middleName', 'lastName', 'motherName', 'church', 'phone', 'email', 'profession', 'position', 'gender', 'birthDate', 'hireDate', 'address', 'christianName', 'fatherConfessor']
 
@@ -443,6 +444,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
     e.preventDefault(); setErr(''); setOk('')
     const bad = [form.phone, ...(form.extraPhones || [])].find(x => x && x.trim() && !/^(\+?251|0)?[97]\d{8}$/.test(x.replace(/[\s-]/g, '')))
     if (bad) { setErr(t('Phone number must be 10 digits, starting 09 or 07')); window.scrollTo({ top: 0 }); return }
+    if (KEY_POSITIONS.includes((form.position || '').trim()) && !(form.phone || '').trim()) { setErr(t('A phone number is needed for this position, so the church can always be reached.')); window.scrollTo({ top: 0 }); return }
     if (!form.id && step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0 }); return }
     try {
       const body = toBody(form)
@@ -573,7 +575,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
             <div><label>Position at the church</label><PositionSelect value={form.position} onChange={f('position')} /></div>
             {isFull(me.role) && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
-            <div><label>{t('Phone number')}{!form.phoneExempt && <span className="req"> *</span>}</label><input value={form.phone} onChange={f('phone')} inputMode="tel" maxLength={40} required={!form.phoneExempt} /></div>
+            <div><label>{t('Phone number')}{(!form.phoneExempt || KEY_POSITIONS.includes((form.position || '').trim())) && <span className="req"> *</span>}</label><input value={form.phone} onChange={f('phone')} inputMode="tel" maxLength={40} required={!form.phoneExempt || KEY_POSITIONS.includes((form.position || '').trim())} /></div>
             <div className="span">
               {(form.extraPhones || []).map((ph, k) => (
                 <div className="phrow" key={k}>

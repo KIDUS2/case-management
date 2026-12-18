@@ -40,6 +40,15 @@ public class TransferController {
         return Map.of("moved", svc.decide(d.id(), d.batchId(), Boolean.TRUE.equals(d.approve()), d.note(), a));
     }
 
+    /** Open places that fit the person in this request (same position, salary at least the same). */
+    @GetMapping("/{id}/matches") @PreAuthorize(SEE)
+    public java.util.List<com.churchdesk.service.VacancyService.Match> matches(@PathVariable Long id) { return svc.matches(id); }
+
+    public record PlaceIn(Long churchId) {}
+
+    @PutMapping("/{id}/place") @PreAuthorize(SEE)
+    public void place(@PathVariable Long id, @RequestBody PlaceIn in, Authentication a) { svc.place(id, in.churchId(), a); }
+
     @DeleteMapping("/{id}") @PreAuthorize(HR)
     public void cancel(@PathVariable Long id, Authentication a) { svc.cancel(id, a); }
 
