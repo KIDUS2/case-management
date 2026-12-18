@@ -212,6 +212,8 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Send announcements': 'መግለጫዎችን መላክ',
+  'Everyone in this department can write and send announcements, and plan them for later.': 'በዚህ ክፍል ያሉ ሁሉ መግለጫ መጻፍና መላክ፣ እንዲሁም ለኋላ ማቀድ ይችላሉ።',
   'Numbers I type': 'የምጽፋቸው ቁጥሮች',
   'Chosen employees': 'የተመረጡ ሠራተኞች',
   'One sub-city': 'አንድ ክፍለ ከተማ',

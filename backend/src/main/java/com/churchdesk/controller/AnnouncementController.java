@@ -15,7 +15,7 @@ import com.churchdesk.service.AnnouncementService;
 
 @RestController
 @RequestMapping("/api/announcements")
-@PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')")
+@PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','ANNOUNCESEND')")
 public class AnnouncementController {
 
     private final AnnouncementService service;

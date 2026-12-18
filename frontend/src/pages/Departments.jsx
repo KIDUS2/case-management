@@ -75,7 +75,7 @@ export default function Departments({ me }) {
                 </div>
                 {me.role === 'ADMIN' && <>
                   <details className="dept-tabs">
-                    <summary className="btn ghost sm">{t('Tabs for this department')} ({[d.hrWork, d.noticeWork, d.bulkWork, d.logWork, d.announceWork, d.canRegister].filter(Boolean).length})</summary>
+                    <summary className="btn ghost sm">{t('Tabs for this department')} ({[d.hrWork, d.noticeWork, d.bulkWork, d.logWork, d.announceWork, d.announceSend, d.canRegister].filter(Boolean).length})</summary>
                     <div className="dept-tabs-box">
                       <p className="muted">{t('Tick the tabs everyone in this department can open. Nothing is ticked by default.')}</p>
                       {[['hr', 'hrWork', 'HR management', 'Everyone in this department also uses HR management.'],
@@ -83,8 +83,9 @@ export default function Departments({ me }) {
                         ['bulk', 'bulkWork', 'Text many people', 'Everyone in this department may send text messages to many phone numbers.'],
                         ['log', 'logWork', 'Messages sent', 'Everyone in this department can see the messages that were sent.'],
                         ['announce', 'announceWork', 'Announcements', 'Everyone in this department can read the Announcements page. They cannot send.'],
+                        ['send', 'announceSend', 'Send announcements', 'Everyone in this department can write and send announcements, and plan them for later.'],
                         ['register', 'canRegister', 'Register case', 'Staff of this department may register new cases themselves.']].map(([k, f, label, hint]) => (
-                        <label className="check" key={k} title={t(hint)}><input type="checkbox" checked={!!d[f]} onChange={e => work(d, { hr: !!d.hrWork, notice: !!d.noticeWork, bulk: !!d.bulkWork, log: !!d.logWork, announce: !!d.announceWork, register: !!d.canRegister, [k]: e.target.checked })} /> {t(label)}</label>))}
+                        <label className="check" key={k} title={t(hint)}><input type="checkbox" checked={!!d[f]} onChange={e => work(d, { hr: !!d.hrWork, notice: !!d.noticeWork, bulk: !!d.bulkWork, log: !!d.logWork, announce: !!d.announceWork, send: !!d.announceSend, register: !!d.canRegister, [k]: e.target.checked })} /> {t(label)}</label>))}
                     </div>
                   </details>
                 </>}

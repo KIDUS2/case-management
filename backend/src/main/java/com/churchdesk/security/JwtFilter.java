@@ -72,7 +72,8 @@ public class JwtFilter extends OncePerRequestFilter {
                     auths.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
                     if (hrWork && u.getRole() != com.churchdesk.enums.Role.HR) auths.add(new SimpleGrantedAuthority("ROLE_HR"));
                     if (dept != null && dept.isCanRegister() && u.getRole() == com.churchdesk.enums.Role.DEPARTMENT) auths.add(new SimpleGrantedAuthority("ROLE_REGISTER"));
-                    if (dept != null && dept.isAnnounceWork()) auths.add(new SimpleGrantedAuthority("ROLE_ANNOUNCE"));
+                    if (dept != null && (dept.isAnnounceWork() || dept.isAnnounceSend())) auths.add(new SimpleGrantedAuthority("ROLE_ANNOUNCE"));
+                    if (dept != null && dept.isAnnounceSend()) auths.add(new SimpleGrantedAuthority("ROLE_ANNOUNCESEND"));
                     if (noticeWork) auths.add(new SimpleGrantedAuthority("ROLE_NOTICES"));
                     if (u.isCanNotice() || (dept != null && dept.isBulkWork())) auths.add(new SimpleGrantedAuthority("ROLE_BULKSMS"));
                     if (u.isCanNotice() || (dept != null && dept.isLogWork())) auths.add(new SimpleGrantedAuthority("ROLE_MSGLOG"));

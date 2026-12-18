@@ -46,7 +46,7 @@ const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
 /** A person also gets HR management / public notices when their whole department was given that work (Departments page). */
-const withDept = u => (u ? { ...u, hrAccess: !!(u.hrAccess || u.deptHr), canNotice: !!(u.canNotice || u.deptNotice), canRegister: !!u.deptRegister, canAnnounce: !!u.deptAnnounce, canBulk: !!(u.canNotice || u.deptBulk), canLog: !!(u.canNotice || u.deptLog) } : u)
+const withDept = u => (u ? { ...u, hrAccess: !!(u.hrAccess || u.deptHr), canNotice: !!(u.canNotice || u.deptNotice), canRegister: !!u.deptRegister, canAnnounce: !!(u.deptAnnounce || u.deptAnnounceSend), canAnnounceSend: !!u.deptAnnounceSend, canBulk: !!(u.canNotice || u.deptBulk), canLog: !!(u.canNotice || u.deptLog) } : u)
 const NAV = [
   { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN', ...BOSS] },
   { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },

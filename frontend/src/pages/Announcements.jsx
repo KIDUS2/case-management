@@ -28,7 +28,7 @@ export default function Announcements({ me }) {
   const set = k => e => setF({ ...f, [k]: e.target.value })
 
   // HR (and anyone who is not on the desk) only reads what was sent
-  const viewOnly = !['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const viewOnly = !['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !me.canAnnounceSend
   const load = () => {
     api('/announcements').then(setHist).catch(() => {})
     if (viewOnly) return

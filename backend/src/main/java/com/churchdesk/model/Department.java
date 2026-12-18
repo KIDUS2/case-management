@@ -24,6 +24,7 @@ public class Department {
     @Column(name = "announce_work", nullable = false) private boolean announceWork;
     @Column(name = "bulk_work", nullable = false) private boolean bulkWork;
     @Column(name = "log_work", nullable = false) private boolean logWork;
+    @Column(name = "announce_send", nullable = false) private boolean announceSend;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -51,6 +52,8 @@ public class Department {
     public void setAnnounceWork(boolean v) { announceWork = v; }
     public boolean isBulkWork() { return bulkWork; }
     public void setBulkWork(boolean v) { bulkWork = v; }
+    public boolean isAnnounceSend() { return announceSend; }
+    public void setAnnounceSend(boolean v) { announceSend = v; }
     public boolean isLogWork() { return logWork; }
     public void setLogWork(boolean v) { logWork = v; }
 }
