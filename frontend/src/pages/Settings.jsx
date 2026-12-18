@@ -320,11 +320,12 @@ function RoutingSettings({ setErr, setOk }) {
 function TelegramSettings({ setErr, setOk }) {
   const [st, setSt] = useState(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api('/telegram/status').then(setSt).catch(() => setSt(false)) }, [])
+  const load = () => api('/telegram/status').then(setSt).catch(() => setSt(false))
+  useEffect(() => { load() }, [])
   if (st === null || st === false) return null
   const connect = async () => {
     setErr(''); setOk(''); setBusy(true)
-    try { const r = await api('/telegram/connect', { method: 'POST' }); setOk(r.message) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    try { const r = await api('/telegram/connect', { method: 'POST' }); setOk(r.message); await load() } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const row = (done, label) => <li style={{ listStyle: 'none' }}>{done ? '✔' : '○'} {t(label)}</li>
   const ready = st.token && st.username && st.secret && st.publicUrl
@@ -339,7 +340,11 @@ function TelegramSettings({ setErr, setOk }) {
         {row(st.publicUrl, 'Public address of the app (PUBLIC_URL)')}
       </ul>
       {st.bot && <p className="hint">{t('Bot')}: {st.bot}</p>}
-      <button type="button" className="btn" disabled={!ready || busy} onClick={connect}>{busy ? t('Connecting…') : t('Connect Telegram')}</button>
+      {st.connected
+        ? <p className="okmsg" style={{ fontWeight: 600, padding: '8px 12px', borderRadius: 10 }}>✔ {t('Telegram is connected. People can follow their case.')}</p>
+        : ready && <p className="hint" style={{ fontWeight: 600 }}>○ {t('Not connected yet. Press Connect Telegram.')}</p>}
+      {st.problem && <p className="err" style={{ padding: '8px 12px', borderRadius: 10 }}>{t('Telegram reported a problem')}: {st.problem}</p>}
+      <button type="button" className={st.connected ? 'btn ghost' : 'btn'} disabled={!ready || busy} onClick={connect}>{busy ? t('Connecting…') : st.connected ? t('Reconnect') : t('Connect Telegram')}</button>
       {!ready && <p className="hint">{t('Set the missing values on the hosting page, then press Connect Telegram.')}</p>}
     </div>
   )

@@ -97,10 +97,23 @@ public class TelegramService {
 
     // ---- for the administrator: is it set up, and connect it ----
 
-    public record Status(boolean token, boolean username, boolean secret, boolean publicUrl, String bot) {}
+    public record Status(boolean token, boolean username, boolean secret, boolean publicUrl, String bot, boolean connected, String problem) {}
 
     public Status status() {
-        return new Status(!token.isEmpty(), !username.isEmpty(), !secret.isEmpty(), publicBase() != null, username.isEmpty() ? null : "@" + username);
+        boolean connected = false;
+        String problem = null;
+        String base = publicBase();
+        if (enabled() && !secret.isEmpty() && base != null) {
+            try {
+                JsonNode r = json.readTree(post("getWebhookInfo", "{}").body()).path("result");
+                connected = (base + "/api/public/telegram/" + secret).equals(r.path("url").asText(""));
+                String err = r.path("last_error_message").asText("");
+                if (connected && !err.isEmpty()) problem = err;
+            } catch (Exception e) {
+                log.warn("Telegram status check failed: {}", e.getClass().getSimpleName());
+            }
+        }
+        return new Status(!token.isEmpty(), !username.isEmpty(), !secret.isEmpty(), base != null, username.isEmpty() ? null : "@" + username, connected, problem);
     }
 
     /** Tells Telegram where to send what people write to the bot. Returns Telegram's answer in words. */
