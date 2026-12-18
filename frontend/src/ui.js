@@ -51,7 +51,7 @@ export const NOTE_ICON = { REFERRED: '', RESOLVED: '', COURT: '', ACCESS: '', IN
 export const dashCode = c => (/^[A-Z0-9]{6}$/.test(c || '') ? c.slice(0, 3) + '-' + c.slice(3) : c)
 export const dashCodes = s => String(s || '').replace(/\bCase ([A-Z0-9]{6})\b/g, (m, c) => 'Case ' + dashCode(c))
 /** Case flow switches, loaded once after sign-in (see App). While seraFinal is on, Sera Askiyajie closes every case. */
-export const FLOW = { seraFinal: true }
+export const FLOW = { seraFinal: true, perm: { resolve: {} } }
 export const isStaff = role => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 export const isDiocese = role => ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 

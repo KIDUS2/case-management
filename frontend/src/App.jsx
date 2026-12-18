@@ -103,6 +103,7 @@ export default function App() {
   const [signIn, setSignIn] = useState(() => !!new URLSearchParams(location.search).get('emp'))
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
+  useEffect(() => { if (user && !user.mustChangePassword) api('/permissions').then(r => { FLOW.perm = r; langTick(n => n + 1) }).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword) api('/menu-access').then(setHidden).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword) api('/case-routing').then(r => { FLOW.seraFinal = !!r.seraFinal; langTick(n => n + 1) }).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(user.role)) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])

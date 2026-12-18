@@ -391,14 +391,17 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
   const finalSera = FLOW.seraFinal && !atSub   // Sera Askiyajie closes every case; departments only prepare the work
-  const canResolve = !ro && !done && !held && ((finalSera ? ['PAPAS'] : ['ADMIN', 'OFFICER', 'PAPAS']).includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn && !finalSera))
+  const isMyDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId
+  // the administrator decides in Settings whether a department or an officer may finish a case (Who sees what → Who can do what)
+  const mayFinish = ['DEPARTMENT', 'OFFICER'].includes(me.role) && !atSub ? !!(FLOW.perm.resolve || {})[me.role] : true
+  const canResolve = !ro && !done && !held && (me.role === 'PAPAS' || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1)
+    || (me.role === 'OFFICER' && mayFinish) || (isMyDept && myTurn && (atSub ? i.handlerLevel === 0 : mayFinish)))
   const canCourt = !ro && ['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
   const canHold = !ro && !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
   const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   // while Sera Askiyajie decides every case, the department writes its result and sends it to her
-  const isMyDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId
-  const canSubmit = FLOW.seraFinal && !atSub && !ro && !done && isMyDept
+  const canSubmit = !atSub && !ro && !done && isMyDept && !mayFinish
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 

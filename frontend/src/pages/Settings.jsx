@@ -389,6 +389,44 @@ function AccessSettings({ nav, onAccess, setErr, setOk }) {
   )
 }
 
+/** What each role may do. The server enforces it. A choice saved here wins over the Sera Askiyajie setting. */
+function PermissionSettings({ setErr, setOk }) {
+  const [p, setP] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/permissions').then(setP).catch(x => setErr(x.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!p) return null
+  const rows = [
+    { key: 'resolve', label: 'Finish (resolve) a case', hint: 'Department staff can finish the issues sent to their own department. Officers can finish any issue. Sera Askiyajie and Papas can always give the decision.', roles: ['DEPARTMENT', 'OFFICER'] },
+  ]
+  const flip = (a, r) => setP(x => ({ ...x, [a]: { ...(x[a] || {}), [r]: !(x[a] || {})[r] } }))
+  const save = async () => {
+    setErr(''); setOk(''); setBusy(true)
+    try { const r = await api('/permissions', { method: 'PUT', body: p }); setP(r); FLOW.perm = r; setOk(t('Saved. People see the change the next time they open the app or reload.')) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card apset">
+      <h2>{t('Who can do what')}</h2>
+      <p className="hint">{t('Tick what each role is allowed to do. The server enforces it, so a role that is not ticked cannot do it even by another way. The Administrator never changes case work.')}</p>
+      <div style={{ overflowX: 'auto' }}>
+        <table className="tbl" style={{ minWidth: 520 }}>
+          <thead><tr><th>{t('Action')}</th><th style={{ textAlign: 'center' }}>{t('Department staff')}</th><th style={{ textAlign: 'center' }}>{t('Case officer')}</th></tr></thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.key}>
+                <td><b>{t(r.label)}</b><br /><small className="muted">{t(r.hint)}</small></td>
+                {['DEPARTMENT', 'OFFICER'].map(role => <td key={role} style={{ textAlign: 'center' }}>{r.roles.includes(role)
+                  ? <input type="checkbox" checked={!!(p[r.key] || {})[role]} onChange={() => flip(r.key, role)} aria-label={t(r.label) + ' – ' + t(ROLES[role].split(' (')[0])} />
+                  : <span className="muted">–</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="btn" disabled={busy} onClick={save} style={{ marginTop: 12 }}>{busy ? t('Saving…') : t('Save')}</button>
+    </div>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -398,7 +436,7 @@ const SECTIONS = [
   { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
   { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
   { key: 'money', icon: '', title: 'Church income and fees', desc: 'Optional: church share and ID card fees' },
-  { key: 'access', icon: '', title: 'Who sees what', desc: 'Choose the pages each role sees', adminOnly: true },
+  { key: 'access', icon: '', title: 'Who sees what', desc: 'Pages and actions for each role', adminOnly: true },
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
@@ -432,7 +470,7 @@ export default function Settings({ nav = [], me = {}, onAccess }) {
         <div className="setbody">
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
-          {sec === 'access' && me.role === 'ADMIN' && <AccessSettings nav={nav} onAccess={onAccess} setErr={setErr} setOk={setOk} />}
+          {sec === 'access' && me.role === 'ADMIN' && <><AccessSettings nav={nav} onAccess={onAccess} setErr={setErr} setOk={setOk} /><PermissionSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}

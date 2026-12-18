@@ -44,11 +44,12 @@ public class CaseFlowService {
     private final SmsService sms;
     private final SettingService settings;
     private final TelegramService telegram;
+    private final PermissionService perms;
 
     public CaseFlowService(ChurchCaseRepository cases, CaseEventRepository events, DepartmentRepository departments,
                            UserRepository users, NotificationService notifier, AccessService access, CaseIssueRepository issueRepo, com.churchdesk.service.OptionService options,
-                           AppointmentService appointments, SmsService sms, SettingService settings, TelegramService telegram) {
-        this.telegram = telegram; this.appointments = appointments; this.sms = sms; this.settings = settings;
+                           AppointmentService appointments, SmsService sms, SettingService settings, TelegramService telegram, PermissionService perms) {
+        this.perms = perms; this.telegram = telegram; this.appointments = appointments; this.sms = sms; this.settings = settings;
         this.options = options; this.issueRepo = issueRepo; this.cases = cases; this.events = events; this.departments = departments; this.users = users; this.notifier = notifier; this.access = access;
     }
 
@@ -248,11 +249,16 @@ public class CaseFlowService {
         access.assertCanView(c, actor);
         assertReviewed(c);
         CaseIssue i = issue(c, issueId);
-        if (!CaseAccess.canResolve(actor, i))
+        boolean atSub = c.getReviewStatus() == com.churchdesk.enums.ReviewStatus.AT_SUBCITY;
+        boolean deskOrDept = actor.getRole() == Role.DEPARTMENT || actor.getRole() == Role.OFFICER;
+        // the administrator can allow a department to finish an issue that was sent to it, even one Sera Askiyajie sent
+        Long myDept = CaseAccess.departmentId(actor);
+        boolean allowedDept = actor.getRole() == Role.DEPARTMENT && !atSub && myDept != null && i.getDepartment() != null
+                && myDept.equals(i.getDepartment().getId()) && i.getStatus() == IssueStatus.REFERRED && perms.canResolve(Role.DEPARTMENT);
+        if (!allowedDept && !CaseAccess.canResolve(actor, i))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the department that received this issue (or an officer) can resolve it");
-        if (seraFinal() && c.getReviewStatus() != com.churchdesk.enums.ReviewStatus.AT_SUBCITY
-                && (actor.getRole() == Role.DEPARTMENT || actor.getRole() == Role.OFFICER))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sera Askiyajie closes every case for now. Tell her when the work is done.");
+        if (!atSub && deskOrDept && !perms.canResolve(actor.getRole()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to finish cases. Send the result to Sera Askiyajie, who gives the decision.");
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
         // departments serve in order; only the administrator or an officer may jump the queue (or mark an issue urgent)
         if (actor.getRole() == Role.DEPARTMENT && i.getDepartment() != null && i.getStatus() == IssueStatus.REFERRED && !i.isHeld()) {
