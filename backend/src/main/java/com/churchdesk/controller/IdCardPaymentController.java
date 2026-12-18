@@ -11,10 +11,10 @@ import com.churchdesk.service.IdCardPaymentService;
 @RestController
 @RequestMapping("/api/idcard")
 public class IdCardPaymentController {
-    private static final String READ = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','CASHIER')";
+    private static final String READ = "hasAnyRole('ADMIN','OFFICER','RECEPTION','HR','SERA_ASKIYAJIE','PAPAS','CASHIER')";
     private static final String TELLER = "hasAnyRole('ADMIN','CASHIER','OFFICER')";             // takes the money and gives the receipt (an officer only while the administrator has allowed it)
     private static final String WINDOW = "hasAnyRole('ADMIN','OFFICER','CASHIER')";   // can see the bills
-    private static final String DESK = "hasAnyRole('ADMIN','OFFICER')";
+    private static final String DESK = "hasAnyRole('ADMIN','OFFICER','HR')";
     private final IdCardPaymentService svc;
     public IdCardPaymentController(IdCardPaymentService svc) { this.svc = svc; }
 

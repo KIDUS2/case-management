@@ -8,7 +8,7 @@ import { setLogo } from '../brand.js'
 import BackupCard from '../components/BackupCard.jsx'
 
 /** One editable list: add a new entry, rename it, give it an Amharic name, switch it off or delete it. */
-function ListEditor({ title, hint, list, kind, withIcon, onChange, setErr, setOk }) {
+export function ListEditor({ title, hint, list, kind, withIcon, onChange, setErr, setOk }) {
   const [form, setForm] = useState({ label: '', labelAm: '', icon: '' })
   const [edit, setEdit] = useState(null)
 

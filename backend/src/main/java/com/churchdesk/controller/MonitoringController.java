@@ -9,7 +9,7 @@ import com.churchdesk.service.MonitoringService;
 /** Evaluations and the watch list. For the people who run HR; evaluations are private to them. */
 @RestController
 @RequestMapping("/api/monitoring")
-@PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')")
+@PreAuthorize("hasAnyRole('ADMIN','HR','SERA_ASKIYAJIE','PAPAS')")
 public class MonitoringController {
     private final MonitoringService svc;
     public MonitoringController(MonitoringService svc) { this.svc = svc; }

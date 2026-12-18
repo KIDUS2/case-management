@@ -32,6 +32,8 @@ public class OptionService {
     public OptionService(OptionRepository repo, CharityRequestRepository charity) { this.repo = repo; this.charity = charity; }
 
     @Transactional(readOnly = true)
+    public boolean isPosition(Long id) { return repo.findById(id).map(o -> OptionItem.POSITION.equals(o.getListKey())).orElse(false); }
+
     public OptionLists lists() {
         return new OptionLists(dtos(OptionItem.ISSUE_TYPE), dtos(OptionItem.SUB_CITY), dtos(OptionItem.WORKING_STATUS), dtos(OptionItem.TITLE), dtos(OptionItem.REQUEST_TYPE), dtos(OptionItem.CASE_TOPIC), dtos(OptionItem.POSITION));
     }

@@ -44,8 +44,8 @@ import com.churchdesk.util.Times;
 @RestController
 @RequestMapping("/api/employees")
 public class EmployeeController {
-    private static final String READ = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')";
-    private static final String WRITE = "hasAnyRole('ADMIN','OFFICER')";
+    private static final String READ = "hasAnyRole('ADMIN','HR','SERA_ASKIYAJIE','PAPAS')";
+    private static final String WRITE = "hasAnyRole('ADMIN','HR')";
 
     private final PersonRepository persons;
     private final ChurchRepository churches;

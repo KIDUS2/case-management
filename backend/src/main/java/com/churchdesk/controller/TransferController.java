@@ -14,8 +14,8 @@ import com.churchdesk.service.TransferService;
 @RestController
 @RequestMapping("/api/transfers")
 public class TransferController {
-    private static final String HR = "hasAnyRole('ADMIN','OFFICER')";
-    private static final String SEE = "hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')";
+    private static final String HR = "hasAnyRole('ADMIN','HR')";
+    private static final String SEE = "hasAnyRole('ADMIN','HR','SERA_ASKIYAJIE','PAPAS')";
     public record Decision(Long id, String batchId, Boolean approve, String note) {}
     public record RulesIn(List<String> approverRoles, Boolean selfApprove) {}
 

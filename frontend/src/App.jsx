@@ -47,20 +47,20 @@ const NAV = [
   { group: 'work', key: 'queue', icon: '', label: 'Appointments', roles: DESK.filter(r => r !== 'ADMIN') },
   { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK.filter(r => r !== 'ADMIN'), 'SUBCITY'] },
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
-  { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], badge: true },
+  { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY', 'HR'], badge: true },
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
-  { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: DESK },
+  { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: ['ADMIN', 'HR', ...BOSS] },
   { group: 'org', key: 'contributions', icon: '', label: 'Church income', roles: [...DESK, 'SUBCITY'], optional: 'contributions' },
   { group: 'org', key: 'cashier', icon: '', label: 'Cashier', roles: ['CASHIER', 'ADMIN'], optional: 'idpay' },
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
-  { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: DESK },
+  { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: [...DESK, 'HR'] },
   { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', ...BOSS, 'SUBCITY'], subLabel: 'My departments' },
   { group: 'admin', key: 'substaff', icon: '', label: 'Department staff', roles: ['SUBCITY'] },
   { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN', ...BOSS] },
   { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN', ...BOSS] },
   { group: 'admin', key: 'settings', icon: '', label: 'Settings', roles: ['ADMIN', ...BOSS] },
-  { group: 'me', key: 'account', icon: '', label: 'My account', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
+  { group: 'me', key: 'account', icon: '', label: 'My account', roles: [...DESK, 'DEPARTMENT', 'SUBCITY', 'HR'] },
 ]
 /** Switching language reloads the page; remember where the person was so they come back to the same place. */
 const readView = () => { try { const v = JSON.parse(sessionStorage.getItem('view') || 'null'); if (v && (v.page === 'employees' || v.page === 'workforce')) v.page = 'hr'; return v } catch { return null } }
@@ -69,7 +69,7 @@ const saveView = v => { try { v ? sessionStorage.setItem('view', JSON.stringify(
 const parseHash = () => { const m = /^#\/([a-z]+)(?:\/(\d+))?$/.exec(location.hash); return m ? { page: m[1], openId: m[2] ? Number(m[2]) : null } : null }
 const toHash = (page, openId) => (page ? '#/' + page + (page === 'cases' && openId ? '/' + openId : '') : '')
 const GROUP = { work: 'Cases', news: 'News', org: 'Churches and people', admin: 'Administration', me: '' }
-const HOME = { ADMIN: 'dashboard', DEPARTMENT: 'inbox', RECEPTION: 'queue', OFFICER: 'cases', SUBCITY: 'cases', SERA_ASKIYAJIE: 'inbox', PAPAS: 'inbox', CASHIER: 'cashier' }
+const HOME = { ADMIN: 'dashboard', DEPARTMENT: 'inbox', RECEPTION: 'queue', OFFICER: 'cases', SUBCITY: 'cases', SERA_ASKIYAJIE: 'inbox', PAPAS: 'inbox', CASHIER: 'cashier', HR: 'hr' }
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -101,7 +101,7 @@ export default function App() {
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
   useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(user.role)) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
-  useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'CASHIER'].includes(user.role)) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
+  useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'CASHIER', 'HR'].includes(user.role)) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])
 
   // page -> address bar (each move adds a history entry, so the Back button works)
@@ -244,7 +244,7 @@ export default function App() {
       <main>
         <SyncBar me={user} />
         <div className="topbar">
-          <SearchBar onOpen={id => openCase(id)} onSeeAll={seeAll} />
+          {user.role !== 'HR' && <SearchBar onOpen={id => openCase(id)} onSeeAll={seeAll} />}
           <div className="tbspace">
             <Prefs />
             <Bell unread={unread} ring={ring} onOpenCase={id => openCase(id)} onSeeAll={() => go('notifications')} onChanged={refreshUnread} />

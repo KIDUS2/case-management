@@ -6,6 +6,7 @@ import Workforce from './Workforce.jsx'
 import Transfers from './Transfers.jsx'
 import Vacancies from './Vacancies.jsx'
 import Monitoring from './Monitoring.jsx'
+import Positions from './Positions.jsx'
 import { t } from '../i18n.js'
 
 const readTab = () => { try { return sessionStorage.getItem('hrTab') } catch { return null } }
@@ -16,13 +17,14 @@ export default function Hr({ me, features, focus, onFocusDone, onSeeCases, onOpe
   const admin = isFull(me.role)
   const tabs = [
     { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
-    ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
-    ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
-    ...(['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'monitoring', icon: '', label: 'Monitoring', hint: 'Evaluations and follow-up' }] : []),
+    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
+    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
+    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'monitoring', icon: '', label: 'Monitoring', hint: 'Evaluations and follow-up' }] : []),
+    ...(['ADMIN', 'HR'].includes(me.role) ? [{ key: 'positions', icon: '', label: 'Positions', hint: 'Choices for position' }] : []),
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
-  const seeTransfers = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const seeTransfers = ['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const [sum, setSum] = useState(null)
   useEffect(() => {
     if (!seeTransfers) return
@@ -61,6 +63,7 @@ export default function Hr({ me, features, focus, onFocusDone, onSeeCases, onOpe
         {tab === 'vacancies' && <Vacancies me={me} />}
         {tab === 'transfers' && <Transfers me={me} />}
         {tab === 'monitoring' && <Monitoring me={me} />}
+        {tab === 'positions' && <Positions />}
         {tab === 'payroll' && admin && <Workforce onOpenEmployees={() => pick('people')} />}
       </div>
     </div>

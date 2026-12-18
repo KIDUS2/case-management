@@ -361,7 +361,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
             {e.employeeId && (!payOn || idpay.canPrint) && <button className="btn sm" onClick={print}>{t('Print ID card')}</button>}
             {canWrite && e.employeeId && !payOn && <button className="btn ghost sm" onClick={renew}>Renew card</button>}
             {canWrite && <button className="btn ghost sm" onClick={() => onEdit(e)}>Edit</button>}
-            <button className="btn ghost sm" onClick={() => onSeeCases(e.fullName)}>See cases ({e.totalCases})</button>
+            {me.role !== 'HR' && <button className="btn ghost sm" onClick={() => onSeeCases(e.fullName)}>See cases ({e.totalCases})</button>}
           </div>
         </div>
       </div>
@@ -398,7 +398,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
 }
 
 export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
-  const canWrite = ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const canWrite = ['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const [data, setData] = useState({ items: [], total: 0, size: 20 })
   const [churches, setChurches] = useState([])
   const [q, setQ] = useState('')

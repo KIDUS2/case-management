@@ -9,8 +9,8 @@ import com.churchdesk.service.LetterService;
 /** Authenticated letters. Staff issue them; anyone can check a code on the public page. */
 @RestController
 public class LetterController {
-    private static final String HR = "hasAnyRole('ADMIN','OFFICER')";
-    private static final String SEE = "hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')";
+    private static final String HR = "hasAnyRole('ADMIN','HR')";
+    private static final String SEE = "hasAnyRole('ADMIN','HR','SERA_ASKIYAJIE','PAPAS')";
     public record Revoke(String reason) {}
     private final LetterService svc;
     public LetterController(LetterService svc) { this.svc = svc; }
