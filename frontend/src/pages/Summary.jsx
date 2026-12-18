@@ -56,8 +56,30 @@ function Stat({ icon, label, value, sub }) {
   return <div className="kpi k1"><div className="kicon">{icon}</div><div><b>{value}</b><span>{label}</span>{sub && <small>{sub}</small>}</div></div>
 }
 
+/** HR at a glance for Sera Askiyajie and Papas: people, churches without anyone, and transfers waiting. */
+function HrGlance({ onGo }) {
+  const [s, setS] = useState(null)
+  useEffect(() => {
+    Promise.all([api('/transfers/headcount'), api('/transfers/pending-count')]).then(([h, p]) => setS({
+      people: h.reduce((n, r) => n + r.employees, 0), churches: h.length, empty: h.filter(r => r.employees === 0).length, waiting: p.count,
+    })).catch(() => {})
+  }, [])
+  if (!s) return null
+  return (
+    <div className="card" style={{ margin: '0 0 14px' }}>
+      <h2 style={{ margin: '0 0 8px', fontSize: '1.05rem' }}>{t('HR report')}</h2>
+      <div className="hr-sum" style={{ margin: 0 }}>
+        <div><b>{s.people}</b><span>{t('Employees')}</span></div>
+        <div><b>{s.churches}</b><span>{t('Churches')}</span></div>
+        <div className={s.empty ? 'warn' : ''}><b>{s.empty}</b><span>{t('Churches with no employee')}</span></div>
+        <button type="button" className={s.waiting ? 'warn' : ''} onClick={() => onGo && onGo('hr')}><b>{s.waiting}</b><span>{t('Transfers waiting')}</span></button>
+      </div>
+    </div>
+  )
+}
+
 /** Every case in one place, for weeks when a hundred cases come in. */
-export default function Summary({ me, onOpen }) {
+export default function Summary({ me, onOpen, onGo }) {
   const [period, setPeriod] = useState(() => periodOf('week'))
   const [status, setStatus] = useState('')
   const [deptId, setDeptId] = useState('')
@@ -105,6 +127,7 @@ export default function Summary({ me, onOpen }) {
       <h1>{t('Summary')}</h1>
       <p className="muted">{t('All cases in one place. Choose a period, then narrow down by status, department or name.')}</p>
       {err && <div className="err">{err}</div>}
+      {['SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && <HrGlance onGo={onGo} />}
 
       <div className={'card periodbar' + (busy ? ' busy' : '')}>
         <PeriodFilter value={period} onChange={reset(setPeriod)} />

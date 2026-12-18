@@ -261,7 +261,7 @@ export default function App() {
         {current === 'queue' && <Queue onOpen={openCase} goNew={() => go('new')} />}
         {current === 'cases' && <Cases me={user} openId={openId} setOpenId={id => { setOpenId(id); setFresh(null) }} goNew={() => go('new')} fresh={fresh} initialQuery={query} />}
         {current === 'new' && <NewCase key={newKey} me={user} onQueued={() => setNewKey(k => k + 1)} onCreated={(id, failed) => openCase(id, true, failed)} goChurches={() => go('churches')} />}
-        {current === 'summary' && <Summary me={user} onOpen={id => openCase(id)} />}
+        {current === 'summary' && <Summary me={user} onOpen={id => openCase(id)} onGo={go} />}
         {current === 'notifications' && <Notifications channel={isFull(user.role) ? 'GENERAL' : null} onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'subinbox' && <Notifications channel="SUBCITY" onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'audit' && <AuditLog />}

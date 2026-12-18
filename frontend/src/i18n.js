@@ -215,6 +215,7 @@ const AM = {
   'Check the case online': 'ጉዳዩን በመስመር ላይ ይመልከቱ',
   'Scan, then write your case number and the phone number or email on the case.': 'ይቃኙ፣ ከዚያ የጉዳይ ቁጥርዎን እና በጉዳዩ ላይ ያለውን ስልክ ወይም ኢሜይል ይጻፉ።',
   'Keep this paper. Bring your case number when you come to the office.': 'ይህን ወረቀት ያስቀምጡ። ወደ ቢሮ ሲመጡ የጉዳይ ቁጥርዎን ይዘው ይምጡ።',
+  'HR report': 'የሰው ሀብት ሪፖርት',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',
