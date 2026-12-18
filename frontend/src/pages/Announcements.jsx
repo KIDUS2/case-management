@@ -27,9 +27,12 @@ export default function Announcements({ me }) {
   const [err, setErr] = useState('')
   const set = k => e => setF({ ...f, [k]: e.target.value })
 
+  // HR (and anyone who is not on the desk) only reads what was sent
+  const viewOnly = !['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const load = () => {
-    api('/announcements/templates').then(setTpls).catch(e => setErr(e.message))
     api('/announcements').then(setHist).catch(() => {})
+    if (viewOnly) return
+    api('/announcements/templates').then(setTpls).catch(e => setErr(e.message))
     api('/announcements/scheduled').then(setSched).catch(() => {})
   }
   useEffect(load, [])
@@ -75,7 +78,7 @@ export default function Announcements({ me }) {
     <>
       <div className="head"><div><h1>{t('Announcements')}</h1><p className="muted">{t('Tell customers when something changes, for example an appointment is moved. Each person gets the message in their own language, by email first and by text as the backup.')}</p></div></div>
       {err && <div className="err">{err}</div>}
-      <form className="card" onSubmit={send}>
+      {!viewOnly && <form className="card" onSubmit={send}>
         <h2>{t('1. Who should get it?')}</h2>
         <div className="chips">
           <button type="button" className={'chip' + (audience === 'DATE' ? ' on' : '')} onClick={() => setAudience('DATE')}>{t('Everyone with an appointment on a day')}</button>
@@ -123,9 +126,9 @@ export default function Announcements({ me }) {
           <button className="btn" disabled={busy || !reach || (reach.cases === 0 && when === 'NOW')}>{busy ? t('Sending…') : when === 'LATER' ? t('Save for later') : t('Send the announcement')}</button>
           {isFull(me.role) && <button type="button" className="btn ghost" onClick={saveTpl}>{t('Save as template')}</button>}
         </div>
-      </form>
+      </form>}
 
-      {sched.length > 0 && <>
+      {!viewOnly && sched.length > 0 && <>
         <h2 style={{ margin: '22px 0 8px' }}>{t('Waiting to be sent')}</h2>
         <div className="card list">{sched.map(s => (
           <div className="row" key={s.id} style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--line)', gap: 10 }}>
@@ -134,6 +137,7 @@ export default function Announcements({ me }) {
           </div>))}</div>
       </>}
 
+      {!viewOnly && <>
       <h2 style={{ margin: '22px 0 8px' }}>{t('Saved templates')} <span className="count">{tpls.length}</span></h2>
       {tpls.length === 0 ? <div className="card"><p className="muted">{t('No saved templates yet. Write a message above and press “Save as template”.')}</p></div> : (
         <div className="card list">{tpls.map(x => (
@@ -145,6 +149,7 @@ export default function Announcements({ me }) {
             </div>
           </div>))}</div>
       )}
+      </>}
 
       <h2 style={{ margin: '22px 0 8px' }}>{t('Sent before')}</h2>
       {hist.length === 0 ? <div className="card"><p className="muted">{t('Nothing has been sent yet.')}</p></div> : (

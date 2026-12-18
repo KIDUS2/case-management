@@ -49,7 +49,7 @@ const NAV = [
   { group: 'work', key: 'new', icon: '', label: 'Register case', roles: [...DESK.filter(r => r !== 'ADMIN'), 'SUBCITY'] },
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
   { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY', 'HR'], badge: true },
-  { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: DESK },
+  { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: [...DESK, 'HR'] },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: ['ADMIN', 'HR', ...BOSS] },
   { group: 'org', key: 'contributions', icon: '', label: 'Church income', roles: [...DESK, 'SUBCITY'], optional: 'contributions' },

@@ -45,6 +45,7 @@ public class AnnouncementController {
     @DeleteMapping("/scheduled/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(@PathVariable Long id, Authentication auth) { service.cancelScheduled(id, current.get(auth)); }
 
-    @GetMapping
+    /** HR may read what was sent, but cannot send or change anything. */
+    @GetMapping @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','HR')")
     public List<AnnouncementDto> history() { return service.history(); }
 }
