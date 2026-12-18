@@ -18,6 +18,8 @@ public class Department {
     /** Everyone in this department also uses HR management / may post public notices. */
     @Column(name = "hr_work", nullable = false) private boolean hrWork;
     @Column(name = "notice_work", nullable = false) private boolean noticeWork;
+    /** Staff of this department may register cases themselves (off until the administrator switches it on). */
+    @Column(name = "can_register", nullable = false) private boolean canRegister;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -39,4 +41,6 @@ public class Department {
     public void setHrWork(boolean v) { hrWork = v; }
     public boolean isNoticeWork() { return noticeWork; }
     public void setNoticeWork(boolean v) { noticeWork = v; }
+    public boolean isCanRegister() { return canRegister; }
+    public void setCanRegister(boolean v) { canRegister = v; }
 }

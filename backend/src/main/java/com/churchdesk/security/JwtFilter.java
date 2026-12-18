@@ -71,6 +71,7 @@ public class JwtFilter extends OncePerRequestFilter {
                     java.util.List<SimpleGrantedAuthority> auths = new java.util.ArrayList<>();
                     auths.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
                     if (hrWork && u.getRole() != com.churchdesk.enums.Role.HR) auths.add(new SimpleGrantedAuthority("ROLE_HR"));
+                    if (dept != null && dept.isCanRegister() && u.getRole() == com.churchdesk.enums.Role.DEPARTMENT) auths.add(new SimpleGrantedAuthority("ROLE_REGISTER"));
                     if (noticeWork) auths.add(new SimpleGrantedAuthority("ROLE_NOTICES"));
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null, auths);
                     SecurityContextHolder.getContext().setAuthentication(auth);

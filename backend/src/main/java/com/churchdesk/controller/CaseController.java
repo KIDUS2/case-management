@@ -40,6 +40,9 @@ import com.churchdesk.util.CaseAccess;
 @RequestMapping("/api")
 public class CaseController {
     private static final String STAFF_OR_SUB = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','SUBCITY')";
+    /** Staff, plus a department that the administrator allowed to register cases. */
+    private static final String STAFF_OR_REG = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','REGISTER')";
+    private static final String STAFF_OR_SUB_OR_REG = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','SUBCITY','REGISTER')";
     private static final String STAFF = "hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')";
     private final CaseService service;
     private final CaseFlowService flow;
@@ -77,7 +80,7 @@ public class CaseController {
         return d;
     }
 
-    @PostMapping("/cases") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize(STAFF)
+    @PostMapping("/cases") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize(STAFF_OR_REG)
     public CaseDetail create(@Valid @RequestBody CreateCaseRequest r, Authentication auth) {
         return service.create(r, current.get(auth));
     }
@@ -104,10 +107,10 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @GetMapping("/persons/lookup") @PreAuthorize(STAFF_OR_SUB)
+    @GetMapping("/persons/lookup") @PreAuthorize(STAFF_OR_SUB_OR_REG)
     public List<PersonInfo> lookup(@RequestParam String name, Authentication auth) { return service.lookup(name, current.get(auth)); }
 
-    @GetMapping("/persons/by-employee-id") @PreAuthorize(STAFF)
+    @GetMapping("/persons/by-employee-id") @PreAuthorize(STAFF_OR_REG)
     public PersonInfo byEmployeeId(@RequestParam String id) {
         PersonInfo p = service.byEmployeeId(id);
         if (p == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No employee with ID " + id.trim());

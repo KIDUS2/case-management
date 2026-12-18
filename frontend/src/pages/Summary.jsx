@@ -80,7 +80,7 @@ function HrGlance({ onGo }) {
 
 /** Every case in one place, for weeks when a hundred cases come in. */
 export default function Summary({ me, onOpen, onGo }) {
-  const [period, setPeriod] = useState(() => periodOf('week'))
+  const [period, setPeriod] = useState(() => periodOf('all'))
   const [status, setStatus] = useState('')
   const [deptId, setDeptId] = useState('')
   const [q, setQ] = useState('')

@@ -98,7 +98,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
                 <span className="pbar"><i style={{ width: pct + '%' }} /></span><small>{c.resolvedCount}/{c.issueCount}{c.letterIssued ? ' · ' : ''}</small>
               </span>
               <span className="c-status">
-                <span className={'badge ' + STATUS[c.status].cls}>{STATUS[c.status].label}</span>
+                <span className={'badge ' + STATUS[c.status].cls}>{c.status !== 'RESOLVED' && c.resolvedCount > 0 ? t('Partly resolved') : STATUS[c.status].label}</span>
                 {c.kind === 'CHARITY' && <span className="badge charity">{t('Charity')}</span>}
                 {c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && <span className={'badge review ' + c.reviewStatus.toLowerCase()}>{t(REVIEW[c.reviewStatus])}</span>}
               </span>
@@ -915,7 +915,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
           <p className="nextstep"><b>{t('Next step')}:</b> {t(nextStep, { n: waiting })}</p>
         </div>
         <div className="heroside">
-          <span className="badge light">{st.icon} {st.label}</span>
+          <span className="badge light">{st.icon} {c.status !== 'RESOLVED' && resolved > 0 ? t('Partly resolved') + ' · ' + resolved + '/' + c.issues.length : st.label}</span>
           <button className="btn light sm" onClick={copy}>{copied ? 'Copied' : 'Copy code'}</button>
           {desk && comingBack && <button className="btn gold sm" onClick={arrived}>Person is here</button>}
         </div>
