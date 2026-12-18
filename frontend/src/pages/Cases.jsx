@@ -383,7 +383,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const st = ISSUE_STATUS[i.status]
   const done = i.status === 'RESOLVED'
   const atSub = c.reviewStatus === 'AT_SUBCITY'   // the sub-city is handling it with its own departments
-  const desk = isStaff(me.role) || (me.role === 'SUBCITY' && atSub)
+  const desk = me.role !== 'ADMIN' && (isStaff(me.role) || (me.role === 'SUBCITY' && atSub))
   const held = !!c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && !atSub   // not reviewed yet: nothing moves
   const ro = me.role === 'ADMIN' // IT administrators may look at cases but never change them
   const recLocked = me.role === 'RECEPTION' && (i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId) // left the reception desk: look only
@@ -767,11 +767,11 @@ function Files({ c, me, onChange, setErr }) {
           <span className="iicon"><Icon name="file" /></span>
           <div className="grow"><div className="fname">{f.originalName}</div><small>{f.stage === 'REQUEST' ? t('Comment to the church') + ' · ' : f.stage === 'FINDING' ? t('Church reply') + ' · ' : ''}{f.issueId ? 'Issue ' + (c.issues.findIndex(i => i.id === f.issueId) + 1) + ' · ' : ''}{fmtSize(f.size)} · @{f.uploadedBy} · {ago(f.uploadedAt)}</small></div>
           {kindOf(f.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/files/' + f.id, f.originalName, f.size)}>{t('Preview')}</button>}<button className="btn ghost sm" title={t('Download')} onClick={() => download(f.id, f.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
-          {['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file"><Icon name="trash" /></button>}
+          {['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && <button className="btn x" onClick={() => remove(f)} aria-label="Remove file"><Icon name="trash" /></button>}
         </div>
       ))}
-      <label className="drop">{busy ? 'Uploading…' : 'Add files (PDF, image, Word, Excel · up to 10 MB each)'}
-        <input type="file" multiple disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label>
+      {me.role !== 'ADMIN' && <label className="drop">{busy ? 'Uploading…' : 'Add files (PDF, image, Word, Excel · up to 10 MB each)'}
+        <input type="file" multiple disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label>}
     </div>
   )
 }
@@ -812,7 +812,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
   const [churches, setChurches] = useState([])
   const [tab, setTab] = useState('overview')
   const recLocked = me.role === 'RECEPTION' && (c?.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)
-  const desk = isStaff(me.role) && me.role !== 'DEPARTMENT' && !recLocked
+  const desk = isStaff(me.role) && me.role !== 'ADMIN' && me.role !== 'DEPARTMENT' && !recLocked
   const [openFix, setOpenFix] = useState(null)
   const fixCtx = { c, me, churches, onChange: setC, setErr, openId: openFix, setOpenId: setOpenFix }
 

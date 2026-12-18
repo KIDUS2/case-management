@@ -69,6 +69,7 @@ public class JwtFilter extends OncePerRequestFilter {
     private static boolean isCaseWork(String path) {
         if (path.startsWith("/api/cases")) return !path.contains("/access");
         if (path.startsWith("/api/inbox")) return true;
+        if (path.startsWith("/api/files/") || path.startsWith("/api/investigations") || path.startsWith("/api/subcity-referrals") || path.startsWith("/api/charity")) return true;
         if (path.startsWith("/api/appointments")) return !path.startsWith("/api/appointments/settings");
         return false;
     }
