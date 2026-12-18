@@ -297,6 +297,8 @@ public class CaseFlowService {
             if (i.getDepartment() != null) who.addAll(users.findByDepartmentIdAndActiveTrue(i.getDepartment().getId()));
             if (i.getHandlerLevel() >= 2) who.addAll(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
         }
+        // a department that finishes an issue Sera Askiyajie sent to it tells her, so she does not wait for it
+        if (actor.getRole() == Role.DEPARTMENT && i.getHandlerLevel() >= 1) who.addAll(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
         who.removeIf(w -> w.getUsername().equals(actor.getUsername()));
         { var seen = new java.util.HashSet<Long>(); who.removeIf(w -> !seen.add(w.getId())); }
         notifier.send(who, "RESOLVED",
