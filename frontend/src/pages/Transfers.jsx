@@ -144,7 +144,7 @@ function NewTransfer({ churches, onSent }) {
       </div>
       <div className="xf-send">
         <span className="muted">{ids.length ? t('{n} selected', { n: ids.length }) + (toName ? ' → ' + toName : '') : t('Nobody selected yet.')}</span>
-        <button className="btn" disabled={busy || !ids.length || (mode === 'MOVE' ? !to : mode === 'PROMOTION' ? !position.trim() : !exitKind) || reason.trim().length < 3}>{t('Ask for approval')}</button>
+        <button className="btn" disabled={busy || !ids.length || (mode === 'MOVE' ? false : mode === 'PROMOTION' ? !position.trim() : !exitKind) || reason.trim().length < 3}>{t('Ask for approval')}</button>
       </div>
     </form>
   )
