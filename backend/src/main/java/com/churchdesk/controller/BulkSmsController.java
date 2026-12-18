@@ -11,7 +11,7 @@ import com.churchdesk.service.SmsService;
 /** One text message to many typed phone numbers (people who are not in the system). For Public Relations and the senior roles. */
 @RestController
 @RequestMapping("/api/bulk-sms")
-@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS','NOTICES')")
+@PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS','BULKSMS')")
 public class BulkSmsController {
     private final SmsService sms;
     public BulkSmsController(SmsService sms) { this.sms = sms; }

@@ -390,6 +390,7 @@ function AccessSettings({ nav, onAccess, onGranted, setErr, setOk }) {
         </table>
       </div>
       <small className="hint">{t('Announcements can be opened to any role. That role then only reads what was sent. It cannot send.')}</small><br />
+      <small className="hint">{t('To give tabs to one department only (for example Public Relations), open Departments and tick “Tabs for this department”. This table is for a whole role.')}</small><br />
       <button type="button" className="btn" disabled={busy} onClick={save} style={{ marginTop: 12 }}>{busy ? t('Saving…') : t('Save')}</button>
     </div>
   )

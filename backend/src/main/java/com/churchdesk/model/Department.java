@@ -22,6 +22,8 @@ public class Department {
     @Column(name = "can_register", nullable = false) private boolean canRegister;
     /** Staff of this department read the Announcements page (read only). */
     @Column(name = "announce_work", nullable = false) private boolean announceWork;
+    @Column(name = "bulk_work", nullable = false) private boolean bulkWork;
+    @Column(name = "log_work", nullable = false) private boolean logWork;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -47,4 +49,8 @@ public class Department {
     public void setCanRegister(boolean v) { canRegister = v; }
     public boolean isAnnounceWork() { return announceWork; }
     public void setAnnounceWork(boolean v) { announceWork = v; }
+    public boolean isBulkWork() { return bulkWork; }
+    public void setBulkWork(boolean v) { bulkWork = v; }
+    public boolean isLogWork() { return logWork; }
+    public void setLogWork(boolean v) { logWork = v; }
 }

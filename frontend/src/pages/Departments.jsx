@@ -74,10 +74,19 @@ export default function Departments({ me }) {
                   <small>{d.handlesCategory ? CATEGORY[d.handlesCategory].icon + ' ' + CATEGORY[d.handlesCategory].label : 'Any kind of issue'} · {t('{n} staff accounts', { n: d.staff })}{d.morningSpots || d.afternoonSpots ? ' · ' + t('Spots: morning {a}, afternoon {b}', { a: d.morningSpots || '–', b: d.afternoonSpots || '–' }) : ''}{d.active ? '' : ' · ' + t('switched off')}</small>
                 </div>
                 {me.role === 'ADMIN' && <>
-                  <label className="check" title={t('Everyone in this department also uses HR management.')}><input type="checkbox" checked={!!d.hrWork} onChange={e => work(d, { hr: e.target.checked, notice: !!d.noticeWork, register: !!d.canRegister, announce: !!d.announceWork })} /> {t('HR work')}</label>
-                  <label className="check" title={t('Everyone in this department may post notices and open positions on the public home page.')}><input type="checkbox" checked={!!d.noticeWork} onChange={e => work(d, { hr: !!d.hrWork, notice: e.target.checked, register: !!d.canRegister, announce: !!d.announceWork })} /> {t('Public notices')}</label>
-                  <label className="check" title={t('Staff of this department may register new cases themselves. Off until you switch it on.')}><input type="checkbox" checked={!!d.canRegister} onChange={e => work(d, { hr: !!d.hrWork, notice: !!d.noticeWork, register: e.target.checked, announce: !!d.announceWork })} /> {t('Can register cases')}</label>
-                  <label className="check" title={t('Everyone in this department can read the Announcements page. They cannot send.')}><input type="checkbox" checked={!!d.announceWork} onChange={e => work(d, { hr: !!d.hrWork, notice: !!d.noticeWork, register: !!d.canRegister, announce: e.target.checked })} /> {t('Announcements')}</label>
+                  <details className="dept-tabs">
+                    <summary className="btn ghost sm">{t('Tabs for this department')} ({[d.hrWork, d.noticeWork, d.bulkWork, d.logWork, d.announceWork, d.canRegister].filter(Boolean).length})</summary>
+                    <div className="dept-tabs-box">
+                      <p className="muted">{t('Tick the tabs everyone in this department can open. Nothing is ticked by default.')}</p>
+                      {[['hr', 'hrWork', 'HR management', 'Everyone in this department also uses HR management.'],
+                        ['notice', 'noticeWork', 'Public notices', 'Everyone in this department may post notices and open positions on the public home page.'],
+                        ['bulk', 'bulkWork', 'Text many people', 'Everyone in this department may send text messages to many phone numbers.'],
+                        ['log', 'logWork', 'Messages sent', 'Everyone in this department can see the messages that were sent.'],
+                        ['announce', 'announceWork', 'Announcements', 'Everyone in this department can read the Announcements page. They cannot send.'],
+                        ['register', 'canRegister', 'Register case', 'Staff of this department may register new cases themselves.']].map(([k, f, label, hint]) => (
+                        <label className="check" key={k} title={t(hint)}><input type="checkbox" checked={!!d[f]} onChange={e => work(d, { hr: !!d.hrWork, notice: !!d.noticeWork, bulk: !!d.bulkWork, log: !!d.logWork, announce: !!d.announceWork, register: !!d.canRegister, [k]: e.target.checked })} /> {t(label)}</label>))}
+                    </div>
+                  </details>
                 </>}
                 <button className="btn ghost sm" onClick={() => setEdit({ id: d.id, name: d.name, handlesCategory: d.handlesCategory || '', morningSpots: d.morningSpots || '', afternoonSpots: d.afternoonSpots || '' })}>Edit</button>
                 <button className={'btn ghost sm' + (d.active ? ' danger' : '')} onClick={() => toggle(d)}>{d.active ? 'Switch off' : 'Switch on'}</button>

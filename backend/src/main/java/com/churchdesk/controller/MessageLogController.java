@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.*;
 /** Every text message and email the system tried to send to a person: to whom, about which case, and whether it went. */
 @RestController
 @RequestMapping("/api/message-log")
-@PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS','NOTICES')")
+@PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS','MSGLOG')")
 public class MessageLogController {
     private final JdbcTemplate jdbc;
     public MessageLogController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
