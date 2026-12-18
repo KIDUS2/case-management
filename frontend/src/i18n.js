@@ -160,6 +160,24 @@ const AM = {
   'The case stays with your sub-city until you send it to the diocese.': 'ጉዳዩ ወደ ሀገረ ስብከቱ እስኪልኩት ድረስ በክፍለ ከተማዎ ይቆያል።',
   'Submit the case': 'ጉዳዩን አስገባ',
   'Choose what the issue is about. The office that handles it is chosen below.': 'ጉዳዩ ስለምን እንደሆነ ይምረጡ። የሚያስተናግደው ቢሮ ከታች ይመረጣል።',
+  'Your username, role, department and job title are set by the administrator.': 'የተጠቃሚ ስምዎ፣ ሚናዎ፣ መምሪያዎና የሥራ መጠሪያዎ የሚወሰኑት በአስተዳዳሪው ነው።',
+  'Front desk': 'የእንግዳ መቀበያ',
+  'HR department officer': 'የሰው ሀብት መምሪያ ባለሙያ',
+  'Sera Askiyajie': 'ሰራ አስኪያጅ',
+  'Appointments for today': 'የዛሬ ቀጠሮዎች',
+  'Find': 'ፈልግ',
+  'The offices that receive issues (HR, Finance, Legal…). Add, rename or switch them off. Staff accounts are linked to a department in Users.': 'ጉዳዮችን የሚቀበሉ ቢሮዎች (ሰው ሀብት፣ ፋይናንስ፣ ሕግ…)። ያክሉ፣ ስም ይቀይሩ ወይም ያጥፉ። የሠራተኞች መለያ በ«ተጠቃሚዎች» ውስጥ ከመምሪያ ጋር ይያያዛል።',
+  'Appointment moved to next week': 'ቀጠሮ ወደ ቀጣዩ ሳምንት ተላልፏል',
+  'Office closed': 'ቢሮ ዝግ ነው',
+  'Please come to the office': 'እባክዎ ወደ ቢሮ ይምጡ',
+  'A case was sent to {x}': 'ጉዳይ ወደ {x} ተልኳል',
+  'Needs your attention': 'ትኩረትዎን ይፈልጋል',
+  'Choose a department': 'መምሪያ ይምረጡ',
+  'Decision on the church reply': 'በቤተ ክርስቲያኑ ምላሽ ላይ ውሳኔ',
+  'The church replied': 'ቤተ ክርስቲያኑ መልሷል',
+  'The church did not agree': 'ቤተ ክርስቲያኑ አልተስማማም',
+  'The administrator': 'አስተዳዳሪው',
+  'Serve it first.': 'መጀመሪያ ያስተናግዱት።',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',
@@ -602,6 +620,27 @@ const PATTERNS = [
   [/^Please choose a church from the list for (.+)$/, m => `ለ${m[1]} እባክዎ ቤተ ክርስቲያን ከዝርዝሩ ይምረጡ`],
 ]
 
+
+// Texts with {x} blanks: the same Amharic key also matches the filled-in English text ("Showing 10 of 10").
+const TEMPLATES = Object.keys(AM).filter(k => /\{\w+\}/.test(k)).sort((a, b) => b.length - a.length).map(k => {
+  const names = []
+  const src = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\w+)\}/g, (_, n) => { names.push(n); return '(.+?)' })
+  return [new RegExp('^' + src + '$'), names, AM[k]]
+})
+function byTemplate(str) {
+  for (const [re, names, val] of TEMPLATES) {
+    const m = str.match(re)
+    if (m) return val.replace(/\{(\w+)\}/g, (_, n) => (m[1 + names.indexOf(n)] ?? ''))
+  }
+  return undefined
+}
+// Notifications written by the server: "Urgent · case SUJ-UJ6", "The administrator marked this X issue urgent. Serve it first."
+PATTERNS.push(
+  [/^(.+?) · case ([A-Z0-9-]{6,8})$/, m => { const p = AM[m[1]]; return p ? `${p} · ጉዳይ ${m[2]}` : undefined }],
+  [/^(.+?) marked this (.+?) issue urgent\. Serve it first\.$/, m => `${AM[m[1]] || m[1]} ይህን የ${m[2]} ጉዳይ አስቸኳይ አድርጎታል። መጀመሪያ ያስተናግዱት።`],
+  [/^Case ([A-Z0-9-]{6,8}) · (.+)$/, m => `ጉዳይ ${m[1]} · ${tr(m[2])}`],
+)
+
 const STRIP_LEAD = /^[^\p{L}\p{N}“"(]+/u
 const STRIP_TRAIL = /[\s→←★]+$/u
 
@@ -620,11 +659,13 @@ export function tr(text) {
   const normalized = core.replace(/\s+/g, ' ')
   let out = AM[normalized]
   if (out === undefined) out = AM[normalized + '…'] // keys that end with an ellipsis
-  if (out === undefined) { for (const [re, fn] of PATTERNS) { const m = normalized.match(re); if (m) { out = fn(m); break } } }
+  if (out === undefined) { for (const [re, fn] of PATTERNS) { const m = normalized.match(re); if (m) { const o = fn(m); if (o !== undefined) { out = o; break } } } }
+  if (out === undefined) out = byTemplate(normalized)
   if (out === undefined) {
     const full = body.replace(/\s+/g, ' ')
     out = AM[full]
-    if (out === undefined) { for (const [re, fn] of PATTERNS) { const m = full.match(re); if (m) { out = fn(m); break } } }
+    if (out === undefined) { for (const [re, fn] of PATTERNS) { const m = full.match(re); if (m) { const o = fn(m); if (o !== undefined) { out = o; break } } } }
+    if (out === undefined) out = byTemplate(full)
     if (out !== undefined) return lead + out + trail
     return text
   }
