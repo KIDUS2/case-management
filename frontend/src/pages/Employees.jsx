@@ -321,7 +321,7 @@ function CasesCard({ e, onOpenCase }) {
   )
 }
 
-function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, onSeeCases, onOpenCase, setErr, setOk }) {
+function Profile({ me, churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, onSeeCases, onOpenCase, setErr, setOk }) {
   const [e, setE] = useState(e0)
   const [ver, setVer] = useState(0)
   useEffect(() => setE(e0), [e0])
@@ -495,7 +495,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
   if (view && !form) return (
     <>
       {err && <div className="err">{err}</div>}{ok && <div className="okmsg">{ok}</div>}
-      <Profile churches={churches} e0={view} canWrite={canWrite} canDocs={canWrite} onBack={() => { setView(null); setOk(''); load() }} onEdit={edit} onChanged={load}
+      <Profile me={me} churches={churches} e0={view} canWrite={canWrite} canDocs={canWrite} onBack={() => { setView(null); setOk(''); load() }} onEdit={edit} onChanged={load}
         onSeeCases={name => onSeeCases && onSeeCases(name)} onOpenCase={onOpenCase} setErr={setErr} setOk={setOk} />
     </>
   )
