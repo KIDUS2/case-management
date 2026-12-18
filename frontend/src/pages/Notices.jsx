@@ -20,7 +20,10 @@ export default function Notices() {
   useEffect(() => { load() }, [])
 
   const save = async e => {
-    e.preventDefault(); setErr(''); setOk(''); setBusy(true)
+    e.preventDefault(); setErr(''); setOk('')
+    const left = (form.title + ' ' + form.body).match(/\{[a-z_]+\}/gi)
+    if (left) { setErr(t('Replace {x} with the real words before you publish.', { x: [...new Set(left)].join(' ') })); return }
+    setBusy(true)
     try {
       const body = { kind: form.kind, title: form.title, body: form.body, closesOn: form.closesOn || null }
       if (form.id) await api('/notices/' + form.id, { method: 'PUT', body }); else await api('/notices', { method: 'POST', body })
