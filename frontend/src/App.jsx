@@ -19,6 +19,7 @@ import Churches from './pages/Churches.jsx'
 import Charity from './pages/Charity.jsx'
 import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
+import MessageLog from './pages/MessageLog.jsx'
 import Cashier from './pages/Cashier.jsx'
 import Hr from './pages/Hr.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -50,6 +51,7 @@ const NAV = [
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
   { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY', 'HR'], badge: true },
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: [...DESK, 'HR'] },
+  { group: 'news', key: 'msglog', icon: '', label: 'Messages sent', roles: ['ADMIN', 'OFFICER', ...BOSS] },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: ['ADMIN', 'HR', ...BOSS] },
   { group: 'org', key: 'contributions', icon: '', label: 'Church income', roles: [...DESK, 'SUBCITY'], optional: 'contributions' },
@@ -264,6 +266,7 @@ export default function App() {
         {current === 'dashboard' && <Dashboard me={user} onOpen={openCase} goNew={() => go('new')} go={go} />}
         {current === 'inbox' && <Inbox me={user} onOpen={openCase} />}
         {current === 'announce' && <Announcements me={user} />}
+        {current === 'msglog' && <MessageLog onOpen={id => openCase(id)} />}
         {current === 'charity' && <Charity me={user} />}
         {current === 'contributions' && <Contributions me={user} />}
         {current === 'queue' && <Queue onOpen={openCase} goNew={() => go('new')} />}
