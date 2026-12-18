@@ -26,6 +26,7 @@ import Queue from './pages/Queue.jsx'
 import Inbox from './pages/Inbox.jsx'
 import Departments from './pages/Departments.jsx'
 import SubCityStaff from './pages/SubCityStaff.jsx'
+import UnitStaff from './pages/UnitStaff.jsx'
 import Settings from './pages/Settings.jsx'
 import Notifications from './pages/Notifications.jsx'
 import Account from './pages/Account.jsx'
@@ -56,6 +57,7 @@ const NAV = [
   { group: 'org', key: 'charity', icon: '', label: 'Charity requests', roles: [...DESK, 'SUBCITY'] },
   { group: 'org', key: 'churches', icon: '', label: 'Churches', roles: [...DESK, 'HR'] },
   { group: 'admin', key: 'departments', icon: '', label: 'Departments', roles: ['ADMIN', ...BOSS, 'SUBCITY'], subLabel: 'My departments' },
+  { group: 'admin', key: 'unitstaff', icon: '', label: 'My staff', roles: ['HR', 'DEPARTMENT'], headOnly: true },
   { group: 'admin', key: 'substaff', icon: '', label: 'Department staff', roles: ['SUBCITY'] },
   { group: 'admin', key: 'users', icon: '', label: 'Users', roles: ['ADMIN', ...BOSS] },
   { group: 'admin', key: 'audit', icon: '', label: 'Audit log', roles: ['ADMIN', ...BOSS] },
@@ -215,7 +217,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => (n.roles.includes(user.role) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead))
   const current = items.some(n => n.key === page) ? page : HOME[user.role]
 
   return (
@@ -267,6 +269,7 @@ export default function App() {
         {current === 'hr' && <Hr me={user} features={features} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
         {current === 'departments' && <Departments me={user} />}
         {current === 'substaff' && <SubCityStaff />}
+        {current === 'unitstaff' && <UnitStaff me={user} />}
         {current === 'settings' && <Settings />}
         {current === 'users' && <Users me={user} />}
         {current === 'account' && <Account me={user} onUser={setUser} />}

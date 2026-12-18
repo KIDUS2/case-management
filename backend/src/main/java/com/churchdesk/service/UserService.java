@@ -70,6 +70,51 @@ public class UserService {
         return update(id, new UpdateUserRequest(r.fullName(), Role.DEPARTMENT, r.active(), r.password(), dept, r.phone(), r.email(), r.jobTitle(), false, null), actor.getUsername());
     }
 
+    // ---- the head of a unit (the HR office or one department) manages the staff of that unit ----
+
+    private void requireHead(AppUser a) {
+        if (!a.isUnitHead() || (a.getRole() != Role.HR && a.getRole() != Role.DEPARTMENT))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the head of a unit can manage its staff accounts.");
+    }
+
+    private boolean sameUnit(AppUser head, AppUser u) {
+        if (head.getRole() == Role.HR) return u.getRole() == Role.HR;
+        return u.getRole() == Role.DEPARTMENT && head.getDepartment() != null && u.getDepartment() != null
+                && head.getDepartment().getId().equals(u.getDepartment().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserDto> unitStaff(AppUser actor) {
+        requireHead(actor);
+        return repo.findAll().stream().filter(u -> sameUnit(actor, u)).map(UserDto::of).toList();
+    }
+
+    @Transactional
+    public UserDto createUnitStaff(CreateUserRequest r, AppUser actor) {
+        requireHead(actor);
+        Long dept = actor.getRole() == Role.DEPARTMENT && actor.getDepartment() != null ? actor.getDepartment().getId() : null;
+        return create(new CreateUserRequest(r.username(), r.fullName(), r.password(), actor.getRole(), dept, r.phone(), r.email(), null, false, null));
+    }
+
+    @Transactional
+    public UserDto updateUnitStaff(Long id, UpdateUserRequest r, AppUser actor) {
+        requireHead(actor);
+        AppUser u = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (!sameUnit(actor, u)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "That account is not in your unit.");
+        if (u.isUnitHead()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can change a head of unit.");
+        return update(id, new UpdateUserRequest(r.fullName(), null, r.active(), r.password(), null, r.phone(), r.email(), null, null, null), actor.getUsername());
+    }
+
+    /** The administrator names (or removes) the head of the HR office or of a department. */
+    @Transactional
+    public UserDto setUnitHead(Long id, boolean head) {
+        AppUser u = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (head && u.getRole() != Role.HR && u.getRole() != Role.DEPARTMENT)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only HR and department staff can be a head of unit.");
+        u.setUnitHead(head);
+        return UserDto.of(u);
+    }
+
     @Transactional
     public UserDto create(CreateUserRequest r) {
         String username = r.username().trim().toLowerCase();

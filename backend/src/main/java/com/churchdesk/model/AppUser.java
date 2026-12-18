@@ -18,6 +18,7 @@ public class AppUser {
     private String email;
     @Column(name = "job_title") private String jobTitle;
     @Column(name = "can_view_all", nullable = false) private boolean canViewAll;
+    @Column(name = "unit_head", nullable = false) private boolean unitHead;
     @ManyToOne(fetch = FetchType.EAGER) @JoinColumn(name = "department_id") private Department department;
     @Column(name = "must_change_password", nullable = false) private boolean mustChangePassword;
     @Column(name = "failed_attempts", nullable = false) private int failedAttempts;
@@ -45,6 +46,8 @@ public class AppUser {
     public void setJobTitle(String v) { jobTitle = v; }
     public boolean isCanViewAll() { return canViewAll; }
     public void setCanViewAll(boolean v) { canViewAll = v; }
+    public boolean isUnitHead() { return unitHead; }
+    public void setUnitHead(boolean v) { unitHead = v; }
     public boolean isActive() { return active; }
     public void setActive(boolean v) { active = v; }
     public int getFailedAttempts() { return failedAttempts; }

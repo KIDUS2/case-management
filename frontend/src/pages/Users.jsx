@@ -35,6 +35,10 @@ export default function Users({ me }) {
     try { await api('/users/' + u.id, { method: 'PUT', body }); load() } catch (x) { setErr(x.message) }
   }
   const reset = async u => { const p = await askText(t('New password for {n} (min 8 characters):', { n: u.fullName }), { title: 'Reset password', type: 'password', minLength: 8 }); if (p) patch(u, { password: p }) }
+  const setHead = async (u, head) => {
+    setErr(''); setOk('')
+    try { await api('/users/' + u.id + '/unit-head', { method: 'PUT', body: { head } }); load() } catch (x) { setErr(x.message) }
+  }
   const saveDetails = async () => {
     const { id, ...body } = edit
     await patch({ id }, body); setEdit(null)
@@ -95,6 +99,7 @@ export default function Users({ me }) {
             <div className="grow" style={{ minWidth: 160 }}><b>{u.fullName}</b><small>@{u.username}{u.jobTitle ? ' · ' + u.jobTitle : ''}{u.departmentName ? ' · ' + u.departmentName : ''}{u.subCity ? ' · ' + u.subCity : ''}{u.active ? '' : ' · deactivated'}</small>
               {(u.phone || u.email) && <small>{[u.phone, u.email].filter(Boolean).join(' · ')}</small>}
               {u.role !== 'ADMIN' && u.role !== 'SUBCITY' && <small>{u.canViewAll ? 'Can see every case' : 'Sees only cases they registered or were added to'}</small>}</div>
+            {(u.role === 'HR' || u.role === 'DEPARTMENT') && <label className="check" title={t('The head of a unit can add, deactivate and reset the passwords of the staff in the same unit.')}><input type="checkbox" checked={!!u.unitHead} disabled={me.role !== 'ADMIN'} onChange={e => setHead(u, e.target.checked)} /> {t('Head of unit')}</label>}
             <select value={u.role} disabled={u.username === me.username} onChange={e => changeRole(u, e.target.value)}>
               {Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>

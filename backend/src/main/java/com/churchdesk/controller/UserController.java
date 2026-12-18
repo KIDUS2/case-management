@@ -23,6 +23,11 @@ public class UserController {
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public UserDto create(@Valid @RequestBody CreateUserRequest r) { return service.create(r); }
 
+    @PutMapping("/{id}/unit-head") @PreAuthorize("hasRole('ADMIN')")
+    public UserDto unitHead(@PathVariable Long id, @RequestBody java.util.Map<String, Boolean> body) {
+        return service.setUnitHead(id, Boolean.TRUE.equals(body.get("head")));
+    }
+
     @PutMapping("/{id}")
     public UserDto update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest r, Authentication auth) {
         return service.update(id, r, auth.getName());
