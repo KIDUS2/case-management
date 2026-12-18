@@ -5,6 +5,7 @@ import { periodOf } from '../components/PeriodFilter.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload } from '../api.js'
 import { t } from '../i18n.js'
+import { FLOW } from '../ui.js'
 import IssueFlags from '../components/IssueFlags.jsx'
 import { CATEGORY, ISSUE_STATUS, ago, dayDiff, fmtCode, fmtDay, initial, names } from '../ui.js'
 
@@ -76,8 +77,8 @@ export default function Inbox({ me, onOpen }) {
 
   return (
     <>
-      <div className="head"><div><h1>{isBoss ? (me.role === 'PAPAS' ? t('Waiting for your final decision') : t('Passed up to you')) : deptName ? t('{x} inbox', { x: deptName }) : t('Department inbox')}</h1>
-        <p className="muted">{isBoss ? t('Issues a department could not finish. You can see everything below you and give the decision.') : t('Issues sent to {x}. Finishing one tells the desk straight away.', { x: isDept ? 'your department' : 'this department' })}{tab === 'pending' ? ' ' + t('They are listed in the order they must be served: urgent first, then heavier cases, then first come, first served.') : ''}</p></div>
+      <div className="head"><div><h1>{isBoss ? (me.role === 'PAPAS' ? t('Waiting for your final decision') : FLOW.seraFinal ? t('Cases waiting for you') : t('Passed up to you')) : deptName ? t('{x} inbox', { x: deptName }) : t('Department inbox')}</h1>
+        <p className="muted">{isBoss ? (FLOW.seraFinal && me.role === 'SERA_ASKIYAJIE' ? t('New cases to send to a department, and work the departments are preparing for you. Open a case to choose the department. When the work is ready, finish it here.') : t('Issues a department could not finish. You can see everything below you and give the decision.')) : t('Issues sent to {x}. Finishing one tells the desk straight away.', { x: isDept ? 'your department' : 'this department' })}{tab === 'pending' ? ' ' + t('They are listed in the order they must be served: urgent first, then heavier cases, then first come, first served.') : ''}</p></div>
         {!isDept && !isBoss && departments.length > 0 && (
           <Select value={String(deptId)} onChange={setDeptId} label={t('Department')} options={departments.map(d => ({ value: String(d.id), label: d.name }))} />
         )}
@@ -124,12 +125,12 @@ export default function Inbox({ me, onOpen }) {
               </div>
             )}
             <div className="iact">
-              {it.status === 'REFERRED' && open !== it.issueId && (isDept && it.queuePosition > 1
+              {it.status === 'REFERRED' && open !== it.issueId && !(FLOW.seraFinal && (isDept || me.role === 'OFFICER')) && (isDept && it.queuePosition > 1
                 ? <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>
                 : <button className="btn ok sm" onClick={() => { setOpen(it.issueId); setNote(''); setPicked([]) }}>{it.handlerLevel === 2 || me.role === 'PAPAS' ? '' + t('Give the final decision') : '' + t('Finished')}</button>)}
               {it.status === 'REFERRED' && !it.held && (isDept ? it.handlerLevel === 0 : me.role === 'SERA_ASKIYAJIE') && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'hold' }); setReason('') }}>{t('Set aside for now')}</button>}
               {it.held && (isDept || isBoss) && <button className="btn ghost sm" disabled={busy} onClick={() => putBack(it)}>▶ {t('Put back in line')}</button>}
-              {it.status === 'REFERRED' && ((isDept && it.handlerLevel === 0) || me.role === 'SERA_ASKIYAJIE') && it.handlerLevel < 2 && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'up' }); setReason('') }}>{me.role === 'SERA_ASKIYAJIE' ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
+              {it.status === 'REFERRED' && !FLOW.seraFinal && ((isDept && it.handlerLevel === 0) || me.role === 'SERA_ASKIYAJIE') && it.handlerLevel < 2 && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'up' }); setReason('') }}>{me.role === 'SERA_ASKIYAJIE' ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
               <button className="btn ghost sm" onClick={() => onOpen(it.caseId)}>Open case</button>
             </div>
           </div>

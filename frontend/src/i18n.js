@@ -189,6 +189,8 @@ const AM = {
   'On: every case goes to Sera Askiyajie, who chooses the department. Departments prepare the work and tell Sera Askiyajie; she closes the case. Papas is not used.': 'በርቷል፦ ሁሉም ጉዳይ ወደ ሰራ አስኪያጅ ይሄዳል፤ እርሳቸው መምሪያውን ይመርጣሉ። መምሪያዎች ሥራውን ያዘጋጃሉ ለሰራ አስኪያጅም ይነግራሉ፤ ጉዳዩን የሚዘጉት እርሳቸው ናቸው። ፓፓስ አይሳተፉም።',
   'Off: departments can close their own issues and pass them up to Sera Askiyajie and Papas.': 'ጠፍቷል፦ መምሪያዎች የራሳቸውን ጉዳይ ሊዘጉና ወደ ሰራ አስኪያጅና ፓፓስ ሊያስተላልፉ ይችላሉ።',
   'This issue goes to Sera Askiyajie, who chooses the department.': 'ይህ ጉዳይ ወደ ሰራ አስኪያጅ ይሄዳል፤ መምሪያውን እርሳቸው ይመርጣሉ።',
+  'Cases waiting for you': 'ለእርስዎ የሚጠብቁ ጉዳዮች',
+  'New cases to send to a department, and work the departments are preparing for you. Open a case to choose the department. When the work is ready, finish it here.': 'ወደ መምሪያ የሚላኩ አዳዲስ ጉዳዮች እና መምሪያዎች ለእርስዎ እያዘጋጁ ያሉ ሥራዎች። መምሪያውን ለመምረጥ ጉዳዩን ይክፈቱ። ሥራው ሲዘጋጅ እዚህ ይጨርሱ።',
   'Client System': 'የባለጉዳይ ሥርዓት', 'Case Desk': 'የባለጉዳይ ሥርዓት',
   'Loading…': 'በመጫን ላይ…', 'Cancel': 'ተው', 'Save': 'አስቀምጥ', 'Edit': 'አስተካክል', 'Remove': 'አስወግድ', 'Open': 'ክፈት',
   'Open case': 'ጉዳዩን ክፈት', 'Search cases': 'ጉዳዮችን ፈልግ', 'Clear search': 'ፍለጋውን አጽዳ', 'All': 'ሁሉም', 'Unread': 'ያልተነበቡ',
