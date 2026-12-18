@@ -454,6 +454,7 @@ function PermissionSettings({ setErr, setOk }) {
   useEffect(() => { api('/permissions').then(setP).catch(x => setErr(x.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!p) return null
   const rows = [
+    { key: 'forward', label: 'Send an issue to another department', hint: 'Department staff can pass an issue they received to another department, with a note and documents. Sera Askiyajie still sees it in the case history.', roles: ['DEPARTMENT'] },
     { key: 'resolve', label: 'Finish (resolve) a case', hint: 'Department staff can finish the issues sent to their own department. Officers can finish any issue. Sera Askiyajie and Papas can always give the decision.', roles: ['DEPARTMENT', 'OFFICER'] },
   ]
   const flip = (a, r) => setP(x => ({ ...x, [a]: { ...(x[a] || {}), [r]: !(x[a] || {})[r] } }))
@@ -473,7 +474,7 @@ function PermissionSettings({ setErr, setOk }) {
               <tr key={r.key}>
                 <td><b>{t(r.label)}</b><br /><small className="muted">{t(r.hint)}</small></td>
                 {['DEPARTMENT', 'OFFICER'].map(role => <td key={role} style={{ textAlign: 'center' }}>{r.roles.includes(role)
-                  ? <input type="checkbox" checked={!!(p[r.key] || {})[role]} onChange={() => flip(r.key, role)} aria-label={t(r.label) + ' – ' + t(ROLES[role].split(' (')[0])} />
+                  ? <input type="checkbox" checked={r.key === 'forward' ? (p[r.key] || {})[role] !== false : !!(p[r.key] || {})[role]} onChange={() => flip(r.key, role)} aria-label={t(r.label) + ' – ' + t(ROLES[role].split(' (')[0])} />
                   : <span className="muted">–</span>}</td>)}
               </tr>
             ))}

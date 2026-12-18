@@ -390,6 +390,30 @@ public class CaseFlowService {
                 label(i.getCategory()) + " · " + i.getDepartment().getName() + " — " + text, c.getId(), c.getCode(), actor.getUsername());
     }
 
+    /** A department passes the issue on to another department, with a note (documents are attached to the case first). The issue keeps its handler level. */
+    @Transactional
+    public void forwardWork(Long caseId, Long issueId, Long departmentId, String note, AppUser actor) {
+        ChurchCase c = load(caseId);
+        access.assertCanView(c, actor);
+        assertReviewed(c);
+        CaseIssue i = issue(c, issueId);
+        Long mine = com.churchdesk.util.CaseAccess.departmentId(actor);
+        if (actor.getRole() != Role.DEPARTMENT || mine == null || i.getDepartment() == null || !mine.equals(i.getDepartment().getId()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the department that received this issue can pass it on");
+        if (!perms.can(Role.DEPARTMENT, PermissionService.FORWARD, true))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your department is not allowed to send issues to another department. Send the result to Sera Askiyajie.");
+        if (i.getStatus() != IssueStatus.REFERRED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This issue is not waiting in a department");
+        String text = blankToNull(note);
+        if (text == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write why it goes to the other department and what was done so far");
+        if (mine.equals(departmentId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different department");
+        Department d = departments.findById(departmentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
+        assertDepartmentFits(c, d);
+        String from = i.getDepartment().getName();
+        int level = i.getHandlerLevel();
+        applyReferral(c, i, d, null, "Passed on by " + from + ". " + text, actor);
+        i.setHandlerLevel(level);
+    }
+
     /** A sub-city solved the case itself: every issue is closed with its solution and the diocese is shown it. */
     @Transactional
     public void resolveLocally(ChurchCase c, String solution, AppUser actor) {

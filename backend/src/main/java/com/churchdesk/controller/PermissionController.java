@@ -18,7 +18,9 @@ public class PermissionController {
     public Map<String, Map<String, Boolean>> get() {
         Map<String, Boolean> resolve = new LinkedHashMap<>();
         for (Role r : RESOLVERS) resolve.put(r.name(), perms.canResolve(r));
-        return Map.of(PermissionService.RESOLVE, resolve);
+        Map<String, Boolean> forward = new LinkedHashMap<>();
+        forward.put(Role.DEPARTMENT.name(), perms.can(Role.DEPARTMENT, PermissionService.FORWARD, true));
+        return Map.of(PermissionService.RESOLVE, resolve, PermissionService.FORWARD, forward);
     }
 
     @PutMapping @PreAuthorize("hasRole('ADMIN')")
@@ -26,7 +28,10 @@ public class PermissionController {
         Map<String, Boolean> resolve = new LinkedHashMap<>();
         Map<String, Boolean> sent = in.getOrDefault(PermissionService.RESOLVE, Map.of());
         for (Role r : RESOLVERS) if (sent.containsKey(r.name())) resolve.put(r.name(), Boolean.TRUE.equals(sent.get(r.name())));
-        perms.save(Map.of(PermissionService.RESOLVE, resolve));
+        Map<String, Boolean> forward = new LinkedHashMap<>();
+        Map<String, Boolean> fsent = in.getOrDefault(PermissionService.FORWARD, Map.of());
+        if (fsent.containsKey(Role.DEPARTMENT.name())) forward.put(Role.DEPARTMENT.name(), Boolean.TRUE.equals(fsent.get(Role.DEPARTMENT.name())));
+        perms.save(Map.of(PermissionService.RESOLVE, resolve, PermissionService.FORWARD, forward));
         return get();
     }
 

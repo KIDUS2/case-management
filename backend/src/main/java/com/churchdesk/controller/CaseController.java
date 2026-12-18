@@ -144,6 +144,14 @@ public class CaseController {
         return service.get(id, u);
     }
 
+    /** A department passes the issue on to another department. */
+    @PostMapping("/cases/{id}/issues/{issueId}/forward") @PreAuthorize("hasRole('DEPARTMENT')")
+    public CaseDetail forward(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody ReferRequest r, Authentication auth) {
+        AppUser u = current.get(auth);
+        flow.forwardWork(id, issueId, r.departmentId(), r.note(), u);
+        return service.get(id, u);
+    }
+
     /** A department sends the result of its work to Sera Askiyajie, who gives the final decision. */
     @PostMapping("/cases/{id}/issues/{issueId}/submit-work") @PreAuthorize("hasRole('DEPARTMENT')")
     public CaseDetail submitWork(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody TextRequest r, Authentication auth) {

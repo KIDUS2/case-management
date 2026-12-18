@@ -402,6 +402,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   // while Sera Askiyajie decides every case, the department writes its result and sends it to her
   const canSubmit = !atSub && !ro && !done && isMyDept && !mayFinish
+  // a department may pass the issue on to another department (the administrator can switch this off in Settings)
+  const canForward = !atSub && !ro && !done && isMyDept && (FLOW.perm.forward || {}).DEPARTMENT !== false
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 
@@ -420,7 +422,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
     try { onChange(await api(`/cases/${c.id}/issues/${i.id}/weight`, { method: 'PUT', body: { weight: Number(w) } })) }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
-  const open = p => { setPanel(panel === p ? null : p); setNote(''); setPicked([]) }
+  const open = p => { setPanel(panel === p ? null : p); setNote(''); setPicked([]); if (p === 'forward') setDept('') }
 
   const send = async list => {
     const failed = []
@@ -435,6 +437,17 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
       if (picked.length) { failed = await send(picked); d = await api('/cases/' + c.id) }
       onChange(d); setPanel(null); setNote(''); setPicked([])
       if (failed.length) setErr('Resolved, but these files were not saved: ' + failed.join(' · '))
+    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const forwardNow = async () => {
+    setBusy(true); setErr('')
+    try {
+      // the files go on the case first: once the issue has left this department, its staff can no longer add to it
+      let failed = []
+      if (picked.length) failed = await send(picked)
+      if (failed.length) { setErr(t('These files were not saved, so nothing was sent: ') + failed.join(' · ')); return }
+      onChange(await api(`/cases/${c.id}/issues/${i.id}/forward`, { method: 'POST', body: { departmentId: Number(dept), note } }))
+      setPanel(null); setNote(''); setPicked([]); setDept('')
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const attach = async e => {
@@ -481,6 +494,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? 'Send to another department' : 'Send to department'}</button>}
           {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
           {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
+          {canForward && <button className="btn ghost sm" onClick={() => open('forward')}>{t('Send to another department')}</button>}
           {canSubmit && <button className="btn ok sm" onClick={() => open('submit')}>{t('Send the result to Sera Askiyajie')}</button>}
           {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>{t('Set aside for now')}</button>}
           {!ro && i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
@@ -498,6 +512,22 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
             <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('hold', { hold: true, reason: note })}>{busy ? t('Saving…') : '' + t('Set aside')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
             <small>{t('A long case should not keep simple cases waiting. Set it aside and serve the next one. It keeps its place and can be put back in line.')}</small>
+          </div>
+        )}
+        {panel === 'forward' && (
+          <div className="panel">
+            <label>{t('Which department should do the next step?')}</label>
+            <select value={dept} onChange={e => setDept(e.target.value)}>
+              <option value="">{t('Choose…')}</option>
+              {departments.filter(x => x.active && !x.subCity && x.id !== me.departmentId).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+            </select>
+            <label>{t('Why does it go there, and what was done so far?')}</label>
+            <textarea rows={3} value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
+            <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : t('Attach the documents (optional)')}
+              <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = Array.from(e.target.files); e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
+            <div className="iact"><button className="btn sm" disabled={busy || !dept || !note.trim()} onClick={forwardNow}>{busy ? t('Sending…') : t('Send to that department')}</button>
+              <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
+            <small>{t('The documents are saved on the case first, so the next department can read them. Sera Askiyajie can still see everything.')}</small>
           </div>
         )}
         {panel === 'submit' && (

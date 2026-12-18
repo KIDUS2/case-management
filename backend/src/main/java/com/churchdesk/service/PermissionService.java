@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 public class PermissionService {
     public static final String KEY = "access.permissions";
     public static final String RESOLVE = "resolve";
+    public static final String FORWARD = "forward";
     private final SettingService settings;
     private final ObjectMapper json = new ObjectMapper();
 
