@@ -316,6 +316,35 @@ function RoutingSettings({ setErr, setOk }) {
   )
 }
 
+/** Telegram: what is set up on the server, and the button that tells Telegram where to send messages. */
+function TelegramSettings({ setErr, setOk }) {
+  const [st, setSt] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/telegram/status').then(setSt).catch(() => setSt(false)) }, [])
+  if (st === null || st === false) return null
+  const connect = async () => {
+    setErr(''); setOk(''); setBusy(true)
+    try { const r = await api('/telegram/connect', { method: 'POST' }); setOk(r.message) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  const row = (done, label) => <li style={{ listStyle: 'none' }}>{done ? '✔' : '○'} {t(label)}</li>
+  const ready = st.token && st.username && st.secret && st.publicUrl
+  return (
+    <div className="card apset">
+      <h2>{t('Telegram')}</h2>
+      <p className="hint">{t('People follow their case in Telegram by scanning a QR code at the office. The values below are set only on the hosting page, never here.')}</p>
+      <ul style={{ margin: '6px 0 10px', padding: 0 }}>
+        {row(st.token, 'Bot token (TELEGRAM_BOT_TOKEN)')}
+        {row(st.username, 'Bot name (TELEGRAM_BOT_USERNAME)')}
+        {row(st.secret, 'Webhook secret (TELEGRAM_WEBHOOK_SECRET)')}
+        {row(st.publicUrl, 'Public address of the app (PUBLIC_URL)')}
+      </ul>
+      {st.bot && <p className="hint">{t('Bot')}: {st.bot}</p>}
+      <button type="button" className="btn" disabled={!ready || busy} onClick={connect}>{busy ? t('Connecting…') : t('Connect Telegram')}</button>
+      {!ready && <p className="hint">{t('Set the missing values on the hosting page, then press Connect Telegram.')}</p>}
+    </div>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -360,7 +389,7 @@ export default function Settings() {
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
-          {sec === 'messages' && <AppointmentSettings part="messages" setErr={setErr} setOk={setOk} />}
+          {sec === 'messages' && <><AppointmentSettings part="messages" setErr={setErr} setOk={setOk} /><TelegramSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'hr' && <>
             {lists && ed('POSITION', 'Positions', 'The choices shown for “Position” on an employee. Add your own, rename or switch one off. Positions already used by people cannot be deleted.', lists.positions)}
           </>}

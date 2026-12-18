@@ -43,11 +43,12 @@ public class CaseFlowService {
     private final AppointmentService appointments;
     private final SmsService sms;
     private final SettingService settings;
+    private final TelegramService telegram;
 
     public CaseFlowService(ChurchCaseRepository cases, CaseEventRepository events, DepartmentRepository departments,
                            UserRepository users, NotificationService notifier, AccessService access, CaseIssueRepository issueRepo, com.churchdesk.service.OptionService options,
-                           AppointmentService appointments, SmsService sms, SettingService settings) {
-        this.appointments = appointments; this.sms = sms; this.settings = settings;
+                           AppointmentService appointments, SmsService sms, SettingService settings, TelegramService telegram) {
+        this.telegram = telegram; this.appointments = appointments; this.sms = sms; this.settings = settings;
         this.options = options; this.issueRepo = issueRepo; this.cases = cases; this.events = events; this.departments = departments; this.users = users; this.notifier = notifier; this.access = access;
     }
 
@@ -483,7 +484,9 @@ public class CaseFlowService {
         else if (list.stream().anyMatch(i -> i.getStatus() == IssueStatus.COURT)) s = CaseStatus.COURT;
         else if (list.stream().anyMatch(i -> i.getStatus() == IssueStatus.REFERRED)) s = CaseStatus.REFERRED;
         else s = CaseStatus.OPEN;
+        CaseStatus before = c.getStatus();
         c.setStatus(s);
+        if (before != null && before != s) telegram.notifyStatus(c);
     }
 
     private ChurchCase load(Long id) {

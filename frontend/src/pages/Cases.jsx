@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react'
 import { askConfirm } from '../dialog.js'
 import { api, upload, download } from '../api.js'
 import { t } from '../i18n.js'
+import QRCode from 'qrcode'
+import { printCaseSlip } from '../caseSlip.js'
 import ChurchLoop from '../components/ChurchLoop.jsx'
 import IssueFlags from '../components/IssueFlags.jsx'
 import AppointmentPicker from '../components/AppointmentPicker.jsx'
@@ -121,6 +123,37 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
 }
 
 /** Send the case number to the person: who gets it and where, two big buttons, and what has been sent so far. */
+/** Telegram: a private link and QR code for this case, and the paper the person takes home. */
+function FollowBlock({ c, me }) {
+  const [tg, setTg] = useState(null)
+  const [qr, setQr] = useState('')
+  const [copied, setCopied] = useState(false)
+  useEffect(() => { setTg(null); setQr(''); api(`/cases/${c.id}/telegram`).then(setTg).catch(() => setTg({ enabled: false })) }, [c.id])
+  useEffect(() => { if (tg && tg.url) QRCode.toDataURL(tg.url, { margin: 1, width: 220 }).then(setQr).catch(() => {}) }, [tg && tg.url])
+  const copy = async () => { try { await navigator.clipboard.writeText(tg.url); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* the link is shown below */ } }
+  return (
+    <div className="followblock" style={{ marginTop: 14, paddingTop: 12, borderTop: '1px dashed var(--line, #d8c9a8)' }}>
+      <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>{t('Follow the case in Telegram')}</h3>
+      {tg && tg.enabled ? (
+        <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
+          {qr && <img src={qr} alt={t('QR code for Telegram')} width={120} height={120} style={{ borderRadius: 6, background: '#fff' }} />}
+          <div style={{ flex: 1, minWidth: 220 }}>
+            <small className="muted">{t('Show this QR code to the person or send them the link. When they press Start in Telegram, they get the case number and every change of progress.')}</small>
+            <div className="iact" style={{ marginTop: 8 }}>
+              <button type="button" className="btn ghost sm" onClick={copy}>{copied ? t('Copied') : t('Copy link')}</button>
+              <button type="button" className="btn ghost sm" onClick={() => printCaseSlip(c, tg.url)}>{t('Print the paper for the person')}</button>
+            </div>
+            <small className="muted" style={{ display: 'block', marginTop: 6 }}>{tg.linked > 0 ? t('{n} Telegram account(s) follow this case.', { n: tg.linked }) : t('Nobody follows this case in Telegram yet.')}</small>
+          </div>
+        </div>
+      ) : (
+        <div className="iact"><small className="muted">{tg ? t('Telegram is not switched on. The paper below has the online tracking code only.') : t('Loading…')}</small>
+          {tg && <button type="button" className="btn ghost sm" onClick={() => printCaseSlip(c, null)}>{t('Print the paper for the person')}</button>}</div>
+      )}
+    </div>
+  )
+}
+
 function SendCard({ c, me, fix, setErr }) {
   const [items, setItems] = useState(null)
   const [busy, setBusy] = useState('')
@@ -169,6 +202,7 @@ function SendCard({ c, me, fix, setErr }) {
         </button>
       </div>}
       {ok && <div className="sendok">{ok}</div>}
+      <FollowBlock c={c} me={me} />
       {stats && <p className="muted" style={{ margin: '8px 0 0', ...(stats.resent >= 3 ? { color: '#b3261e', fontWeight: 600 } : null) }}>
         {stats.resent === 0 ? t('The case number has not been sent again.') : t('The case number was sent again {n} time(s). Last by {u} on {d}.', { n: stats.resent, u: stats.lastResentBy || '', d: fmtDate(stats.lastResentAt) })}
         {stats.failed > 0 && ' · ' + t('{n} message(s) did not reach the person.', { n: stats.failed })}
