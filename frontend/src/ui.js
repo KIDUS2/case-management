@@ -47,6 +47,9 @@ export const REVIEW = { AT_SUBCITY: 'At the sub-city', PENDING: 'Awaiting review
 export const EVENT_ICON = { CREATED: '🆕', REFERRED: '', RESOLVED: '', COURT: '', COURT_ACK: '', ARRIVED: '', NOTE: '', LETTER: '', FILE: '', APPOINTMENT: '', SMS: '', HOLD: '', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '' }
 export const NOTE_ICON = { REFERRED: '', RESOLVED: '', COURT: '', ACCESS: '', INQUIRY: '', INQUIRY_DISPUTED: '', ESCALATION: '', URGENT: '', SUBMITTED: '', ACCEPTED: '', RETURNED: '↩', ESCALATED: '', INVESTIGATION: '', SUBCITY_REFERRAL: '', SUBCITY_REPLY: '', SUBCITY_SOLVED: '' }
 
+/** Case codes are stored without the dash (SUJUJ6); people see SUJ-UJ6. */
+export const dashCode = c => (/^[A-Z0-9]{6}$/.test(c || '') ? c.slice(0, 3) + '-' + c.slice(3) : c)
+export const dashCodes = s => String(s || '').replace(/\bCase ([A-Z0-9]{6})\b/g, (m, c) => 'Case ' + dashCode(c))
 export const isStaff = role => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 export const isDiocese = role => ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 

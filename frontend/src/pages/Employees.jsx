@@ -272,7 +272,7 @@ function SvcDraft({ items, setItems, churches }) {
       <ol className="timeline svc">
         {items.map((r, i) => (
           <li key={i}><span className="tdot">{r.endDate ? '' : ''}</span>
-            <div className="grow"><b>{r.place}</b><small>{[r.position, [r.startDate, r.endDate || (r.startDate ? t('now') : '')].filter(Boolean).join(' → ')].filter(Boolean).join(' · ')}</small></div>
+            <div className="grow"><b>{r.place}</b><small>{[r.position, [r.startDate ? fmtDay(r.startDate) : '', r.endDate ? fmtDay(r.endDate) : (r.startDate ? t('now') : '')].filter(Boolean).join(' → ')].filter(Boolean).join(' · ')}</small></div>
             <button type="button" className="btn x" onClick={() => setItems(items.filter((_, k) => k !== i))}><Icon name="trash" /></button></li>))}
       </ol>
       {items.length === 0 && <p className="muted">{t('No service recorded yet.')}</p>}
@@ -441,6 +441,8 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
   }
   const save = async e => {
     e.preventDefault(); setErr(''); setOk('')
+    const bad = [form.phone, ...(form.extraPhones || [])].find(x => x && x.trim() && !/^(\+?251|0)?[97]\d{8}$/.test(x.replace(/[\s-]/g, '')))
+    if (bad) { setErr(t('Phone number must be 10 digits, starting 09 or 07')); window.scrollTo({ top: 0 }); return }
     if (!form.id && step < STEPS.length - 1) { setStep(step + 1); window.scrollTo({ top: 0 }); return }
     try {
       const body = toBody(form)

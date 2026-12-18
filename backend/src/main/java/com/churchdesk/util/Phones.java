@@ -4,6 +4,14 @@ package com.churchdesk.util;
 public final class Phones {
     private Phones() {}
 
+    /** True for a mobile number: 09XXXXXXXX or 07XXXXXXXX (also +2519... or 9...). Empty is not checked here. */
+    public static boolean isMobile(String raw) {
+        String i = toInternational(raw);
+        return i != null && (i.charAt(3) == '9' || i.charAt(3) == '7');
+    }
+
+    public static final String BAD = "Phone number must be 10 digits, starting 09 or 07";
+
     /** Returns the number in 251XXXXXXXXX form, or null if it does not look like an Ethiopian mobile number. */
     public static String toInternational(String raw) {
         if (raw == null) return null;

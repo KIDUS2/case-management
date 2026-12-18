@@ -31,6 +31,7 @@ public class AccessService {
     public boolean canView(ChurchCase c, AppUser u) {
         if (seesEverything(u)) return true;
         if (u.getUsername().equals(c.getCreatedBy())) return true;
+        if (u.getRole() == Role.RECEPTION) return true; // the front desk meets everyone who arrives (changes are locked once a case leaves the desk)
         Long d = CaseAccess.departmentId(u);
         if (u.getRole() == Role.DEPARTMENT && d != null
                 && c.getIssues().stream().anyMatch(i -> i.getDepartment() != null && d.equals(i.getDepartment().getId()))) return true;

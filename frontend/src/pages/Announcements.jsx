@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isFull } from '../ui.js'
+import { isFull, dashCode } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago, fmtDate } from '../ui.js'
@@ -88,7 +88,7 @@ export default function Announcements({ me }) {
           : audience === 'ALL' ? <p className="muted" style={{ margin: '10px 0 0' }}>{t('Everyone whose case is not resolved yet.')}</p>
           : audience === 'CASES' ? <div style={{ marginTop: 10 }}><label>{t('Case numbers')}</label><textarea rows={2} value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123, DEF-456" maxLength={800} /><small className="hint">{t('Separate the numbers with a comma or a space.')}</small></div>
           : <div style={{ marginTop: 10 }}><label>{t('Case number')}</label><input value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123" maxLength={20} style={{ maxWidth: 220 }} /></div>}
-        <p className="muted" style={{ margin: '8px 0 0' }}>{reach == null ? '…' : reach.cases === 0 ? t(audience === 'DATE' ? 'No case matches. Nobody has an appointment on this day. Choose another day, or send to some cases or everyone.' : 'No case matches.') : t('This reaches {n} case(s).', { n: reach.cases }) + (reach.codes.length ? ' ' + reach.codes.join(', ') : '')}</p>
+        <p className="muted" style={{ margin: '8px 0 0' }}>{reach == null ? '…' : reach.cases === 0 ? t(audience === 'DATE' ? 'No case matches. Nobody has an appointment on this day. Choose another day, or send to some cases or everyone.' : 'No case matches.') : t('This reaches {n} case(s).', { n: reach.cases }) + (reach.codes.length ? ' ' + reach.codes.map(dashCode).join(', ') : '')}</p>
 
         <h2 style={{ marginTop: 22 }}>{t('2. What should it say?')}</h2>
         <label>{t('Start from a saved text')}</label>

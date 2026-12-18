@@ -127,7 +127,7 @@ function SendCard({ c, me, fix, setErr }) {
   const [ok, setOk] = useState('')
   const [all, setAll] = useState(false)
   const [stats, setStats] = useState(null)
-  const load = () => { api(`/cases/${c.id}/sms`).then(setItems).catch(() => setItems([])); api(`/cases/${c.id}/sms/stats`).then(setStats).catch(() => {}) }
+  const load = () => { if (!isStaff(me.role)) return; api(`/cases/${c.id}/sms`).then(setItems).catch(() => setItems([])); api(`/cases/${c.id}/sms/stats`).then(setStats).catch(() => {}) }
   useEffect(() => { load() }, [c.id])
   if (!isStaff(me.role)) return null
   const people = c.complainants
@@ -158,7 +158,7 @@ function SendCard({ c, me, fix, setErr }) {
         ))}
       </div>
 
-      <div className="sendbtns">
+      {me.role !== 'ADMIN' && <div className="sendbtns">
         <button type="button" className="sendbtn" disabled={!!busy || !phones.length} onClick={() => send('SMS')}>
           <span aria-hidden="true"></span><b>{busy === 'SMS' ? t('Sending…') : t('Send text message')}</b>
           <small>{phones.length ? t('to {x}', { x: phones.map(p => p.phone).join(', ') }) : t('No phone number on this case')}</small>
@@ -167,7 +167,7 @@ function SendCard({ c, me, fix, setErr }) {
           <span aria-hidden="true"></span><b>{busy === 'EMAIL' ? t('Sending…') : t('Send email')}</b>
           <small>{mails.length ? t('to {x}', { x: mails.map(p => p.email).join(', ') }) : t('Add an email first')}</small>
         </button>
-      </div>
+      </div>}
       {ok && <div className="sendok">{ok}</div>}
       {stats && <p className="muted" style={{ margin: '8px 0 0', ...(stats.resent >= 3 ? { color: '#b3261e', fontWeight: 600 } : null) }}>
         {stats.resent === 0 ? t('The case number has not been sent again.') : t('The case number was sent again {n} time(s). Last by {u} on {d}.', { n: stats.resent, u: stats.lastResentBy || '', d: fmtDate(stats.lastResentAt) })}

@@ -187,6 +187,10 @@ public class EmployeeController {
         String ref = blank(r.churchRef());
         if (ref != null && !EmployeeIds.looksLikeId(ref)) p.setChurchRef(ref); else if (ref == null) p.setChurchRef(null);
         p.setChurch(church);
+        if (blank(r.phone()) != null && !com.churchdesk.util.Phones.isMobile(r.phone()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, com.churchdesk.util.Phones.BAD);
+        if (r.extraPhones() != null) for (String x : r.extraPhones())
+            if (x != null && !x.isBlank() && !com.churchdesk.util.Phones.isMobile(x)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, com.churchdesk.util.Phones.BAD);
         p.setPhone(blank(r.phone())); p.setEmail(blank(r.email()));
         if (r.extraPhones() != null) p.setExtraPhoneList(r.extraPhones());
         if (r.phoneExempt() != null && admin) p.setPhoneExempt(r.phoneExempt());

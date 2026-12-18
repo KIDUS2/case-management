@@ -104,8 +104,8 @@ public class CaseController {
         return service.get(id, u);
     }
 
-    @GetMapping("/persons/lookup") @PreAuthorize(STAFF)
-    public List<PersonInfo> lookup(@RequestParam String name) { return service.lookup(name); }
+    @GetMapping("/persons/lookup") @PreAuthorize(STAFF_OR_SUB)
+    public List<PersonInfo> lookup(@RequestParam String name, Authentication auth) { return service.lookup(name, current.get(auth)); }
 
     @GetMapping("/persons/by-employee-id") @PreAuthorize(STAFF)
     public PersonInfo byEmployeeId(@RequestParam String id) {

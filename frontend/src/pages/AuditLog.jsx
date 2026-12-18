@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { fmtDate } from '../ui.js'
+import { fmtDate, dashCodes } from '../ui.js'
 
 const LABEL = {
   LOGIN: ['', 'Signed in'], LOGIN_FAILED: ['', 'Wrong password'], LOGIN_BLOCKED: ['', 'Blocked (locked)'],
@@ -41,7 +41,7 @@ export default function AuditLog() {
           return (
             <div className={'auditrow' + (a.action.startsWith('LOGIN_') ? ' warn' : '')} key={a.id}>
               <span className="nicon">{icon}</span>
-              <span className="grow"><b>{a.username || '—'}</b> · {t(label)}{a.detail ? <span className="nbody">{a.detail}</span> : null}</span>
+              <span className="grow"><b>{a.username || '—'}</b> · {t(label)}{a.detail ? <span className="nbody">{dashCodes(a.detail)}</span> : null}</span>
               <small>{fmtDate(a.at)}{a.ip ? ' · ' + a.ip : ''}</small>
             </div>
           )

@@ -220,6 +220,8 @@ public class CaseService {
         if (in.title() != null) person.setTitle(options.optionalTitle(in.title()));
         person.setChurch(church);
         person.setWorkingStatus(options.requireWorkingStatus(in.workingStatus()));
+        if (in.phone() != null && !in.phone().isBlank() && !com.churchdesk.util.Phones.isMobile(in.phone()))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, com.churchdesk.util.Phones.BAD);
         if (in.phone() != null && !in.phone().isBlank()) person.setPhone(in.phone().trim());
         if (in.email() != null && !in.email().isBlank()) person.setEmail(in.email().trim());
         if (in.messageLang() != null && !in.messageLang().isBlank()) person.setMessageLang(in.messageLang());
@@ -399,6 +401,13 @@ public class CaseService {
 
     /** Used while registering: finds people already on record with a similar name. */
     @Transactional(readOnly = true)
+    public List<PersonInfo> lookup(String name, AppUser actor) {
+        List<PersonInfo> all = lookup(name);
+        if (actor == null || actor.getRole() != Role.SUBCITY) return all;
+        String mine = actor.getSubCity() == null ? "" : actor.getSubCity();
+        return all.stream().filter(p -> churches.findById(p.churchId()).map(c -> mine.equalsIgnoreCase(c.getSubCity() == null ? "" : c.getSubCity())).orElse(false)).toList();
+    }
+
     public List<PersonInfo> lookup(String name) {
         if (name == null || name.trim().length() < 3) return List.of();
         String q = name.trim().toLowerCase();

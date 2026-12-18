@@ -321,7 +321,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
     <form onSubmit={submit} noValidate>
       <p className="hint legend"><span className="req">*</span> {t('means required. Everything else is optional.')}</p>
       <h1>{sub ? t('Submit a case') : 'Register a case'}</h1>
-      <p className="muted">{sub ? t('Cases from {x} are sent to the diocese for review. You will be told when it is accepted or returned.', { x: me.subCity || '' }) : 'Listen first, then record. A short code is created when you save.'}</p>
+      <p className="muted">{sub ? t('Cases from {x} stay with your sub-city. Send each issue to one of your departments, and send the case to the diocese when it needs the diocese.', { x: me.subCity || '' }) : 'Listen first, then record. A short code is created when you save.'}</p>
       {err && <div className="err">{err}</div>}
       <datalist id="church-list">{churches.map(c => <option key={c.id} value={c.name} label={c.subCity || ''} />)}</datalist>
       {churches.length === 0 && <div className="banner warn">No churches yet. {isFull(me.role) ? <a href="#" onClick={e => { e.preventDefault(); goChurches() }}>Add the church list first →</a> : 'Ask an administrator to add the church list.'}</div>}
@@ -378,6 +378,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
             {!charity && <select value={it.category} onChange={e => setIssue(i, { category: e.target.value })}>
               {catOptions().filter(([k]) => k !== 'CHARITY').map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
             </select>}
+            {!charity && <small className="muted" style={{ display: 'block', margin: '-4px 0 8px' }}>{t('Choose what the issue is about. The office that handles it is chosen below.')}</small>}
             <textarea data-pk={'issue' + i} rows={3} placeholder={charity ? t('What help does the person need?') : t('Describe the cause (optional)')} value={it.description} maxLength={4000} onChange={e => setIssue(i, { description: e.target.value })} />
             {!sub && departments.length > 0 && (
               <div className="grid" style={{ marginTop: 8 }}>
@@ -424,10 +425,10 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
       </div>
 
       <div className="savebar">
-        <p className="savehint"><span className="savedot" />{sub ? t('The diocese reviews your case before it moves on.') : t('A case code is created when you save. You can print the receipt right after.')}</p>
+        <p className="savehint"><span className="savedot" />{sub ? t('The case stays with your sub-city until you send it to the diocese.') : t('A case code is created when you save. You can print the receipt right after.')}</p>
         <button className="savebtn" disabled={busy}>
           {busy ? <span className="spin" aria-hidden="true" /> : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>}
-          <span>{busy ? t('Saving…') : sub ? t('Submit for review') : t('Save case')}</span>
+          <span>{busy ? t('Saving…') : sub ? t('Submit the case') : t('Save case')}</span>
         </button>
       </div>
     </form>

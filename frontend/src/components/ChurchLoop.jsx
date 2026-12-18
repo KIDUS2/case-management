@@ -4,7 +4,7 @@ import Icon from './Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload, download } from '../api.js'
 import { t } from '../i18n.js'
-import { fmtDate, fmtSize } from '../ui.js'
+import { fmtDate, fmtSize, CATEGORY } from '../ui.js'
 
 const STATUS = {
   OPEN: { label: 'Waiting for the church', cls: 's-open' },
@@ -64,7 +64,7 @@ function Ask({ c, onDone, setErr }) {
       <label>{t('Which issue is it about? (optional)')}</label>
       <select value={issueId} onChange={e => setIssueId(e.target.value)}>
         <option value="">{t('The whole case')}</option>
-        {c.issues.map((i, k) => <option key={i.id} value={i.id}>{t('Issue')} {k + 1} · {i.category}</option>)}
+        {c.issues.map((i, k) => <option key={i.id} value={i.id}>{t('Issue')} {k + 1} · {CATEGORY[i.category]?.label || i.category}</option>)}
       </select>
       <label>{t('Comment for the church')}</label>
       <textarea rows={3} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder={t('What do you need the church to explain, check or send?')} />
