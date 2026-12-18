@@ -36,4 +36,14 @@ public class PermissionController {
 
     @PutMapping("/pages") @PreAuthorize("hasRole('ADMIN')")
     public Map<String, List<String>> putPages(@RequestBody Map<String, List<String>> in) throws Exception { return perms.saveGrants(in); }
+
+    /** Page by page rules. Everyone signed in reads them (to hide pages); only the administrator changes them. */
+    @GetMapping("/rules") @PreAuthorize("isAuthenticated()")
+    public Map<String, Object> rules() { return Map.of("off", perms.rules(), "pages", new ArrayList<>(PermissionService.RESOURCES.keySet())); }
+
+    @PutMapping("/rules") @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, Object> putRules(@RequestBody Map<String, Map<String, List<String>>> in) throws Exception {
+        perms.saveRules(in);
+        return rules();
+    }
 }

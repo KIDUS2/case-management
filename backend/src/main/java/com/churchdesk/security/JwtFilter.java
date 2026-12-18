@@ -19,8 +19,9 @@ public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final UserRepository users;
     private final com.churchdesk.repository.CaseIssueRepository issues;
+    private final com.churchdesk.service.PermissionService perms;
 
-    public JwtFilter(JwtService jwt, UserRepository users, com.churchdesk.repository.CaseIssueRepository issues) { this.jwt = jwt; this.users = users; this.issues = issues; }
+    public JwtFilter(JwtService jwt, UserRepository users, com.churchdesk.repository.CaseIssueRepository issues, com.churchdesk.service.PermissionService perms) { this.jwt = jwt; this.users = users; this.issues = issues; this.perms = perms; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
@@ -54,6 +55,14 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         res.setContentType("application/json;charset=UTF-8");
                         res.getWriter().write("{\"message\":\"This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.\"}");
+                        return;
+                    }
+                    // what the administrator switched off for this role, page by page (Settings, Who sees what)
+                    String off = perms.blockedReason(u.getRole(), u.isHrAccess(), path, m);
+                    if (off != null) {
+                        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                        res.setContentType("application/json;charset=UTF-8");
+                        res.getWriter().write("{\"message\":\"" + off + "\"}");
                         return;
                     }
                     java.util.List<SimpleGrantedAuthority> auths = new java.util.ArrayList<>();

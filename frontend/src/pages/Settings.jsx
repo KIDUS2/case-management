@@ -395,6 +395,58 @@ function AccessSettings({ nav, onAccess, onGranted, setErr, setOk }) {
   )
 }
 
+/** Page by page rules: for one role, tick what it may do on each page. The server enforces it. */
+function RoleRules({ nav, onRules, setErr, setOk }) {
+  const roles = Object.keys(ROLES).filter(r => r !== 'ADMIN')
+  const [role, setRole] = useState(roles[0])
+  const [off, setOff] = useState(null)
+  const [pages, setPages] = useState([])
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/permissions/rules').then(r => { setOff(r.off || {}); setPages(r.pages || []) }).catch(x => setErr(x.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!off) return null
+  const ACTS = [['view', 'View'], ['create', 'Create'], ['change', 'Change'], ['delete', 'Delete']]
+  const rows = []
+  nav.forEach(n => { if (pages.includes(n.key) && n.roles.includes(role) && !rows.some(p => p.key === n.key)) rows.push(n) })
+  const allowed = (k, a) => !((off[role] || {})[k] || []).includes(a)
+  const flip = (k, a) => setOff(o => {
+    const mine = { ...(o[role] || {}) }, cur = mine[k] || []
+    mine[k] = cur.includes(a) ? cur.filter(x => x !== a) : [...cur, a]
+    return { ...o, [role]: mine }
+  })
+  const allOn = () => setOff(o => ({ ...o, [role]: {} }))
+  const save = async () => {
+    setErr(''); setOk(''); setBusy(true)
+    try { const r = await api('/permissions/rules', { method: 'PUT', body: off }); setOff(r.off || {}); onRules && onRules(r.off || {}); setOk(t('Saved. People see the change the next time they open the app or reload.')) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card apset">
+      <h2>{t('Role permissions')}</h2>
+      <p className="hint">{t('Choose a role, then tick what it may do on each page. View is reading, Create adds a new record, Change edits a record or takes an action on it, Delete removes. An unticked action is refused by the server. Unticking View also hides the page from the menu. A page can still show an error if another page needs to read its data. The Administrator always has everything.')}</p>
+      <label>{t('Role')}</label>
+      <select value={role} onChange={e => setRole(e.target.value)}>{roles.map(r => <option key={r} value={r}>{t(ROLES[r].split(' (')[0])}</option>)}</select>
+      <div style={{ overflowX: 'auto', marginTop: 10 }}>
+        <table className="tbl" style={{ minWidth: 480 }}>
+          <thead><tr><th>{t('Page')}</th>{ACTS.map(([a, l]) => <th key={a} style={{ textAlign: 'center' }}>{t(l)}</th>)}</tr></thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={5} className="muted">{t('This role has no pages that can be limited.')}</td></tr>}
+            {rows.map(p => (
+              <tr key={p.key}>
+                <td><b>{t(p.label)}</b></td>
+                {ACTS.map(([a, l]) => <td key={a} style={{ textAlign: 'center' }}>
+                  <input type="checkbox" checked={allowed(p.key, a)} onChange={() => flip(p.key, a)} aria-label={t(p.label) + ' – ' + t(l)} /></td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="iact" style={{ marginTop: 12 }}>
+        <button type="button" className="btn" disabled={busy} onClick={save}>{busy ? t('Saving…') : t('Save')}</button>
+        <button type="button" className="btn ghost" onClick={allOn}>{t('Allow everything for this role')}</button>
+      </div>
+    </div>
+  )
+}
+
 /** What each role may do. The server enforces it. A choice saved here wins over the Sera Askiyajie setting. */
 function PermissionSettings({ setErr, setOk }) {
   const [p, setP] = useState(null)
@@ -446,7 +498,7 @@ const SECTIONS = [
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
-export default function Settings({ nav = [], me = {}, onAccess, onGranted }) {
+export default function Settings({ nav = [], me = {}, onAccess, onGranted, onRules }) {
   const [lists, setLists] = useState(null)
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
@@ -476,7 +528,7 @@ export default function Settings({ nav = [], me = {}, onAccess, onGranted }) {
         <div className="setbody">
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
-          {sec === 'access' && me.role === 'ADMIN' && <><AccessSettings nav={nav} onAccess={onAccess} onGranted={onGranted} setErr={setErr} setOk={setOk} /><PermissionSettings setErr={setErr} setOk={setOk} /></>}
+          {sec === 'access' && me.role === 'ADMIN' && <><AccessSettings nav={nav} onAccess={onAccess} onGranted={onGranted} setErr={setErr} setOk={setOk} /><PermissionSettings setErr={setErr} setOk={setOk} /><RoleRules nav={nav} onRules={onRules} setErr={setErr} setOk={setOk} /></>}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
