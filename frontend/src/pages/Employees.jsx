@@ -6,7 +6,7 @@ import { previewFile, kindOf } from '../preview.js'
 import { useEffect, useState } from 'react'
 import { api, upload, blob, downloadPath } from '../api.js'
 import { t, locale } from '../i18n.js'
-import { todayStr, OPTION_LISTS, SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
+import { applyOptions, todayStr, OPTION_LISTS, SUB_CITIES, personName, titleOptions, fmtDayFull, WORKING, workingOptions, STATUS, initial, fmtId, fmtSize, fmtCode, fmtDate } from '../ui.js'
 import { printIdCard, SPIRITUAL_RANK } from '../idcard.js'
 import LettersCard from '../components/LettersCard.jsx'
 import IdPayCard from '../components/IdPayCard.jsx'
@@ -402,6 +402,8 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
   const canWrite = (['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess)
   const [data, setData] = useState({ items: [], total: 0, size: 20 })
   const [churches, setChurches] = useState([])
+  const [newTitle, setNewTitle] = useState(null)   // { label, labelAm } while a new title is typed
+  const [newChurchSub, setNewChurchSub] = useState('')
   const [q, setQ] = useState('')
   const [church, setChurch] = useState('')
   const [subCity, setSubCity] = useState('')
@@ -432,6 +434,22 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
     if (!focus) return
     api('/employees/by-id/' + encodeURIComponent(focus)).then(setView).catch(e => setErr(e.message)).finally(() => onFocusDone && onFocusDone())
   }, [focus]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const addTitle = async () => {
+    setErr('')
+    try {
+      const o = await api('/options/TITLE', { method: 'POST', body: { label: newTitle.label.trim(), labelAm: (newTitle.labelAm || '').trim() || null, active: true } })
+      applyOptions(await api('/options'))
+      setForm(fm => ({ ...fm, title: o.code })); setNewTitle(null)
+    } catch (x) { setErr(x.message) }
+  }
+  const addChurch = async () => {
+    setErr('')
+    try {
+      const c = await api('/churches', { method: 'POST', body: { name: form.churchName.trim(), subCity: newChurchSub } })
+      setChurches(await api('/churches')); setForm(fm => ({ ...fm, churchName: c.name })); setNewChurchSub('')
+    } catch (x) { setErr(x.message) }
+  }
 
   const toBody = f => {
     const ch = churches.find(c => c.name.toLowerCase() === f.churchName.trim().toLowerCase())
@@ -549,7 +567,13 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
           {(form.id || step === 0) && <>
           <h3 className="sect">Identity</h3>
           {titleOptions().length > 0 && <div style={{ marginBottom: 10 }}><label>{t('Title')} ({t('optional')})</label>
-            <select value={form.title} onChange={f('title')}><option value="">—</option>{titleOptions().map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}</select></div>}
+            <select value={newTitle ? '__new' : form.title} onChange={e => { if (e.target.value === '__new') setNewTitle({ label: '', labelAm: '' }); else { setNewTitle(null); f('title')(e) } }}><option value="">—</option>{titleOptions().map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}<option value="__new">+ {t('Add a title that is not in the list')}</option></select>
+              {newTitle && <div className="phrow" style={{ marginTop: 6 }}>
+                <input value={newTitle.label} maxLength={120} placeholder={t('New title')} onChange={e => setNewTitle({ ...newTitle, label: e.target.value })} />
+                <input value={newTitle.labelAm} maxLength={120} placeholder={t('In Amharic (optional)')} onChange={e => setNewTitle({ ...newTitle, labelAm: e.target.value })} />
+                <button type="button" className="btn sm" disabled={!newTitle.label.trim()} onClick={addTitle}>{t('Add')}</button>
+                <button type="button" className="btn ghost sm" onClick={() => setNewTitle(null)}>{t('Cancel')}</button>
+              </div>}</div>}
           <div className="grid3">
             <div><label>First name</label><input value={form.firstName} onChange={f('firstName')} required maxLength={80} autoFocus /></div>
             <div><label>Middle name (father’s name)</label><input value={form.middleName} onChange={f('middleName')} required maxLength={80} /></div>
@@ -570,7 +594,13 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
           </div>
           <h3 className="sect">Work and contact</h3>
           <div className="grid">
-            <div><label>Church</label><input list="emp-church-list" value={form.churchName} onChange={f('churchName')} required placeholder="Start typing…" disabled={!!form.id} />{form.id && <small className="muted">{t('To move this person to another church, ask for a transfer in HR > Transfers.')}</small>}</div>
+            <div><label>Church</label><input list="emp-church-list" value={form.churchName} onChange={f('churchName')} required placeholder="Start typing…" disabled={!!form.id} />{form.id && <small className="muted">{t('To move this person to another church, ask for a transfer in HR > Transfers.')}</small>}
+              {!form.id && form.churchName.trim() && !churches.some(c => c.name.toLowerCase() === form.churchName.trim().toLowerCase()) && (
+                <div className="phrow" style={{ marginTop: 6 }}>
+                  <small className="muted" style={{ flex: '1 1 100%' }}>{t('“{c}” is not in the list of churches.', { c: form.churchName.trim() })}</small>
+                  <select value={newChurchSub} onChange={e => setNewChurchSub(e.target.value)}><option value="">{t('Sub-city of this church')}</option>{SUB_CITIES.map(x => <option key={x} value={x}>{x}</option>)}</select>
+                  <button type="button" className="btn sm" disabled={!newChurchSub} onClick={addChurch}>{t('Add this church')}</button>
+                </div>)}</div>
             <div><label>Working status</label><select value={form.workingStatus} onChange={f('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
             <div><label>Position at the church</label><PositionSelect value={form.position} onChange={f('position')} /></div>

@@ -23,7 +23,7 @@ public class OptionController {
 
     @PostMapping("/{list}") @ResponseStatus(HttpStatus.CREATED) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS','HR')")
     public OptionDto add(@PathVariable String list, @Valid @RequestBody OptionRequest r, org.springframework.security.core.Authentication auth) {
-        hrOnlyPositions(auth, "POSITION".equalsIgnoreCase(list));
+        hrOnlyPositions(auth, "POSITION".equalsIgnoreCase(list) || "TITLE".equalsIgnoreCase(list));
         return service.add(list.toUpperCase(), new OptionEdit(r.label(), r.labelAm(), r.icon(), r.active()));
     }
 
@@ -39,6 +39,6 @@ public class OptionController {
     /** The personnel office keeps the list of positions; every other list stays with the administrator and the diocese heads. */
     private static void hrOnlyPositions(org.springframework.security.core.Authentication auth, boolean isPositionList) {
         boolean hr = auth.getAuthorities().stream().anyMatch(a -> "ROLE_HR".equals(a.getAuthority()));
-        if (hr && !isPositionList) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "The personnel office can change the list of positions only.");
+        if (hr && !isPositionList) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "The personnel office can change the list of positions, and add a new title, only.");
     }
 }
