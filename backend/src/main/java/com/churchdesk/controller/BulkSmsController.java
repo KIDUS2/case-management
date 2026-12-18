@@ -22,4 +22,12 @@ public class BulkSmsController {
     public SmsService.BulkResult send(@Valid @RequestBody BulkRequest r, Authentication auth) {
         return sms.sendBulk(r.numbers(), r.text(), auth.getName());
     }
+
+    public record EachRequest(@jakarta.validation.constraints.NotEmpty @Size(max = 200) java.util.List<SmsService.Each> items) {}
+
+    /** A different message for each number. */
+    @PostMapping("/each")
+    public SmsService.BulkResult sendEach(@Valid @RequestBody EachRequest r, Authentication auth) {
+        return sms.sendEach(r.items(), auth.getName());
+    }
 }
