@@ -39,7 +39,12 @@ public class BrandController {
 
     /** Says whether a custom logo exists (`version` changes with each upload so browsers fetch the new one) and the names shown across the app. */
     @GetMapping("/api/public/brand")
-    public Map<String, Object> info() {
+    public ResponseEntity<Map<String, Object>> infoCached() {
+        // the browser keeps the answer for a minute, so opening pages does not ask the server every time
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(java.time.Duration.ofSeconds(60)).cachePublic()).body(info());
+    }
+
+    private Map<String, Object> info() {
         List<Long> v = jdbc.query("select (extract(epoch from updated_at) * 1000)::bigint from app_brand where id = 1", (rs, i) -> rs.getLong(1));
         Map<String, Object> m = new java.util.LinkedHashMap<>();
         m.put("custom", !v.isEmpty()); m.put("version", v.isEmpty() ? 0 : v.get(0));

@@ -156,11 +156,14 @@ export default function App() {
     } catch { /* a missed poll is fine, the next one will catch up */ }
   }, [])
 
-  // check for news every 25 seconds while the tab is visible
+  // check for news every 90 seconds while the tab is visible and the screen is being used (every call costs server time, and the hosting plan is limited)
   useEffect(() => {
     if (!user) return
     refreshUnread()
-    const t = setInterval(() => { if (!document.hidden) refreshUnread() }, 25000)
+    const t = setInterval(() => {
+      const idle = Date.now() - (Number(localStorage.getItem('lastActive')) || Date.now())
+      if (!document.hidden && idle < 5 * 60000) refreshUnread()
+    }, 90000)
     const vis = () => { if (!document.hidden) refreshUnread() }
     document.addEventListener('visibilitychange', vis)
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis) }
