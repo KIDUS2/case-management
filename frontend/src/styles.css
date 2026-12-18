@@ -1293,3 +1293,5 @@ a.nav,a.crow{text-decoration:none;box-sizing:border-box}
 .sfx-find{padding:6px;position:sticky;top:0;background:var(--card);list-style:none}.sfx-find input{width:100%;min-height:36px}.sfx-none{padding:10px 12px;color:var(--muted);list-style:none}
 
 .xf-find{margin:8px 0;padding:10px;border:1px dashed var(--line,#ccc);border-radius:8px}.xf-find ul{list-style:none;margin:6px 0 0;padding:0}.xf-find li{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:4px 0}
+
+.req-mark::after{content:" *";color:var(--crown,#b23a2a);font-weight:700}
