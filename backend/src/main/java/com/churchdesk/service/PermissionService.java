@@ -34,6 +34,7 @@ public class PermissionService {
 
     /** While Sera Askiyajie decides every case, departments and officers do not finish cases unless the administrator says so. */
     public boolean canResolve(Role role) {
+        if (role == Role.DEPARTMENT) return true;   // a department always finishes the issues sent to it (with a document attached)
         boolean seraFinal = !"false".equals(settings.get(RoutingController.SERA_FINAL, "true"));
         return can(role, RESOLVE, !seraFinal);
     }

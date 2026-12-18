@@ -393,7 +393,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const finalSera = FLOW.seraFinal && !atSub   // Sera Askiyajie closes every case; departments only prepare the work
   const isMyDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId
   // the administrator decides in Settings whether a department or an officer may finish a case (Who sees what → Who can do what)
-  const mayFinish = ['DEPARTMENT', 'OFFICER'].includes(me.role) && !atSub ? !!(FLOW.perm.resolve || {})[me.role] : true
+  const mayFinish = me.role === 'OFFICER' && !atSub ? !!(FLOW.perm.resolve || {})[me.role] : true   // a department can always finish its own issue
   const canResolve = !ro && !done && !held && (me.role === 'PAPAS' || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1)
     || (me.role === 'OFFICER' && mayFinish) || (isMyDept && myTurn && (atSub ? i.handlerLevel === 0 : mayFinish)))
   const canCourt = !ro && ['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
@@ -401,7 +401,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
   const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   // while Sera Askiyajie decides every case, the department writes its result and sends it to her
-  const canSubmit = !atSub && !ro && !done && isMyDept && !mayFinish
+  const canSubmit = !atSub && !ro && !done && isMyDept
   // a department may pass the issue on to another department (the administrator can switch this off in Settings)
   const canForward = !atSub && !ro && !done && isMyDept && (FLOW.perm.forward || {}).DEPARTMENT !== false
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2

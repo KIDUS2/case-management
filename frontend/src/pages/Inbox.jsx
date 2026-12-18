@@ -49,11 +49,12 @@ export default function Inbox({ me, onOpen }) {
   const resolve = async it => {
     setBusy(true); setErr(''); setOk('')
     try {
-      await api(`/cases/${it.caseId}/issues/${it.issueId}/resolve`, { method: 'POST', body: { note } })
+      // the proof goes on the issue first: the server refuses a department's "finished" without a document
       const failed = []
       for (const f of picked) { try { await upload(`/cases/${it.caseId}/files?issueId=${it.issueId}`, f) } catch (x) { failed.push(f.name + ': ' + x.message) } }
+      if (failed.length) { setErr(t('These files were not saved, so nothing was sent: ') + failed.join(' · ')); return }
+      await api(`/cases/${it.caseId}/issues/${it.issueId}/resolve`, { method: 'POST', body: { note } })
       setOk(t('Done. The person who registered the case and the admin have been told. '))
-      if (failed.length) setErr('These files were not saved: ' + failed.join(' · '))
       setOpen(null); setNote(''); setPicked([]); load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
@@ -110,7 +111,7 @@ export default function Inbox({ me, onOpen }) {
               <div className="panel">
                 <label>What was done? (this is sent to the desk)</label>
                 <textarea rows={3} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} placeholder="e.g. Salary difference paid on 12 Nov." />
-                <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
+                <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : isDept ? t('Attach the paper or proof (required)') : t('Attach the paper or proof (optional)')}
                   <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = Array.from(e.target.files); e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
                 <div className="iact"><button className="btn ok sm" disabled={busy} aria-busy={busy} onClick={() => resolve(it)}>{busy ? t('Saving…') : '' + t('Confirm finished')}</button><button className="btn ghost sm" onClick={() => setOpen(null)}>Cancel</button></div>
               </div>
@@ -125,7 +126,7 @@ export default function Inbox({ me, onOpen }) {
               </div>
             )}
             <div className="iact">
-              {it.status === 'REFERRED' && open !== it.issueId && !((isDept || me.role === 'OFFICER') && !(FLOW.perm.resolve || {})[me.role]) && (isDept && it.queuePosition > 1
+              {it.status === 'REFERRED' && open !== it.issueId && !(me.role === 'OFFICER' && !(FLOW.perm.resolve || {})[me.role]) && (isDept && it.queuePosition > 1
                 ? <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>
                 : <button className="btn ok sm" onClick={() => { setOpen(it.issueId); setNote(''); setPicked([]) }}>{it.handlerLevel === 2 || me.role === 'PAPAS' ? '' + t('Give the final decision') : '' + t('Finished')}</button>)}
               {it.status === 'REFERRED' && !it.held && (isDept ? it.handlerLevel === 0 : me.role === 'SERA_ASKIYAJIE') && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'hold' }); setReason('') }}>{t('Set aside for now')}</button>}

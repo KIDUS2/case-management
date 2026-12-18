@@ -455,7 +455,7 @@ function PermissionSettings({ setErr, setOk }) {
   if (!p) return null
   const rows = [
     { key: 'forward', label: 'Send an issue to another department', hint: 'Department staff can pass an issue they received to another department, with a note and documents. Sera Askiyajie still sees it in the case history.', roles: ['DEPARTMENT'] },
-    { key: 'resolve', label: 'Finish (resolve) a case', hint: 'Department staff can finish the issues sent to their own department. Officers can finish any issue. Sera Askiyajie and Papas can always give the decision.', roles: ['DEPARTMENT', 'OFFICER'] },
+    { key: 'resolve', label: 'Finish (resolve) a case', hint: 'Officers can finish any issue. Department staff always finish the issues sent to their own department, with a document attached. Sera Askiyajie and Papas can always give the decision.', roles: ['OFFICER'] },
   ]
   const flip = (a, r) => setP(x => ({ ...x, [a]: { ...(x[a] || {}), [r]: !(x[a] || {})[r] } }))
   const save = async () => {
