@@ -6,4 +6,5 @@ import com.churchdesk.model.CaseFile;
 
 public interface CaseFileRepository extends JpaRepository<CaseFile, Long> {
     List<CaseFile> findByCaseIdOrderByUploadedAtDesc(Long caseId);
+    long countByCaseIdAndIssueId(Long caseId, Long issueId);
 }

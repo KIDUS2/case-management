@@ -429,15 +429,18 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
     for (const f of list) { try { await upload(`/cases/${c.id}/files?issueId=${i.id}`, f) } catch (x) { failed.push(f.name + ': ' + x.message) } }
     return failed
   }
+  // a department finishes an issue only with proof: a document must be on this issue
+  const needProof = me.role === 'DEPARTMENT'
   const resolveNow = async () => {
     setBusy(true); setErr('')
     try {
-      let d = await api(`/cases/${c.id}/issues/${i.id}/resolve`, { method: 'POST', body: { note } })
+      // the proof goes on the issue first: the server refuses a department's "finished" without a document
       let failed = []
-      if (picked.length) { failed = await send(picked); d = await api('/cases/' + c.id) }
+      if (picked.length) failed = await send(picked)
+      if (failed.length) { setErr(t('These files were not saved, so nothing was sent: ') + failed.join(' · ')); return }
+      const d = await api(`/cases/${c.id}/issues/${i.id}/resolve`, { method: 'POST', body: { note } })
       onChange(d); setPanel(null); setNote(''); setPicked([])
-      if (failed.length) setErr('Resolved, but these files were not saved: ' + failed.join(' · '))
-    } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    } catch (x) { setErr(x.message); try { onChange(await api('/cases/' + c.id)) } catch { /* shown on next open */ } } finally { setBusy(false) }
   }
   const forwardNow = async () => {
     setBusy(true); setErr('')
@@ -570,9 +573,9 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           <div className="panel">
             <label>{finalWord ? t('What is your decision?') : t('What was done? (the desk and admin are notified)')}</label>
             <textarea rows={3} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} />
-            <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : 'Attach the paper or proof (optional)'}
+            <label className="drop" style={{ marginTop: 8, padding: 10 }}>{picked.length ? picked.map(f => f.name).join(', ') : needProof && myFiles.length === 0 ? t('Attach the paper or proof (required)') : t('Attach the paper or proof (optional)')}
               <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={e => { const f = Array.from(e.target.files); e.target.value = ''; setPicked(l => [...l, ...f]) }} /></label>
-            <div className="iact"><button className="btn ok sm" disabled={busy} onClick={resolveNow}>{busy ? t('Saving…') : finalWord ? '' + t('Save the decision') : '' + t('Confirm finished')}</button>
+            <div className="iact"><button className="btn ok sm" disabled={busy || (needProof && myFiles.length === 0 && picked.length === 0)} onClick={resolveNow}>{busy ? t('Saving…') : finalWord ? '' + t('Save the decision') : '' + t('Confirm finished')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
           </div>
         )}

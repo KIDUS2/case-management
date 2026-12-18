@@ -45,11 +45,12 @@ public class CaseFlowService {
     private final SettingService settings;
     private final TelegramService telegram;
     private final PermissionService perms;
+    private final com.churchdesk.repository.CaseFileRepository caseFiles;
 
     public CaseFlowService(ChurchCaseRepository cases, CaseEventRepository events, DepartmentRepository departments,
                            UserRepository users, NotificationService notifier, AccessService access, CaseIssueRepository issueRepo, com.churchdesk.service.OptionService options,
-                           AppointmentService appointments, SmsService sms, SettingService settings, TelegramService telegram, PermissionService perms) {
-        this.perms = perms; this.telegram = telegram; this.appointments = appointments; this.sms = sms; this.settings = settings;
+                           AppointmentService appointments, SmsService sms, SettingService settings, TelegramService telegram, PermissionService perms, com.churchdesk.repository.CaseFileRepository caseFiles) {
+        this.caseFiles = caseFiles; this.perms = perms; this.telegram = telegram; this.appointments = appointments; this.sms = sms; this.settings = settings;
         this.options = options; this.issueRepo = issueRepo; this.cases = cases; this.events = events; this.departments = departments; this.users = users; this.notifier = notifier; this.access = access;
     }
 
@@ -260,6 +261,9 @@ public class CaseFlowService {
         if (!atSub && deskOrDept && !perms.canResolve(actor.getRole()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You are not allowed to finish cases. Send the result to Sera Askiyajie, who gives the decision.");
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
+        // a department finishes an issue only with proof: at least one document must be attached to this issue
+        if (actor.getRole() == Role.DEPARTMENT && caseFiles.countByCaseIdAndIssueId(c.getId(), i.getId()) == 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attach the paper or proof of the finished work to this issue first. A department cannot finish an issue without a document.");
         // departments serve in order; only the administrator or an officer may jump the queue (or mark an issue urgent)
         if (actor.getRole() == Role.DEPARTMENT && i.getDepartment() != null && i.getStatus() == IssueStatus.REFERRED && !i.isHeld()) {
             long ahead = issueRepo.countAhead(i.getDepartment().getId(), IssueStatus.REFERRED, i.getId(), i.getPriority(), i.getWeight(), i.getReferredAt());

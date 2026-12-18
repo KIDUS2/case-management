@@ -212,6 +212,7 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Attach the paper or proof (required)': 'ወረቀቱን ወይም ማስረጃውን ያያይዙ (ግዴታ)',
   'Which department should do the next step?': 'የሚቀጥለውን ደረጃ የትኛው ክፍል ይሥራ?',
   'Why does it go there, and what was done so far?': 'ለምን ወደዚያ ይሄዳል፣ እስካሁንስ ምን ተሠራ?',
   'Attach the documents (optional)': 'ሰነዶቹን ያያይዙ (አማራጭ)',
