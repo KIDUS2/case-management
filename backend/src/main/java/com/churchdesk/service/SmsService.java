@@ -221,6 +221,44 @@ public class SmsService {
         return tpl.replace("{name}", name == null ? "" : name.trim()).replace("{code}", code == null ? "" : code).replace("{date}", date == null ? "" : date);
     }
 
+    // ---- one text to many typed phone numbers (people who are not in the system) ----
+
+    public static final int BULK_MAX = 100;
+    public record BulkResult(int sent, int failed, boolean onlyLogged, int duplicates, List<String> invalid) {}
+
+    /** numbers: one per line, or separated by commas or semicolons. Each is checked, written once, and logged with who sent it. */
+    @Transactional
+    public BulkResult sendBulk(String numbers, String text, String actor) {
+        String body = text == null ? "" : text.trim();
+        if (body.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please write the message");
+        if (body.length() > 600) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "The message is too long (600 characters at most)");
+        java.util.LinkedHashSet<String> ok = new java.util.LinkedHashSet<>();
+        List<String> invalid = new java.util.ArrayList<>();
+        int dup = 0;
+        for (String part : (numbers == null ? "" : numbers).split("[,;\\n\\r]+")) {
+            if (part.isBlank()) continue;
+            String n = Phones.toInternational(part);
+            if (n == null || !Phones.isMobile(part)) { invalid.add(part.trim()); continue; }
+            if (!ok.add(n)) dup++;
+        }
+        if (ok.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please give at least one valid phone number (09… or 07…)");
+        if (ok.size() > BULK_MAX) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "At most " + BULK_MAX + " numbers in one send. You gave " + ok.size() + ".");
+        boolean logged = "log".equals(gateway.mode());
+        int sent = 0, failed = 0;
+        for (String n : ok) {
+            try {
+                gateway.send(n, body);
+                messages.save(new SmsMessage(null, "SMS", n, body, logged ? "LOGGED" : "SENT", null).by(actor));
+                sent++;
+            } catch (Exception e) {
+                log.warn("Bulk SMS to {} failed: {}", n, e.getMessage());
+                messages.save(new SmsMessage(null, "SMS", n, body, "FAILED", shorten(e)).by(actor));
+                failed++;
+            }
+        }
+        return new BulkResult(sent, failed, logged, dup, invalid);
+    }
+
     private boolean deliver(Long caseId, String phone, String text) {
         try {
             gateway.send(phone, text);

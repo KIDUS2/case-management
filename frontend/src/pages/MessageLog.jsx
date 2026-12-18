@@ -58,7 +58,8 @@ export default function MessageLog({ onOpen }) {
               <div className="row" key={m.id} style={{ justifyContent: 'space-between', gap: 12, padding: '10px 0', borderTop: '1px solid var(--line)', alignItems: 'flex-start' }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div>{badge(m.status)} <b>{m.channel === 'EMAIL' ? t('Email') : t('Text message')}</b> → {m.to}
-                    {m.code && <> · <button type="button" className="btn ghost sm" onClick={() => onOpen(m.caseId)}>{t('Case')} {dashCode(m.code)}</button></>}</div>
+                    {m.code && <> · <button type="button" className="btn ghost sm" onClick={() => onOpen(m.caseId)}>{t('Case')} {dashCode(m.code)}</button></>}
+                    {!m.code && m.by && <small className="muted"> · {t('sent by')} @{m.by}</small>}</div>
                   <small className="muted" style={{ display: 'block', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.text}</small>
                   {m.error && <small className="warn" style={{ display: 'block' }}>{t('Reason')}: {m.error}</small>}
                 </div>

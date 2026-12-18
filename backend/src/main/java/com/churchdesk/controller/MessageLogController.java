@@ -28,12 +28,12 @@ public class MessageLogController {
         String from = " from sms_message m left join church_case c on c.id = m.case_id" + where;
         Long total = jdbc.queryForObject("select count(*)" + from, Long.class, args.toArray());
         List<Object> a2 = new ArrayList<>(args); a2.add(size); a2.add(page * size);
-        List<Map<String, Object>> items = jdbc.query("select m.id, m.case_id, c.code, m.channel, m.phone, m.body, m.status, m.error, m.created_at" + from + " order by m.id desc limit ? offset ?",
+        List<Map<String, Object>> items = jdbc.query("select m.id, m.case_id, c.code, m.channel, m.phone, m.body, m.status, m.error, m.created_at, m.sent_by" + from + " order by m.id desc limit ? offset ?",
                 (rs, i) -> {
                     Map<String, Object> m = new LinkedHashMap<>();
                     m.put("id", rs.getLong("id")); m.put("caseId", rs.getObject("case_id")); m.put("code", rs.getString("code"));
                     m.put("channel", rs.getString("channel")); m.put("to", rs.getString("phone")); m.put("text", rs.getString("body"));
-                    m.put("status", rs.getString("status")); m.put("error", rs.getString("error")); m.put("at", rs.getTimestamp("created_at").toInstant().toString());
+                    m.put("status", rs.getString("status")); m.put("error", rs.getString("error")); m.put("at", rs.getTimestamp("created_at").toInstant().toString()); m.put("by", rs.getString("sent_by"));
                     return m;
                 }, a2.toArray());
         Map<String, Long> summary = new LinkedHashMap<>(Map.of("SENT", 0L, "FAILED", 0L, "LOGGED", 0L));

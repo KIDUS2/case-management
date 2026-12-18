@@ -13,6 +13,7 @@ public class SmsMessage {
     @Column(nullable = false) private String status;
     private String error;
     @Column(nullable = false, length = 8) private String channel = "SMS";
+    @Column(name = "sent_by", length = 80) private String sentBy;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     protected SmsMessage() {}
@@ -23,6 +24,8 @@ public class SmsMessage {
         this(caseId, to, body, status, error); this.channel = channel;
     }
     public String getChannel() { return channel; }
+    public String getSentBy() { return sentBy; }
+    public SmsMessage by(String who) { this.sentBy = who; return this; }
     public Long getId() { return id; }
     public Long getCaseId() { return caseId; }
     public String getPhone() { return phone; }
