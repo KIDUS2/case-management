@@ -44,6 +44,8 @@ const IDLE_MINUTES = 30 // sign out after this long without use (the token itsel
 const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
+/** A person also gets HR management / public notices when their whole department was given that work (Departments page). */
+const withDept = u => (u ? { ...u, hrAccess: !!(u.hrAccess || u.deptHr), canNotice: !!(u.canNotice || u.deptNotice) } : u)
 const NAV = [
   { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN', ...BOSS] },
   { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
@@ -149,7 +151,7 @@ export default function App() {
 
   useEffect(() => {
     if (!localStorage.getItem('token')) return setReady(true)
-    const load = () => api('/auth/me').then(setUser).catch(x => { if (localStorage.getItem('token')) setMeErr(x.message || 'Could not load your account.') }).finally(() => setReady(true))
+    const load = () => api('/auth/me').then(u => setUser(withDept(u))).catch(x => { if (localStorage.getItem('token')) setMeErr(x.message || 'Could not load your account.') }).finally(() => setReady(true))
     window.__retryMe = () => { setMeErr(''); load() }
     load()
   }, [])
@@ -229,7 +231,7 @@ export default function App() {
     </div>
   )
   if (!user) return signIn
-    ? <Login onBack={() => setSignIn(false)} onTrack={() => setTrack(true)} onLogin={(t, u) => { localStorage.setItem('token', t); setUser(u) }} />
+    ? <Login onBack={() => setSignIn(false)} onTrack={() => setTrack(true)} onLogin={(t, u) => { localStorage.setItem('token', t); setUser(withDept(u)) }} />
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />

@@ -79,6 +79,17 @@ public class DepartmentController {
         return dto(d);
     }
 
+    /** The extra work the whole department does in the app. Only the administrator decides this. */
+    public record WorkRequest(boolean hr, boolean notice) {}
+
+    @PutMapping("/{id}/work") @PreAuthorize("hasRole('ADMIN')") @Transactional
+    public DepartmentDto work(@PathVariable Long id, @RequestBody WorkRequest r) {
+        Department d = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Department not found"));
+        d.setHrWork(r.hr());
+        d.setNoticeWork(r.notice());
+        return dto(d);
+    }
+
     /** Left out of the request means unchanged; 0 means no limit. */
     private void applySpots(Department d, DepartmentRequest r) {
         if (r.morningSpots() != null) d.setMorningSpots(r.morningSpots() == 0 ? null : r.morningSpots());
@@ -86,6 +97,6 @@ public class DepartmentController {
     }
 
     private DepartmentDto dto(Department d) {
-        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()), d.getMorningSpots(), d.getAfternoonSpots(), d.getSubCity());
+        return new DepartmentDto(d.getId(), d.getName(), d.getHandlesCategory(), d.isActive(), users.countByDepartmentId(d.getId()), d.getMorningSpots(), d.getAfternoonSpots(), d.getSubCity(), d.isHrWork(), d.isNoticeWork());
     }
 }

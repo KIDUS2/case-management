@@ -57,8 +57,11 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.getWriter().write("{\"message\":\"This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.\"}");
                         return;
                     }
+                    var dept = u.getDepartment();
+                    boolean hrWork = u.isHrAccess() || (dept != null && dept.isHrWork());
+                    boolean noticeWork = u.isCanNotice() || (dept != null && dept.isNoticeWork());
                     // what the administrator switched off for this role, page by page (Settings, Who sees what)
-                    String off = perms.blockedReason(u.getRole(), u.isHrAccess(), path, m);
+                    String off = perms.blockedReason(u.getRole(), hrWork, path, m);
                     if (off != null) {
                         res.setStatus(HttpServletResponse.SC_FORBIDDEN);
                         res.setContentType("application/json;charset=UTF-8");
@@ -67,8 +70,8 @@ public class JwtFilter extends OncePerRequestFilter {
                     }
                     java.util.List<SimpleGrantedAuthority> auths = new java.util.ArrayList<>();
                     auths.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
-                    if (u.isHrAccess() && u.getRole() != com.churchdesk.enums.Role.HR) auths.add(new SimpleGrantedAuthority("ROLE_HR"));
-                    if (u.isCanNotice()) auths.add(new SimpleGrantedAuthority("ROLE_NOTICES"));
+                    if (hrWork && u.getRole() != com.churchdesk.enums.Role.HR) auths.add(new SimpleGrantedAuthority("ROLE_HR"));
+                    if (noticeWork) auths.add(new SimpleGrantedAuthority("ROLE_NOTICES"));
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null, auths);
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }

@@ -19,6 +19,7 @@ export default function Departments({ me }) {
   useEffect(() => { load() }, [])
 
   const n = v => (v === '' || v == null ? 0 : Number(v))
+  const work = async (d, v) => { setErr(''); try { await api('/departments/' + d.id + '/work', { method: 'PUT', body: v }); load() } catch (x) { setErr(x.message) } }
   const body = f => ({ name: f.name, handlesCategory: f.handlesCategory || null, morningSpots: n(f.morningSpots), afternoonSpots: n(f.afternoonSpots), subCity: f.subCity || null })
   const add = async e => {
     e.preventDefault(); setErr(''); setOk('')
@@ -72,6 +73,10 @@ export default function Departments({ me }) {
                   <b>{d.name}</b>{d.subCity && <span className="badge" style={{ marginLeft: 8 }}>{d.subCity}</span>}
                   <small>{d.handlesCategory ? CATEGORY[d.handlesCategory].icon + ' ' + CATEGORY[d.handlesCategory].label : 'Any kind of issue'} · {t('{n} staff accounts', { n: d.staff })}{d.morningSpots || d.afternoonSpots ? ' · ' + t('Spots: morning {a}, afternoon {b}', { a: d.morningSpots || '–', b: d.afternoonSpots || '–' }) : ''}{d.active ? '' : ' · ' + t('switched off')}</small>
                 </div>
+                {me.role === 'ADMIN' && <>
+                  <label className="check" title={t('Everyone in this department also uses HR management.')}><input type="checkbox" checked={!!d.hrWork} onChange={e => work(d, { hr: e.target.checked, notice: !!d.noticeWork })} /> {t('HR work')}</label>
+                  <label className="check" title={t('Everyone in this department may post notices and open positions on the public home page.')}><input type="checkbox" checked={!!d.noticeWork} onChange={e => work(d, { hr: !!d.hrWork, notice: e.target.checked })} /> {t('Public notices')}</label>
+                </>}
                 <button className="btn ghost sm" onClick={() => setEdit({ id: d.id, name: d.name, handlesCategory: d.handlesCategory || '', morningSpots: d.morningSpots || '', afternoonSpots: d.afternoonSpots || '' })}>Edit</button>
                 <button className={'btn ghost sm' + (d.active ? ' danger' : '')} onClick={() => toggle(d)}>{d.active ? 'Switch off' : 'Switch on'}</button>
               </>

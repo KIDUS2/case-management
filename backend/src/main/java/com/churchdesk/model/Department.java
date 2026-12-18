@@ -15,6 +15,9 @@ public class Department {
     @Column(name = "sub_city") private String subCity;
     @Column(name = "morning_spots") private Integer morningSpots;
     @Column(name = "afternoon_spots") private Integer afternoonSpots;
+    /** Everyone in this department also uses HR management / may post public notices. */
+    @Column(name = "hr_work", nullable = false) private boolean hrWork;
+    @Column(name = "notice_work", nullable = false) private boolean noticeWork;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -32,4 +35,8 @@ public class Department {
     public void setHandlesCategory(String v) { handlesCategory = v; }
     public boolean isActive() { return active; }
     public void setActive(boolean v) { active = v; }
+    public boolean isHrWork() { return hrWork; }
+    public void setHrWork(boolean v) { hrWork = v; }
+    public boolean isNoticeWork() { return noticeWork; }
+    public void setNoticeWork(boolean v) { noticeWork = v; }
 }
