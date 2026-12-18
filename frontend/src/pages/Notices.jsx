@@ -3,6 +3,7 @@ import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago } from '../ui.js'
 import { askConfirm } from '../dialog.js'
+import { vacancyText } from '../components/AnnounceVacancy.jsx'
 
 const EMPTY = { id: null, kind: 'NOTICE', title: '', body: '', closesOn: '' }
 
@@ -13,6 +14,8 @@ export default function Notices() {
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
   const [busy, setBusy] = useState(false)
+  const [places, setPlaces] = useState([])   // churches with open places, to fill a vacancy notice from
+  useEffect(() => { api('/vacancies').then(d => setPlaces((d.churches || []).filter(c => c.vacant > 0))).catch(() => {}) }, [])
   const load = () => api('/notices').then(setList).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
 
@@ -44,6 +47,12 @@ export default function Notices() {
           <select value={form.kind} onChange={e => setForm({ ...form, kind: e.target.value })}>
             <option value="NOTICE">{t('Announcement')}</option><option value="VACANCY">{t('Open position')}</option>
           </select>
+          {form.kind === 'VACANCY' && !form.id && places.length > 0 && <>
+            <label>{t('Fill in from an open place (optional)')}</label>
+            <select value="" onChange={e => { const c = places.find(x => String(x.churchId) === e.target.value); if (c) setForm({ ...form, ...vacancyText(c) }) }}>
+              <option value="">{t('Choose a church…')}</option>
+              {places.map(c => <option key={c.churchId} value={c.churchId}>{c.church} · {t('{n} open', { n: c.vacant })}</option>)}
+            </select></>}
           <label>{t('Title')}</label>
           <input value={form.title} maxLength={200} onChange={e => setForm({ ...form, title: e.target.value })} required />
           <label>{t('Text')}</label>

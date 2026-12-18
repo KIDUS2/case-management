@@ -10,7 +10,7 @@ import com.churchdesk.service.VacancyService;
 @RestController
 @RequestMapping("/api/vacancies")
 public class VacancyController {
-    private static final String SEE = "hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')";
+    private static final String SEE = "hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS','HR','NOTICES')";
     private static final String SET = "hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')";
     private final VacancyService svc;
     public VacancyController(VacancyService svc) { this.svc = svc; }

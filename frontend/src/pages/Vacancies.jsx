@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Select from '../components/Select.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
+import AnnounceVacancy from '../components/AnnounceVacancy.jsx'
 
 /** Rows of "position + seats" the office can edit: the template for all churches, or one church's own changes. */
 function SeatEditor({ title, hint, rows, setRows, known, onSave, onCancel, busy }) {
@@ -39,6 +40,9 @@ export default function Vacancies({ me }) {
   const [rows, setRows] = useState([])
   const [busy, setBusy] = useState(false)
   const canSet = ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const canAnnounce = canSet || !!me.canNotice   // may put notices on the public home page
+  const [ann, setAnn] = useState(null)   // the church whose open places are being announced
+  const [done, setDone] = useState('')
   const load = () => api('/vacancies').then(x => { setD(x); setErr('') }).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
 
@@ -73,6 +77,8 @@ export default function Vacancies({ me }) {
   return (
     <>
       {err && <div className="err">{err}</div>}
+      {done && <div className="ok">{done}</div>}
+      {ann && <AnnounceVacancy church={ann} onDone={m => { setAnn(null); setDone(m) }} onCancel={() => setAnn(null)} />}
       {edit && <SeatEditor
         title={edit.kind === 'template' ? t('Positions every church needs') : t('Changes for {c}', { c: edit.name })}
         hint={edit.kind === 'template' ? t('How many people each position needs in a church. This applies to every church unless a church has its own change.') : t('Only what is different here. Use 0 when this church does not need that position.')}
@@ -104,6 +110,7 @@ export default function Vacancies({ me }) {
                 {c.seats.length === 0 && <span className="muted">{t('No positions set for this church')}</span>}
               </div>
               <div className="vc-act"><span className={'badge ' + (c.vacant > 0 ? 's-ref' : 's-ok')}>{c.vacant > 0 ? t('{n} open', { n: c.vacant }) : t('Full')}</span>
+                {canAnnounce && c.vacant > 0 && !ann && <button className="btn x" style={{ color: 'inherit' }} onClick={() => { setDone(''); setAnn(c) }}>{t('Announce')}</button>}
                 {canSet && !edit && <button className="btn x" style={{ color: 'inherit' }} onClick={() => startChurch(c)}>{t('Change')}</button>}</div>
             </div>
           ))}
