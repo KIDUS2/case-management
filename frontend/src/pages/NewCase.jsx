@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { isFull, FLOW } from '../ui.js'
+import { isFull, FLOW, STATUS } from '../ui.js'
 import Icon from '../components/Icon.jsx'
 import Select from '../components/Select.jsx'
 import { api, upload } from '../api.js'
@@ -13,6 +13,24 @@ import { OPTION_LISTS, topicName, applyOptions, personName, titleOptions, splitN
 
 const blankIssue = () => ({ category: 'HR', description: '', departmentId: '', returnOn: addDays(todayStr(), 7) })
 const blankParty = (status = 'ACTIVE_EMPLOYEE') => ({ employeeId: '', fullName: '', title: '', firstName: '', middleName: '', lastName: '', churchName: '', phone: '', email: '', extraPhones: [], phoneExempt: false, workingStatus: status, sebekaGubayeNo: '', messageLang: 'AM' })
+
+/** The earlier cases of a person who is already on record. Each opens in a new tab so the form being filled in is not lost. */
+function PersonCases({ id }) {
+  const [list, setList] = useState(null)
+  useEffect(() => { setList(null); if (id) api('/persons/' + id + '/cases').then(setList).catch(() => setList([])) }, [id])
+  if (!list || list.length === 0) return null
+  const ROLE = { COMPLAINANT: 'brought the case', SUBJECT: 'reported on', INVOLVED: 'called in' }
+  return (
+    <div style={{ marginTop: 8 }}>
+      <small className="muted">{t('Earlier cases of this person. Tap one to open it in a new tab.')}</small>
+      <div className="pickbox">{list.map(c => (
+        <a key={c.id} className="pickrow" href={'#/cases/' + c.id} target="_blank" rel="noreferrer" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <b>{fmtCode(c.code)}</b>
+          <span>{[t(STATUS[c.status] ? STATUS[c.status].label : c.status), t(ROLE[c.role] || c.role), c.issues || c.topic, new Date(c.at).toLocaleDateString()].filter(Boolean).join(' · ')}</span>
+        </a>))}</div>
+    </div>
+  )
+}
 
 function Chips({ options, value, onChange }) {
   return <div className="chips">{Object.entries(options).map(([k, v]) =>
@@ -155,7 +173,8 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
         <button type="button" className="btn ghost sm" style={{ margin: 0 }} onClick={findById} disabled={!party.employeeId.trim()}>Find</button>
       </div></>}
       {found && <div className="banner"><b>{found.workingStatus === 'CHURCH_MEMBER' ? t('Church member found') + (found.sebekaGubayeNo ? ' · ' + found.sebekaGubayeNo : '') : t('Employee found') + ' ' + fmtId(found.employeeId)}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(found), b: found.churchName, c: found.totalCases, d: found.openCases })}
-        {found.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}</div>}
+        {found.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: found.complaintsAgainst })}</div>}
+        <PersonCases id={found.id} /></div>}
       {idMsg && <small className="muted">{idMsg}</small>}
       {(titleOptions().length > 0 || isAdmin) && <>
         <label>{t('Title')} <span className="opt">({t('optional')})</span></label>
@@ -172,6 +191,7 @@ function PartyEditor({ pk, title, party, onChange, onRemove, churches, autoFocus
         <div className="banner" key={m.id}>
           <b>{t('Already on record:')}</b> {t('{a} · {b} · in {c} cases ({d} still active)', { a: personName(m), b: m.churchName, c: m.totalCases, d: m.openCases })}
           {m.complaintsAgainst > 0 && <div className="warn">{t('{n} earlier cases are about this person', { n: m.complaintsAgainst })}</div>}
+          <PersonCases id={m.id} />
           <div><button type="button" className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => use(m)}>Use these details</button></div>
         </div>
       ))}
