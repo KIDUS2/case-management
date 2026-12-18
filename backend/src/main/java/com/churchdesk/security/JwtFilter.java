@@ -56,10 +56,11 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.getWriter().write("{\"message\":\"This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.\"}");
                         return;
                     }
-                    var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null,
-                            u.isHrAccess() && u.getRole() != com.churchdesk.enums.Role.HR
-                                    ? List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()), new SimpleGrantedAuthority("ROLE_HR"))
-                                    : List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
+                    java.util.List<SimpleGrantedAuthority> auths = new java.util.ArrayList<>();
+                    auths.add(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()));
+                    if (u.isHrAccess() && u.getRole() != com.churchdesk.enums.Role.HR) auths.add(new SimpleGrantedAuthority("ROLE_HR"));
+                    if (u.isCanNotice()) auths.add(new SimpleGrantedAuthority("ROLE_NOTICES"));
+                    var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null, auths);
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (Exception ignored) { /* invalid or expired token: stay unauthenticated */ }

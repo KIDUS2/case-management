@@ -34,6 +34,12 @@ public class UserController {
         return service.setHrAccess(id, Boolean.TRUE.equals(body.get("on")));
     }
 
+    /** The administrator lets a department or officer account post notices on the public home page. */
+    @PutMapping("/{id}/notice-access") @PreAuthorize("hasRole('ADMIN')")
+    public UserDto noticeAccess(@PathVariable Long id, @RequestBody java.util.Map<String, Boolean> body) {
+        return service.setCanNotice(id, Boolean.TRUE.equals(body.get("on")));
+    }
+
     @PutMapping("/{id}")
     public UserDto update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest r, Authentication auth) {
         return service.update(id, r, auth.getName());

@@ -20,6 +20,7 @@ import Charity from './pages/Charity.jsx'
 import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
 import MessageLog from './pages/MessageLog.jsx'
+import Notices from './pages/Notices.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Cashier from './pages/Cashier.jsx'
 import Hr from './pages/Hr.jsx'
@@ -52,6 +53,7 @@ const NAV = [
   { group: 'work', key: 'cases', icon: '', label: 'All cases', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'], subLabel: 'My cases' },
   { group: 'news', key: 'notifications', icon: '', label: 'Notifications', roles: [...DESK, 'DEPARTMENT', 'SUBCITY', 'HR'], badge: true },
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: [...DESK, 'HR'] },
+  { group: 'news', key: 'notices', icon: '', label: 'Public notices', roles: ['ADMIN', ...BOSS] },
   { group: 'news', key: 'msglog', icon: '', label: 'Messages sent', roles: ['ADMIN', 'OFFICER', ...BOSS] },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: ['ADMIN', 'HR', ...BOSS] },
@@ -229,7 +231,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (granted[user.role] || []).includes(n.key) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (user.canNotice && n.key === 'notices') || (granted[user.role] || []).includes(n.key) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
   const current = items.some(n => n.key === page) ? page : (items.some(n => n.key === HOME[user.role]) ? HOME[user.role] : (items[0] || {}).key)
 
   return (
@@ -268,6 +270,7 @@ export default function App() {
         {current === 'dashboard' && <Dashboard me={user} onOpen={openCase} goNew={() => go('new')} go={go} />}
         {current === 'inbox' && <Inbox me={user} onOpen={openCase} />}
         {current === 'announce' && <Announcements me={user} />}
+        {current === 'notices' && <Notices />}
         {current === 'msglog' && <MessageLog onOpen={id => openCase(id)} />}
         {current === 'charity' && <Charity me={user} />}
         {current === 'contributions' && <Contributions me={user} />}

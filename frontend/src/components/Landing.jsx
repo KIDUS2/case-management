@@ -1,5 +1,6 @@
 import Prefs from './Prefs.jsx'
 import { useBrandName } from '../brand.js'
+import PublicNotices from './PublicNotices.jsx'
 
 const FEATURES = [
   ['', 'Register a case in minutes', 'Record who came, who it is about and what happened. A short code is created so anyone at the desk can find the case again.'],
@@ -70,6 +71,8 @@ export default function Landing({ onLogin, onTrack, onVerify }) {
         </div>
         <div className="ribbon" />
       </section>
+
+      <PublicNotices />
 
       <section className="lx-facts" aria-label="At a glance">
         {FACTS.map(([n, label]) => <div key={label}><b>{n}</b><span>{label}</span></div>)}
