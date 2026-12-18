@@ -144,6 +144,14 @@ public class CaseController {
         return service.get(id, u);
     }
 
+    /** A department sends the result of its work to Sera Askiyajie, who gives the final decision. */
+    @PostMapping("/cases/{id}/issues/{issueId}/submit-work") @PreAuthorize("hasRole('DEPARTMENT')")
+    public CaseDetail submitWork(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody TextRequest r, Authentication auth) {
+        AppUser u = current.get(auth);
+        flow.submitWork(id, issueId, r.text(), u);
+        return service.get(id, u);
+    }
+
     @PutMapping("/cases/{id}/issues/{issueId}/urgent") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail urgent(@PathVariable Long id, @PathVariable Long issueId, @RequestBody UrgentRequest r, Authentication auth) {
         AppUser u = current.get(auth);

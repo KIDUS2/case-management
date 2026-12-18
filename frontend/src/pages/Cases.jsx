@@ -396,6 +396,9 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canHold = !ro && !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
   const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
+  // while Sera Askiyajie decides every case, the department writes its result and sends it to her
+  const isMyDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId
+  const canSubmit = FLOW.seraFinal && !atSub && !ro && !done && isMyDept
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 
@@ -475,6 +478,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? 'Send to another department' : 'Send to department'}</button>}
           {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
           {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
+          {canSubmit && <button className="btn ok sm" onClick={() => open('submit')}>{t('Send the result to Sera Askiyajie')}</button>}
           {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>{t('Set aside for now')}</button>}
           {!ro && i.held && !done && !held && (canResolve || ownDept || desk) && <button className="btn ghost sm" disabled={busy} onClick={() => run('hold', { hold: false })}>▶ {t('Put back in line')}</button>}
           {canPassUp && <button className="btn ghost sm" onClick={() => open('passup')}>{upTo === 2 ? t('Pass up to Papas') : t('Pass up to Sera Askiyajie')}</button>}
@@ -491,6 +495,15 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
             <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('hold', { hold: true, reason: note })}>{busy ? t('Saving…') : '' + t('Set aside')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
             <small>{t('A long case should not keep simple cases waiting. Set it aside and serve the next one. It keeps its place and can be put back in line.')}</small>
+          </div>
+        )}
+        {panel === 'submit' && (
+          <div className="panel">
+            <label>{t('What did the department do or find? This is sent to Sera Askiyajie, who gives the decision.')}</label>
+            <textarea rows={4} autoFocus value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
+            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('submit-work', { text: note })}>{busy ? t('Sending…') : t('Send the result')}</button>
+              <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
+            <small>{t('You can still add notes. Sera Askiyajie closes the case.')}</small>
           </div>
         )}
         {panel === 'passup' && (

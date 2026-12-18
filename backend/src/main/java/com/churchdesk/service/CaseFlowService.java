@@ -358,6 +358,32 @@ public class CaseFlowService {
                 label(i.getCategory()) + " · " + complainant(c) + " — " + why, c.getId(), c.getCode(), actor.getUsername());
     }
 
+    /**
+     * While Sera Askiyajie decides every case, the department that received an issue does the work and then sends its result to her.
+     * The result is written on the case, and Sera Askiyajie is told that the work is ready for her decision.
+     */
+    @Transactional
+    public void submitWork(Long caseId, Long issueId, String result, AppUser actor) {
+        ChurchCase c = load(caseId);
+        access.assertCanView(c, actor);
+        assertReviewed(c);
+        CaseIssue i = issue(c, issueId);
+        Long d = com.churchdesk.util.CaseAccess.departmentId(actor);
+        if (actor.getRole() != Role.DEPARTMENT || d == null || i.getDepartment() == null || !d.equals(i.getDepartment().getId()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the department that received this issue can send its result");
+        if (i.getStatus() != IssueStatus.REFERRED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This issue is not waiting in a department");
+        String text = blankToNull(result);
+        if (text == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write what the department did or found");
+        i.setHandlerLevel(Math.max(i.getHandlerLevel(), 1));
+        i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
+        events.save(new CaseEvent(c.getId(), i.getId(), EventType.ESCALATED,
+                label(i.getCategory()) + " issue: " + i.getDepartment().getName() + " sent its result to Sera Askiyajie. " + text, actor.getUsername()));
+        List<AppUser> to = new ArrayList<>(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
+        to.addAll(users.findByRoleAndActiveTrue(Role.ADMIN));
+        notifier.send(to, "ESCALATED", "Work ready for your decision · case " + code(c),
+                label(i.getCategory()) + " · " + i.getDepartment().getName() + " — " + text, c.getId(), c.getCode(), actor.getUsername());
+    }
+
     /** A sub-city solved the case itself: every issue is closed with its solution and the diocese is shown it. */
     @Transactional
     public void resolveLocally(ChurchCase c, String solution, AppUser actor) {
