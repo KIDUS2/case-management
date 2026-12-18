@@ -30,4 +30,12 @@ public class BulkSmsController {
     public SmsService.BulkResult sendEach(@Valid @RequestBody EachRequest r, Authentication auth) {
         return sms.sendEach(r.items(), auth.getName());
     }
+
+    public record EmailRequest(@NotBlank @Size(max = 150) String subject, @jakarta.validation.constraints.NotEmpty @Size(max = 200) java.util.List<SmsService.EmailEach> items) {}
+
+    /** The same message (or one of its own) by email. */
+    @PostMapping("/email")
+    public SmsService.BulkResult email(@Valid @RequestBody EmailRequest r, Authentication auth) {
+        return sms.sendEmails(r.subject(), r.items(), auth.getName());
+    }
 }

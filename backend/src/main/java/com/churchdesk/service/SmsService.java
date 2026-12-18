@@ -294,6 +294,47 @@ public class SmsService {
         return new BulkResult(sent, failed, logged, dup, invalid);
     }
 
+    /** The log keeps the first 1000 characters of what was sent. */
+    private static String keep(String t) { return t.length() > 1000 ? t.substring(0, 997) + "..." : t; }
+
+    public record EmailEach(String to, String text) {}
+    private static final java.util.regex.Pattern MAIL = java.util.regex.Pattern.compile("^[^@\\s,;]+@[^@\\s,;]+\\.[^@\\s,;]{2,}$");
+
+    /** The same kind of send as the text messages, by email: a subject and a message for each address. */
+    public BulkResult sendEmails(String subject, List<EmailEach> items, String actor) {
+        String sub = subject == null ? "" : subject.trim();
+        if (sub.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please write the subject");
+        if (sub.length() > 150) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "The subject is too long (150 characters at most)");
+        if (items == null || items.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please add at least one email address");
+        java.util.LinkedHashMap<String, EmailEach> ok = new java.util.LinkedHashMap<>();
+        List<String> invalid = new java.util.ArrayList<>();
+        int dup = 0;
+        for (EmailEach e : items) {
+            String to = e == null || e.to() == null ? "" : e.to().trim();
+            String text = e == null || e.text() == null ? "" : e.text().trim();
+            if (!MAIL.matcher(to).matches() || to.length() > 160) { invalid.add(to); continue; }
+            if (text.isEmpty()) { invalid.add(to + " (no message)"); continue; }
+            if (text.length() > 5000) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "The message for " + to + " is too long (5000 characters at most)");
+            if (ok.putIfAbsent(to.toLowerCase() + "\u0000" + text, new EmailEach(to, text)) != null) dup++;
+        }
+        if (ok.isEmpty()) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Please give at least one valid email address with its message");
+        if (ok.size() > BULK_MAX) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "At most " + BULK_MAX + " emails in one send. You gave " + ok.size());
+        boolean logged = "log".equals(email.mode());
+        int sent = 0, failed = 0;
+        for (EmailEach e : ok.values()) {
+            try {
+                email.send(e.to(), sub, e.text(), null);
+                messages.save(new SmsMessage(null, "EMAIL", e.to(), keep(sub + "\n\n" + e.text()), logged ? "LOGGED" : "SENT", null).by(actor));
+                sent++;
+            } catch (Exception ex) {
+                log.warn("Email to {} failed: {}", e.to(), ex.getMessage());
+                messages.save(new SmsMessage(null, "EMAIL", e.to(), keep(sub + "\n\n" + e.text()), "FAILED", shorten(ex)).by(actor));
+                failed++;
+            }
+        }
+        return new BulkResult(sent, failed, logged, dup, invalid);
+    }
+
     private boolean deliver(Long caseId, String phone, String text) {
         try {
             gateway.send(phone, text);
