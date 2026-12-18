@@ -20,6 +20,7 @@ import Charity from './pages/Charity.jsx'
 import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
 import MessageLog from './pages/MessageLog.jsx'
+import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Cashier from './pages/Cashier.jsx'
 import Hr from './pages/Hr.jsx'
 import Dashboard from './pages/Dashboard.jsx'
@@ -263,6 +264,7 @@ export default function App() {
             <Bell unread={unread} ring={ring} onOpenCase={id => openCase(id)} onSeeAll={() => go('notifications')} onChanged={refreshUnread} />
           </div>
         </div>
+        <ErrorBoundary key={current}>
         {current === 'dashboard' && <Dashboard me={user} onOpen={openCase} goNew={() => go('new')} go={go} />}
         {current === 'inbox' && <Inbox me={user} onOpen={openCase} />}
         {current === 'announce' && <Announcements me={user} />}
@@ -285,6 +287,7 @@ export default function App() {
         {current === 'settings' && <Settings nav={NAV} me={user} onAccess={setHidden} onGranted={setGranted} />}
         {current === 'users' && <Users me={user} />}
         {current === 'account' && <Account me={user} onUser={setUser} />}
+        </ErrorBoundary>
       </main>
       {toast && (
         <div className="toast" role="status" onClick={() => { setToast(null); if (toast.caseId) openCase(toast.caseId) }}>
