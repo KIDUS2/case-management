@@ -398,7 +398,7 @@ function Profile({ churches, e0, canWrite, canDocs, onBack, onEdit, onChanged, o
 }
 
 export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCase }) {
-  const canWrite = ['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const canWrite = (['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess)
   const [data, setData] = useState({ items: [], total: 0, size: 20 })
   const [churches, setChurches] = useState([])
   const [q, setQ] = useState('')

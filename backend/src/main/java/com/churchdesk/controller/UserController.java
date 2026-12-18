@@ -28,6 +28,12 @@ public class UserController {
         return service.setUnitHead(id, Boolean.TRUE.equals(body.get("head")));
     }
 
+    /** The administrator lets a department or officer account also use HR management. */
+    @PutMapping("/{id}/hr-access") @PreAuthorize("hasRole('ADMIN')")
+    public UserDto hrAccess(@PathVariable Long id, @RequestBody java.util.Map<String, Boolean> body) {
+        return service.setHrAccess(id, Boolean.TRUE.equals(body.get("on")));
+    }
+
     @PutMapping("/{id}")
     public UserDto update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest r, Authentication auth) {
         return service.update(id, r, auth.getName());

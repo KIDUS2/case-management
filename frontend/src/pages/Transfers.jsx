@@ -163,7 +163,7 @@ function LetterBits({ r, me, refresh }) {
   return (
     <span className="iact" title={err}>
       <button className="btn ghost sm" onClick={print}>{t('Print letter')}</button>
-      {r.letterGivenAt ? <span className="badge s-ok">{t('Given')}</span> : ['ADMIN', 'HR'].includes(me.role) ? <button className="btn sm" onClick={given}>{t('Mark as given')}</button> : <span className="badge s-ref">{t('Not given yet')}</span>}
+      {r.letterGivenAt ? <span className="badge s-ok">{t('Given')}</span> : (['ADMIN', 'HR'].includes(me.role) || me.hrAccess) ? <button className="btn sm" onClick={given}>{t('Mark as given')}</button> : <span className="badge s-ref">{t('Not given yet')}</span>}
     </span>
   )
 }
@@ -189,7 +189,7 @@ function Waiting({ me, version, refresh }) {
           <div><b>{l.personName}</b> · {t(LETTER_KINDS[l.kind] || l.kind)}<small className="muted">{l.code} · {fmtDate(l.issuedAt)} · {l.churchName || ''}</small></div>
           <div className="iact">
             <button className="btn ghost sm" onClick={() => printLetter(l)}>{t('Print letter')}</button>
-            {['ADMIN', 'HR'].includes(me.role) && <button className="btn sm" onClick={() => given(l)}>{t('Mark as given')}</button>}
+            {(['ADMIN', 'HR'].includes(me.role) || me.hrAccess) && <button className="btn sm" onClick={() => given(l)}>{t('Mark as given')}</button>}
           </div>
         </div>))}
     </div>
@@ -290,7 +290,7 @@ export default function Transfers({ me }) {
   const [rules, setRules] = useState(null)
   const [version, setVersion] = useState(0)
   const [waiting, setWaiting] = useState(0)
-  const canAsk = ['ADMIN', 'HR'].includes(me.role)
+  const canAsk = (['ADMIN', 'HR'].includes(me.role) || me.hrAccess)
   const bump = () => setVersion(v => v + 1)
   useEffect(() => { api('/churches').then(setChurches).catch(() => {}) }, [])
   useEffect(() => { api('/transfers/pending-count').then(c => setWaiting(c.lettersWaiting || 0)).catch(() => {}) }, [version])

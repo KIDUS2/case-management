@@ -224,7 +224,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => (n.roles.includes(user.role) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
   const current = items.some(n => n.key === page) ? page : (items.some(n => n.key === HOME[user.role]) ? HOME[user.role] : (items[0] || {}).key)
 
   return (

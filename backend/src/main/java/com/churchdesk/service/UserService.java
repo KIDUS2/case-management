@@ -115,6 +115,16 @@ public class UserService {
         return UserDto.of(u);
     }
 
+    /** Lets a department or officer account also open HR management. Needs no other role: the account keeps its own work. */
+    @Transactional
+    public UserDto setHrAccess(Long id, boolean on) {
+        AppUser u = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (on && u.getRole() != Role.DEPARTMENT && u.getRole() != Role.OFFICER)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only department staff and case officers can be given HR access. An HR account already has it.");
+        u.setHrAccess(on);
+        return UserDto.of(u);
+    }
+
     @Transactional
     public UserDto create(CreateUserRequest r) {
         String username = r.username().trim().toLowerCase();

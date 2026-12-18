@@ -57,7 +57,9 @@ public class JwtFilter extends OncePerRequestFilter {
                         return;
                     }
                     var auth = new UsernamePasswordAuthenticationToken(u.getUsername(), null,
-                            List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
+                            u.isHrAccess() && u.getRole() != com.churchdesk.enums.Role.HR
+                                    ? List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name()), new SimpleGrantedAuthority("ROLE_HR"))
+                                    : List.of(new SimpleGrantedAuthority("ROLE_" + u.getRole().name())));
                     SecurityContextHolder.getContext().setAuthentication(auth);
                 }
             } catch (Exception ignored) { /* invalid or expired token: stay unauthenticated */ }

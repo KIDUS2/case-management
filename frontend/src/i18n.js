@@ -212,6 +212,8 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Also uses HR management': 'የሰው ሀብት አስተዳደርንም ይጠቀማል',
+  'This person keeps their own work and also sees HR management, with the same rights as the HR office.': 'ይህ ሰው የራሱን ሥራ እንደያዘ የሰው ሀብት አስተዳደርንም ያያል፤ መብቱም እንደ ሰው ሀብት ቢሮ ነው።',
   'Who can do what': 'ማን ምን ማድረግ ይችላል',
   'Action': 'ተግባር',
   'Finish (resolve) a case': 'ጉዳይን መጨረስ (መፍታት)',

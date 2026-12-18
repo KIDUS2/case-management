@@ -17,14 +17,14 @@ export default function Hr({ me, features, focus, onFocusDone, onSeeCases, onOpe
   const admin = isFull(me.role)
   const tabs = [
     { key: 'people', icon: '', label: 'Employees', hint: 'Directory and profiles' },
-    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
-    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
-    ...(['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) ? [{ key: 'monitoring', icon: '', label: 'Monitoring', hint: 'Evaluations and follow-up' }] : []),
-    ...(['ADMIN', 'HR'].includes(me.role) ? [{ key: 'positions', icon: '', label: 'Positions', hint: 'Choices for position' }] : []),
+    ...((['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess) ? [{ key: 'transfers', icon: '', label: 'Transfers', hint: 'Move people between churches' }] : []),
+    ...((['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess) ? [{ key: 'vacancies', icon: '', label: 'Open places', hint: 'Empty positions' }] : []),
+    ...((['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess) ? [{ key: 'monitoring', icon: '', label: 'Monitoring', hint: 'Evaluations and follow-up' }] : []),
+    ...((['ADMIN', 'HR'].includes(me.role) || me.hrAccess) ? [{ key: 'positions', icon: '', label: 'Positions', hint: 'Choices for position' }] : []),
     ...(admin ? [{ key: 'payroll', icon: '', label: 'Staff & payroll', hint: 'By church and sub-city' }] : []),
   ]
   const [tab, setTab] = useState(() => (focus ? 'people' : tabs.some(x => x.key === readTab()) ? readTab() : 'people'))
-  const seeTransfers = ['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const seeTransfers = (['ADMIN', 'HR', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) || me.hrAccess)
   const [sum, setSum] = useState(null)
   useEffect(() => {
     if (!seeTransfers) return
