@@ -61,15 +61,37 @@ public class CaseFlowService {
      * The reception desk sends an issue to a department directly only while that is switched on in Settings.
      * When it is off, the issue goes to Sera Askiyajie, who chooses the department.
      */
+    /** Issues registered without a department go straight to Sera Askiyajie while she decides every case. */
+    public void handToSera(ChurchCase c, List<CaseIssue> issues, AppUser actor) {
+        Role r = actor.getRole();
+        if (!seraFinal() || !(r == Role.RECEPTION || r == Role.OFFICER || r == Role.ADMIN)) return;
+        boolean any = false;
+        for (CaseIssue i : issues) {
+            if (i.getDepartment() != null || i.getStatus() != IssueStatus.NEW || i.getHandlerLevel() > 0) continue;
+            i.setHandlerLevel(1); i.setReferredAt(Instant.now());
+            events.save(new CaseEvent(c.getId(), i.getId(), EventType.ESCALATED, label(i.getCategory()) + " issue sent to Sera Askiyajie, who will choose the department.", actor.getUsername()));
+            any = true;
+        }
+        if (!any) return;
+        notifier.send(new ArrayList<>(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE)), "ESCALATED", "Choose a department · case " + code(c),
+                complainant(c) + " — new case", c.getId(), c.getCode(), actor.getUsername());
+        refreshStatus(c);
+    }
+
+    private boolean seraFinal() { return !"false".equals(settings.get(com.churchdesk.controller.RoutingController.SERA_FINAL, "true")); }
+
     public void sendOnwards(ChurchCase c, CaseIssue i, Department d, LocalDate returnOn, String note, AppUser actor) {
         boolean direct = !"false".equals(settings.get(com.churchdesk.controller.RoutingController.KEY, "true"));
-        if (direct || actor.getRole() != Role.RECEPTION) { applyReferral(c, i, d, returnOn, note, actor); return; }
+        Role r = actor.getRole();
+        boolean deskRole = r == Role.RECEPTION || r == Role.OFFICER || r == Role.ADMIN;
+        boolean toSera = seraFinal() ? deskRole : (!direct && r == Role.RECEPTION);
+        if (!toSera) { applyReferral(c, i, d, returnOn, note, actor); return; }
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
         i.setDepartment(null);
         i.setStatus(IssueStatus.NEW);
         i.setReferredAt(Instant.now());
         i.setHandlerLevel(1); i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
-        String msg = label(i.getCategory()) + " issue sent to Sera Askiyajie, who will choose the department. Reception suggested " + d.getName()
+        String msg = label(i.getCategory()) + " issue sent to Sera Askiyajie, who will choose the department. " + (actor.getRole() == Role.RECEPTION ? "Reception" : "The desk") + " suggested " + d.getName()
                 + (note != null && !note.isBlank() ? ". " + note.trim() : "");
         events.save(new CaseEvent(c.getId(), i.getId(), EventType.ESCALATED, msg, actor.getUsername()));
         List<AppUser> to = new ArrayList<>(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
@@ -100,7 +122,9 @@ public class CaseFlowService {
         }
         warnIfOverSpots(c, i, d, returnOn);
         i.setEscalationLevel(0); i.setEscalatedAt(null);
-        i.setHandlerLevel(0); i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
+        // while Sera Askiyajie decides every case, an issue she sends to a department stays hers: the department prepares it, she closes it
+        i.setHandlerLevel(seraFinal() && (actor.getRole() == Role.SERA_ASKIYAJIE || actor.getRole() == Role.PAPAS) ? 1 : 0);
+        i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
         i.setResolvedAt(null); i.setResolvedBy(null); i.setResolutionNote(null);
 
         StringBuilder msg = new StringBuilder(label(i.getCategory())).append(" issue sent to ").append(d.getName());
@@ -225,6 +249,9 @@ public class CaseFlowService {
         CaseIssue i = issue(c, issueId);
         if (!CaseAccess.canResolve(actor, i))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the department that received this issue (or an officer) can resolve it");
+        if (seraFinal() && c.getReviewStatus() != com.churchdesk.enums.ReviewStatus.AT_SUBCITY
+                && (actor.getRole() == Role.DEPARTMENT || actor.getRole() == Role.OFFICER))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Sera Askiyajie closes every case for now. Tell her when the work is done.");
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
         // departments serve in order; only the administrator or an officer may jump the queue (or mark an issue urgent)
         if (actor.getRole() == Role.DEPARTMENT && i.getDepartment() != null && i.getStatus() == IssueStatus.REFERRED && !i.isHeld()) {
@@ -305,6 +332,10 @@ public class CaseFlowService {
         assertReviewed(c);
         CaseIssue i = issue(c, issueId);
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
+        if (seraFinal() && c.getReviewStatus() != com.churchdesk.enums.ReviewStatus.AT_SUBCITY)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, actor.getRole() == Role.DEPARTMENT
+                    ? "Please tell Sera Askiyajie directly. She decides every case for now."
+                    : "Sera Askiyajie gives the final decision for now. Passing an issue to Papas is not switched on.");
         String why = blankToNull(reason);
         if (why == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write why this needs a higher decision");
         int from = i.getHandlerLevel();

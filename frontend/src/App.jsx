@@ -3,7 +3,7 @@ import { isFull } from './ui.js'
 import { useBrandName } from './brand.js'
 import { api, forgetKept } from './api.js'
 import SyncBar from './components/SyncBar.jsx'
-import { ROLES, NOTE_ICON, applyOptions } from './ui.js'
+import { ROLES, NOTE_ICON, applyOptions, FLOW } from './ui.js'
 import Icon from './components/Icon.jsx'
 import Login from './pages/Login.jsx'
 import ForcePassword from './pages/ForcePassword.jsx'
@@ -102,6 +102,7 @@ export default function App() {
   const [signIn, setSignIn] = useState(() => !!new URLSearchParams(location.search).get('emp'))
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
+  useEffect(() => { if (user && !user.mustChangePassword) api('/case-routing').then(r => { FLOW.seraFinal = !!r.seraFinal; langTick(n => n + 1) }).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(user.role)) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
   useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'CASHIER', 'HR'].includes(user.role)) api('/idcard/settings').then(s => setFeatures(f => ({ ...f, idpay: !!s.enabled, cover: !!s.officerCovers }))).catch(() => {}) }, [user])
   useEffect(() => { if (user) saveView({ page, openId }) }, [user, page, openId])

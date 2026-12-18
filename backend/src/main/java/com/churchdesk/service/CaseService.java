@@ -194,6 +194,7 @@ public class CaseService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
             flow.sendOnwards(c, c.getIssues().get(k), d, in.returnOn(), null, actor);
         }
+        flow.handToSera(c, c.getIssues(), actor);
         return toDetail(c);
     }
 
@@ -502,6 +503,7 @@ public class CaseService {
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
             flow.sendOnwards(c, saved, d, in.returnOn(), null, actor);
         } else {
+            flow.handToSera(c, List.of(saved), actor);
             flow.refreshStatus(c);
         }
         return toDetail(c);

@@ -1,5 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
-import { isFull } from '../ui.js'
+import { isFull, FLOW } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
@@ -356,11 +356,12 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canRefer = !ro && !recLocked && desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
-  const canResolve = !ro && !done && !held && (['ADMIN', 'OFFICER', 'PAPAS'].includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn))
+  const finalSera = FLOW.seraFinal && !atSub   // Sera Askiyajie closes every case; departments only prepare the work
+  const canResolve = !ro && !done && !held && ((finalSera ? ['PAPAS'] : ['ADMIN', 'OFFICER', 'PAPAS']).includes(me.role) || (me.role === 'SUBCITY' && atSub) || (me.role === 'SERA_ASKIYAJIE' && i.handlerLevel <= 1) || (ownDept && myTurn && !finalSera))
   const canCourt = !ro && ['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
   const canHold = !ro && !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
-  const canPassUp = !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
+  const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 

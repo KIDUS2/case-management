@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
-import { applyOptions } from '../ui.js'
+import { applyOptions, FLOW } from '../ui.js'
 import { setLogo } from '../brand.js'
 import BackupCard from '../components/BackupCard.jsx'
 
@@ -294,16 +294,23 @@ function IdPaySettings({ setErr, setOk }) {
 
 function RoutingSettings({ setErr, setOk }) {
   const [on, setOn] = useState(null)
-  useEffect(() => { api('/case-routing').then(r => setOn(r.receptionDirect)).catch(e => setErr(e.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [final, setFinal] = useState(true)
+  useEffect(() => { api('/case-routing').then(r => { setOn(r.receptionDirect); setFinal(r.seraFinal) }).catch(e => setErr(e.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (on === null) return null
   const change = async v => {
     setErr(''); setOk('')
     try { const r = await api('/case-routing', { method: 'PUT', body: { receptionDirect: v } }); setOn(r.receptionDirect); setOk(t('Saved.')) } catch (x) { setErr(x.message) }
   }
+  const changeFinal = async v => {
+    setErr(''); setOk('')
+    try { const r = await api('/case-routing', { method: 'PUT', body: { seraFinal: v } }); setFinal(r.seraFinal); FLOW.seraFinal = !!r.seraFinal; setOk(t('Saved.')) } catch (x) { setErr(x.message) }
+  }
   return (
     <div className="card apset">
       <h2>{t('Who sends an issue to a department')}</h2>
-      <label className="xf-self"><input type="checkbox" checked={on} onChange={e => change(e.target.checked)} /> {t('Reception can send an issue to a department directly')}</label>
+      <label className="xf-self"><input type="checkbox" checked={final} onChange={e => changeFinal(e.target.checked)} /> {t('Sera Askiyajie decides every case')}</label>
+      <p className="hint">{final ? t('On: every case goes to Sera Askiyajie, who chooses the department. Departments prepare the work and tell Sera Askiyajie; she closes the case. Papas is not used.') : t('Off: departments can close their own issues and pass them up to Sera Askiyajie and Papas.')}</p>
+      <label className="xf-self"><input type="checkbox" checked={on} disabled={final} onChange={e => change(e.target.checked)} /> {t('Reception can send an issue to a department directly')}</label>
       <p className="hint">{on ? t('On: the reception desk chooses the department and the issue goes there at once.') : t('Off: when reception sends an issue, it goes to Sera Askiyajie, who chooses the department.')}</p>
     </div>
   )
