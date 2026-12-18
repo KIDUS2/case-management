@@ -3,7 +3,7 @@ import Icon from '../components/Icon.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
-import { applyOptions, FLOW } from '../ui.js'
+import { applyOptions, FLOW, ROLES } from '../ui.js'
 import { setLogo } from '../brand.js'
 import BackupCard from '../components/BackupCard.jsx'
 
@@ -350,6 +350,45 @@ function TelegramSettings({ setErr, setOk }) {
   )
 }
 
+/** The administrator ticks which pages each role sees in the menu. A page that is not ticked is hidden from that role. */
+function AccessSettings({ nav, onAccess, setErr, setOk }) {
+  const [hid, setHid] = useState(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { api('/menu-access').then(setHid).catch(x => setErr(x.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  if (!hid) return null
+  const roles = Object.keys(ROLES).filter(r => r !== 'ADMIN')
+  const pages = []
+  nav.forEach(n => { if (n.key !== 'account' && !pages.some(p => p.key === n.key)) pages.push(n) })
+  const on = (r, k) => !(hid[r] || []).includes(k)
+  const flip = (r, k) => setHid(h => { const cur = h[r] || []; return { ...h, [r]: cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k] } })
+  const save = async () => {
+    setErr(''); setOk(''); setBusy(true)
+    try { const r = await api('/menu-access', { method: 'PUT', body: hid }); setHid(r); onAccess && onAccess(r); setOk(t('Saved. People see the change the next time they open the app or reload.')) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="card apset">
+      <h2>{t('Who sees what')}</h2>
+      <p className="hint">{t('Tick the pages each role sees in its menu. A page that is not ticked is hidden from that role. “My account” is always shown, and the Administrator always sees everything. A dash means the role does not have that page.')}</p>
+      <div style={{ overflowX: 'auto' }}>
+        <table className="tbl" style={{ minWidth: 640 }}>
+          <thead><tr><th>{t('Page')}</th>{roles.map(r => <th key={r} style={{ textAlign: 'center' }}>{t(ROLES[r].split(' (')[0])}</th>)}</tr></thead>
+          <tbody>
+            {pages.map(p => (
+              <tr key={p.key}>
+                <td><b>{t(p.label)}</b></td>
+                {roles.map(r => <td key={r} style={{ textAlign: 'center' }}>{p.roles.includes(r)
+                  ? <input type="checkbox" checked={on(r, p.key)} onChange={() => flip(r, p.key)} aria-label={t(p.label) + ' – ' + t(ROLES[r].split(' (')[0])} />
+                  : <span className="muted">–</span>}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="btn" disabled={busy} onClick={save} style={{ marginTop: 12 }}>{busy ? t('Saving…') : t('Save')}</button>
+    </div>
+  )
+}
+
 const SECTIONS = [
   { key: 'general', icon: '', title: 'General', desc: 'Name and logo of the app' },
   { key: 'appointments', icon: '', title: 'Appointments', desc: 'Spots per day and open days' },
@@ -359,16 +398,18 @@ const SECTIONS = [
   { key: 'places', icon: '', title: 'Sub-cities', desc: 'Where churches are grouped' },
   { key: 'charity', icon: '', title: 'Charity requests', desc: 'Kinds of request a church can make' },
   { key: 'money', icon: '', title: 'Church income and fees', desc: 'Optional: church share and ID card fees' },
+  { key: 'access', icon: '', title: 'Who sees what', desc: 'Choose the pages each role sees', adminOnly: true },
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
-export default function Settings() {
+export default function Settings({ nav = [], me = {}, onAccess }) {
   const [lists, setLists] = useState(null)
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
   const [sec, setSec] = useState(() => { try { return localStorage.getItem('settings:section') || 'general' } catch { return 'general' } })
   const pick = k => { setSec(k); setErr(''); setOk(''); try { localStorage.setItem('settings:section', k) } catch { /* ignore */ } }
-  const cur = SECTIONS.find(x => x.key === sec) || SECTIONS[0]
+  const sections = SECTIONS.filter(x => !x.adminOnly || me.role === 'ADMIN')
+  const cur = sections.find(x => x.key === sec) || sections[0]
 
   const load = async () => { const o = await api('/options'); applyOptions(o); setLists(o) }
   useEffect(() => { load().catch(e => setErr(e.message)) }, [])
@@ -382,7 +423,7 @@ export default function Settings() {
       <p className="muted">{t('Choose a topic on the left. Changes here appear in every form, list and report.')}</p>
       <div className="setlayout">
         <nav className="setnav" aria-label={t('Settings topics')}>
-          {SECTIONS.map(x => (
+          {sections.map(x => (
             <button key={x.key} type="button" className={'ccd-nav' + (x.key === sec ? ' on' : '')} onClick={() => pick(x.key)} aria-current={x.key === sec ? 'page' : undefined}>
               <span aria-hidden="true">{x.icon}</span><span className="grow"><b>{t(x.title)}</b><small>{t(x.desc)}</small></span>
             </button>
@@ -391,6 +432,7 @@ export default function Settings() {
         <div className="setbody">
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
+          {sec === 'access' && me.role === 'ADMIN' && <AccessSettings nav={nav} onAccess={onAccess} setErr={setErr} setOk={setOk} />}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}
