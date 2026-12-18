@@ -351,19 +351,22 @@ function TelegramSettings({ setErr, setOk }) {
 }
 
 /** The administrator ticks which pages each role sees in the menu. A page that is not ticked is hidden from that role. */
-function AccessSettings({ nav, onAccess, setErr, setOk }) {
+function AccessSettings({ nav, onAccess, onGranted, setErr, setOk }) {
   const [hid, setHid] = useState(null)
+  const [gr, setGr] = useState({})
   const [busy, setBusy] = useState(false)
-  useEffect(() => { api('/menu-access').then(setHid).catch(x => setErr(x.message)) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { api('/menu-access').then(setHid).catch(x => setErr(x.message)); api('/permissions/pages').then(setGr).catch(() => {}) }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!hid) return null
   const roles = Object.keys(ROLES).filter(r => r !== 'ADMIN')
   const pages = []
   nav.forEach(n => { if (n.key !== 'account' && !pages.some(p => p.key === n.key)) pages.push(n) })
   const on = (r, k) => !(hid[r] || []).includes(k)
+  const GRANTABLE = ['announce'] // safe, read-only pages the administrator may open to any role
+  const flipGrant = (r, k) => setGr(g => { const cur = g[r] || []; return { ...g, [r]: cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k] } })
   const flip = (r, k) => setHid(h => { const cur = h[r] || []; return { ...h, [r]: cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k] } })
   const save = async () => {
     setErr(''); setOk(''); setBusy(true)
-    try { const r = await api('/menu-access', { method: 'PUT', body: hid }); setHid(r); onAccess && onAccess(r); setOk(t('Saved. People see the change the next time they open the app or reload.')) } catch (x) { setErr(x.message) } finally { setBusy(false) }
+    try { const r = await api('/menu-access', { method: 'PUT', body: hid }); setHid(r); onAccess && onAccess(r); const g = await api('/permissions/pages', { method: 'PUT', body: gr }); setGr(g); onGranted && onGranted(g); setOk(t('Saved. People see the change the next time they open the app or reload.')) } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   return (
     <div className="card apset">
@@ -378,12 +381,15 @@ function AccessSettings({ nav, onAccess, setErr, setOk }) {
                 <td><b>{t(p.label)}</b></td>
                 {roles.map(r => <td key={r} style={{ textAlign: 'center' }}>{p.roles.includes(r)
                   ? <input type="checkbox" checked={on(r, p.key)} onChange={() => flip(r, p.key)} aria-label={t(p.label) + ' – ' + t(ROLES[r].split(' (')[0])} />
-                  : <span className="muted">–</span>}</td>)}
+                  : GRANTABLE.includes(p.key)
+                    ? <input type="checkbox" checked={(gr[r] || []).includes(p.key)} onChange={() => flipGrant(r, p.key)} aria-label={t(p.label) + ' – ' + t(ROLES[r].split(' (')[0])} />
+                    : <span className="muted">–</span>}</td>)}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      <small className="hint">{t('Announcements can be opened to any role. That role then only reads what was sent. It cannot send.')}</small><br />
       <button type="button" className="btn" disabled={busy} onClick={save} style={{ marginTop: 12 }}>{busy ? t('Saving…') : t('Save')}</button>
     </div>
   )
@@ -440,7 +446,7 @@ const SECTIONS = [
   { key: 'safety', icon: '', title: 'Backup', desc: 'Download a copy of all data' },
 ]
 
-export default function Settings({ nav = [], me = {}, onAccess }) {
+export default function Settings({ nav = [], me = {}, onAccess, onGranted }) {
   const [lists, setLists] = useState(null)
   const [err, setErr] = useState('')
   const [ok, setOk] = useState('')
@@ -470,7 +476,7 @@ export default function Settings({ nav = [], me = {}, onAccess }) {
         <div className="setbody">
           <h2 className="settitle">{cur.icon} {t(cur.title)}</h2>
           {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}{ok && <div className="ccd-note ok" role="status"><div>{ok}</div></div>}
-          {sec === 'access' && me.role === 'ADMIN' && <><AccessSettings nav={nav} onAccess={onAccess} setErr={setErr} setOk={setOk} /><PermissionSettings setErr={setErr} setOk={setOk} /></>}
+          {sec === 'access' && me.role === 'ADMIN' && <><AccessSettings nav={nav} onAccess={onAccess} onGranted={onGranted} setErr={setErr} setOk={setOk} /><PermissionSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'general' && <><NameSettings setErr={setErr} setOk={setOk} /><LogoSettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'money' && <><ContributionSettings setErr={setErr} setOk={setOk} /><IdPaySettings setErr={setErr} setOk={setOk} /></>}
           {sec === 'appointments' && <AppointmentSettings part="appointments" setErr={setErr} setOk={setOk} />}

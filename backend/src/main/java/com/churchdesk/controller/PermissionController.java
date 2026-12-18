@@ -29,4 +29,11 @@ public class PermissionController {
         perms.save(Map.of(PermissionService.RESOLVE, resolve));
         return get();
     }
+
+    /** Pages the administrator opened to roles that do not have them by default. Everyone reads it to draw the menu. */
+    @GetMapping("/pages") @PreAuthorize("isAuthenticated()")
+    public Map<String, List<String>> pages() { return perms.grants(); }
+
+    @PutMapping("/pages") @PreAuthorize("hasRole('ADMIN')")
+    public Map<String, List<String>> putPages(@RequestBody Map<String, List<String>> in) throws Exception { return perms.saveGrants(in); }
 }

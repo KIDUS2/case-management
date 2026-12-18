@@ -91,6 +91,7 @@ export default function App() {
   const [fresh, setFresh] = useState(null)
   const [query, setQuery] = useState('')
   const [unread, setUnread] = useState(0)
+  const [granted, setGranted] = useState({}) // pages the administrator opened to a role that does not have them by default
   const [hidden, setHidden] = useState({}) // pages the administrator switched off for a role (Settings → Who sees what)
   const [counts, setCounts] = useState({ general: 0, subCity: 0 })
   const [track, setTrack] = useState(() => location.hash === '#track')
@@ -104,6 +105,7 @@ export default function App() {
   const [focusEmp, setFocusEmp] = useState(() => new URLSearchParams(location.search).get('emp'))
 
   useEffect(() => { if (user && !user.mustChangePassword) api('/permissions').then(r => { FLOW.perm = r; langTick(n => n + 1) }).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (user && !user.mustChangePassword) api('/permissions/pages').then(setGranted).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword) api('/menu-access').then(setHidden).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword) api('/case-routing').then(r => { FLOW.seraFinal = !!r.seraFinal; langTick(n => n + 1) }).catch(() => {}) }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (user && !user.mustChangePassword && ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(user.role)) api('/contributions/settings').then(s => setFeatures(f => ({ ...f, contributions: !!s.enabled }))).catch(() => {}) }, [user])
@@ -224,7 +226,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (granted[user.role] || []).includes(n.key) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)))
   const current = items.some(n => n.key === page) ? page : (items.some(n => n.key === HOME[user.role]) ? HOME[user.role] : (items[0] || {}).key)
 
   return (
@@ -277,7 +279,7 @@ export default function App() {
         {current === 'departments' && <Departments me={user} />}
         {current === 'substaff' && <SubCityStaff />}
         {current === 'unitstaff' && <UnitStaff me={user} />}
-        {current === 'settings' && <Settings nav={NAV} me={user} onAccess={setHidden} />}
+        {current === 'settings' && <Settings nav={NAV} me={user} onAccess={setHidden} onGranted={setGranted} />}
         {current === 'users' && <Users me={user} />}
         {current === 'account' && <Account me={user} onUser={setUser} />}
       </main>

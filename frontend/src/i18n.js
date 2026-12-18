@@ -212,6 +212,7 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Announcements can be opened to any role. That role then only reads what was sent. It cannot send.': 'የማስታወቂያዎች ገጽ ለማንኛውም ሚና ሊከፈት ይችላል። ያ ሚና የተላከውን ብቻ ያነባል፤ መላክ አይችልም።',
   'Also uses HR management': 'የሰው ሀብት አስተዳደርንም ይጠቀማል',
   'This person keeps their own work and also sees HR management, with the same rights as the HR office.': 'ይህ ሰው የራሱን ሥራ እንደያዘ የሰው ሀብት አስተዳደርንም ያያል፤ መብቱም እንደ ሰው ሀብት ቢሮ ነው።',
   'Who can do what': 'ማን ምን ማድረግ ይችላል',

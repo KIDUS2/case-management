@@ -20,7 +20,8 @@ public class AnnouncementController {
 
     private final AnnouncementService service;
     private final CurrentUser current;
-    public AnnouncementController(AnnouncementService service, CurrentUser current) { this.service = service; this.current = current; }
+    private final com.churchdesk.service.PermissionService perms;
+    public AnnouncementController(AnnouncementService service, CurrentUser current, com.churchdesk.service.PermissionService perms) { this.service = service; this.current = current; this.perms = perms; }
 
     @GetMapping("/templates")
     public List<AnnouncementDto.Template> templates() { return service.templates(); }
@@ -45,7 +46,15 @@ public class AnnouncementController {
     @DeleteMapping("/scheduled/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(@PathVariable Long id, Authentication auth) { service.cancelScheduled(id, current.get(auth)); }
 
-    /** HR may read what was sent, but cannot send or change anything. */
-    @GetMapping @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','HR')")
-    public List<AnnouncementDto> history() { return service.history(); }
+    /** Desk staff and HR read what was sent; any other role only when the administrator opened the page to it (Settings → Who sees what). */
+    @GetMapping @PreAuthorize("isAuthenticated()")
+    public List<AnnouncementDto> history(Authentication auth) {
+        com.churchdesk.model.AppUser u = current.get(auth);
+        boolean desk = java.util.List.of(com.churchdesk.enums.Role.ADMIN, com.churchdesk.enums.Role.OFFICER, com.churchdesk.enums.Role.RECEPTION,
+                com.churchdesk.enums.Role.SERA_ASKIYAJIE, com.churchdesk.enums.Role.PAPAS).contains(u.getRole());
+        boolean hr = auth.getAuthorities().stream().anyMatch(a -> "ROLE_HR".equals(a.getAuthority()));
+        if (!desk && !hr && !perms.pageGranted(u.getRole(), "announce"))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot open the announcements");
+        return service.history();
+    }
 }

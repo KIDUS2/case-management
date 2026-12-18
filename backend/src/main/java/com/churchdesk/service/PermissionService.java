@@ -37,5 +37,31 @@ public class PermissionService {
         return can(role, RESOLVE, !seraFinal);
     }
 
+    // ---- pages the administrator opened to a role that does not have them by default (only safe, read-only pages) ----
+
+    public static final String GRANT_KEY = "access.grantedPages";
+    public static final java.util.Set<String> GRANTABLE = java.util.Set.of("announce");
+
+    public Map<String, java.util.List<String>> grants() {
+        try { return json.readValue(settings.get(GRANT_KEY, "{}"), new TypeReference<Map<String, java.util.List<String>>>() {}); }
+        catch (Exception e) { return new HashMap<>(); }
+    }
+
+    public boolean pageGranted(Role role, String page) { return grants().getOrDefault(role.name(), java.util.List.of()).contains(page); }
+
+    public Map<String, java.util.List<String>> saveGrants(Map<String, java.util.List<String>> in) throws Exception {
+        Map<String, java.util.List<String>> clean = new java.util.TreeMap<>();
+        for (Map.Entry<String, java.util.List<String>> e : in.entrySet()) {
+            Role r;
+            try { r = Role.valueOf(e.getKey()); } catch (IllegalArgumentException x) { continue; }
+            if (r == Role.ADMIN) continue;
+            java.util.List<String> keys = new java.util.ArrayList<>();
+            for (String k : e.getValue() == null ? java.util.List.<String>of() : e.getValue()) if (GRANTABLE.contains(k) && !keys.contains(k)) keys.add(k);
+            if (!keys.isEmpty()) clean.put(r.name(), keys);
+        }
+        settings.put(GRANT_KEY, json.writeValueAsString(clean));
+        return clean;
+    }
+
     public void save(Map<String, Map<String, Boolean>> all) throws Exception { settings.put(KEY, json.writeValueAsString(all)); }
 }
