@@ -404,6 +404,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canSubmit = !atSub && !ro && !done && isMyDept
   // a department may pass the issue on to another department (the administrator can switch this off in Settings)
   const canForward = !atSub && !ro && !done && isMyDept && (FLOW.perm.forward || {}).DEPARTMENT !== false
+  const canReopen = done && !atSub && ['SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
 
@@ -497,6 +498,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
           {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? 'Send to another department' : 'Send to department'}</button>}
           {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
           {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
+          {canReopen && <button className="btn ghost sm" onClick={() => open('reopen')}>{t('Open this issue again')}</button>}
           {canForward && <button className="btn ghost sm" onClick={() => open('forward')}>{t('Send to another department')}</button>}
           {canSubmit && <button className="btn ok sm" onClick={() => open('submit')}>{t('Send the result to Sera Askiyajie')}</button>}
           {canHold && <button className="btn ghost sm" onClick={() => open('hold')}>{t('Set aside for now')}</button>}
@@ -515,6 +517,15 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
             <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('hold', { hold: true, reason: note })}>{busy ? t('Saving…') : '' + t('Set aside')}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
             <small>{t('A long case should not keep simple cases waiting. Set it aside and serve the next one. It keeps its place and can be put back in line.')}</small>
+          </div>
+        )}
+        {panel === 'reopen' && (
+          <div className="panel">
+            <label>{t('Why is this issue opened again?')}</label>
+            <textarea rows={3} autoFocus value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
+            <div className="iact"><button className="btn sm" disabled={busy || !note.trim()} onClick={() => run('reopen', { text: note })}>{busy ? t('Saving…') : t('Open it again')}</button>
+              <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
+            <small>{t('It goes back to its department (or to the desk if it had none) and the case is open again. The history keeps what was done before.')}</small>
           </div>
         )}
         {panel === 'forward' && (

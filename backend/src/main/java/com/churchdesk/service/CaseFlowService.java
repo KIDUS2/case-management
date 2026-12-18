@@ -396,6 +396,33 @@ public class CaseFlowService {
                 label(i.getCategory()) + " · " + i.getDepartment().getName() + " — " + text, c.getId(), c.getCode(), actor.getUsername());
     }
 
+    /** Sera Askiyajie or Papas opens a finished issue again (for example when it was finished by mistake). It goes back to its department, or to the desk when it had none. */
+    @Transactional
+    public void reopen(Long caseId, Long issueId, String reason, AppUser actor) {
+        ChurchCase c = load(caseId);
+        access.assertCanView(c, actor);
+        CaseIssue i = issue(c, issueId);
+        if (actor.getRole() != Role.SERA_ASKIYAJIE && actor.getRole() != Role.PAPAS)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Sera Askiyajie or Papas can open a finished issue again");
+        if (i.getStatus() != IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This issue is not finished");
+        String why = blankToNull(reason);
+        if (why == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write why it is opened again");
+        Department d = i.getDepartment();
+        i.setStatus(d != null ? IssueStatus.REFERRED : IssueStatus.NEW);
+        i.setReferredAt(Instant.now());
+        i.setResolvedAt(null); i.setResolvedBy(null); i.setResolutionNote(null);
+        i.setHeld(false); i.setHoldReason(null); i.setHeldAt(null);
+        i.setHandlerLevel(Math.max(1, i.getHandlerLevel()));
+        events.save(new CaseEvent(c.getId(), i.getId(), EventType.REFERRED,
+                label(i.getCategory()) + " issue opened again by " + actor.getFullName() + roleLabel(actor.getRole()) + ". " + why, actor.getUsername()));
+        List<AppUser> to = new ArrayList<AppUser>(d != null ? users.findByDepartmentIdAndActiveTrue(d.getId()) : List.<AppUser>of());
+        users.findByUsername(c.getCreatedBy()).ifPresent(to::add);
+        to.removeIf(w -> w.getUsername().equals(actor.getUsername()));
+        { var seen = new java.util.HashSet<Long>(); to.removeIf(w -> !seen.add(w.getId())); }
+        notifier.send(to, "REFERRED", label(i.getCategory()) + " issue opened again · case " + code(c), "Case " + code(c) + " — " + why, c.getId(), c.getCode(), actor.getUsername());
+        refreshStatus(c);
+    }
+
     /** A department passes the issue on to another department, with a note (documents are attached to the case first). The issue keeps its handler level. */
     @Transactional
     public void forwardWork(Long caseId, Long issueId, Long departmentId, String note, AppUser actor) {

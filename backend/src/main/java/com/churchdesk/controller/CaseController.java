@@ -147,6 +147,14 @@ public class CaseController {
         return service.get(id, u);
     }
 
+    /** Sera Askiyajie or Papas opens a finished issue again. */
+    @PostMapping("/cases/{id}/issues/{issueId}/reopen") @PreAuthorize("hasAnyRole('SERA_ASKIYAJIE','PAPAS')")
+    public CaseDetail reopen(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody TextRequest r, Authentication auth) {
+        AppUser u = current.get(auth);
+        flow.reopen(id, issueId, r.text(), u);
+        return service.get(id, u);
+    }
+
     /** A department passes the issue on to another department. */
     @PostMapping("/cases/{id}/issues/{issueId}/forward") @PreAuthorize("hasRole('DEPARTMENT')")
     public CaseDetail forward(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody ReferRequest r, Authentication auth) {
