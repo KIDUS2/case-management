@@ -51,12 +51,13 @@ export default function Notices() {
             <option value="NOTICE">{t('Announcement')}</option><option value="VACANCY">{t('Open position')}</option>
           </select>
           {form.kind === 'VACANCY' && !form.id && places.length > 0 && <>
-            <label>{t('Fill in from an open place (optional)')}</label>
-            <select value="" onChange={e => { const c = places.find(x => String(x.churchId) === e.target.value); if (c) setForm({ ...form, ...vacancyText(c), church: c }) }}>
+            <label>{t('Church with open places')} <span className="req"> *</span></label>
+            <select value={form.church ? String(form.church.churchId) : ''} onChange={e => { const c = places.find(x => String(x.churchId) === e.target.value); if (c) setForm({ ...form, ...vacancyText(c), church: c }) }}>
               <option value="">{t('Choose a church…')}</option>
               {places.map(c => <option key={c.churchId} value={c.churchId}>{c.church} · {t('{n} open', { n: c.vacant })}</option>)}
             </select></>}
-          <TemplateBox church={form.church} title={form.title} body={form.body} onPick={x => setForm({ ...form, ...x })} />
+          {form.kind === 'VACANCY' && !form.id && places.length === 0 && <p className="muted">{t('No church has an open place yet. Set what each church needs in HR → Open places first.')}</p>}
+          <TemplateBox needChurch={form.kind === 'VACANCY' && !form.id} church={form.church} title={form.title} body={form.body} onPick={x => setForm({ ...form, ...x })} />
           <label>{t('Title')}</label>
           <input value={form.title} maxLength={200} onChange={e => setForm({ ...form, title: e.target.value })} required />
           <label>{t('Text')}</label>

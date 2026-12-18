@@ -17,7 +17,7 @@ export const fillTemplate = (tpl, c) => {
 }
 
 /** Choose ready-made words, or keep the words being written as a new template. */
-export function TemplateBox({ church, title, body, onPick }) {
+export function TemplateBox({ church, title, body, onPick, needChurch }) {
   const [list, setList] = useState([])
   const [sel, setSel] = useState('')
   const [name, setName] = useState('')
@@ -26,6 +26,8 @@ export function TemplateBox({ church, title, body, onPick }) {
   const load = () => api('/notices/templates').then(setList).catch(() => {})
   useEffect(() => { load() }, [])
   const pick = id => { setSel(id); const tp = list.find(x => String(x.id) === id); if (tp) onPick(fillTemplate(tp, church)) }
+  // a template picked before the church was chosen is filled in again when the church is chosen
+  useEffect(() => { if (sel && church) { const tp = list.find(x => String(x.id) === sel); if (tp) onPick(fillTemplate(tp, church)) } }, [church]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
     setErr('')
     try { await api('/notices/templates', { method: 'POST', body: { name, title, body } }); setName(''); setSaving(false); load() } catch (x) { setErr(x.message) }
@@ -39,7 +41,7 @@ export function TemplateBox({ church, title, body, onPick }) {
     <div style={{ marginBottom: 8 }}>
       <label>{t('Start from a template (optional)')}</label>
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <select value={sel} onChange={e => pick(e.target.value)} style={{ flex: 1 }}>
+        <select value={sel} disabled={needChurch && !church} onChange={e => pick(e.target.value)} style={{ flex: 1 }}>
           <option value="">{t('Choose a template…')}</option>
           {list.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
@@ -51,6 +53,7 @@ export function TemplateBox({ church, title, body, onPick }) {
         <button type="button" className="btn sm" disabled={!name.trim()} onClick={save}>{t('Save')}</button>
         <button type="button" className="btn ghost sm" onClick={() => setSaving(false)}>{t('Cancel')}</button></div>}
       {err && <small style={{ color: 'var(--danger, #b23a2a)' }}>{err}</small>}
+      {needChurch && !church && <small className="hint" style={{ color: 'var(--danger, #b23a2a)' }}>{t('Choose the church first, so the church, sub-city and positions are filled in for you.')}</small>}
       <small className="hint">{t('In a template, {church}, {sub_city} and {positions} are replaced by the church you choose.')}</small>
     </div>
   )
