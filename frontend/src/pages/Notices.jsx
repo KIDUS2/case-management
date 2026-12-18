@@ -3,9 +3,9 @@ import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago } from '../ui.js'
 import { askConfirm } from '../dialog.js'
-import { vacancyText } from '../components/AnnounceVacancy.jsx'
+import { vacancyText, TemplateBox } from '../components/AnnounceVacancy.jsx'
 
-const EMPTY = { id: null, kind: 'NOTICE', title: '', body: '', closesOn: '' }
+const EMPTY = { id: null, kind: 'NOTICE', title: '', body: '', closesOn: '', church: null }
 
 /** Public Relations writes the notices and open positions that appear on the public home page. */
 export default function Notices() {
@@ -49,10 +49,11 @@ export default function Notices() {
           </select>
           {form.kind === 'VACANCY' && !form.id && places.length > 0 && <>
             <label>{t('Fill in from an open place (optional)')}</label>
-            <select value="" onChange={e => { const c = places.find(x => String(x.churchId) === e.target.value); if (c) setForm({ ...form, ...vacancyText(c) }) }}>
+            <select value="" onChange={e => { const c = places.find(x => String(x.churchId) === e.target.value); if (c) setForm({ ...form, ...vacancyText(c), church: c }) }}>
               <option value="">{t('Choose a church…')}</option>
               {places.map(c => <option key={c.churchId} value={c.churchId}>{c.church} · {t('{n} open', { n: c.vacant })}</option>)}
             </select></>}
+          <TemplateBox church={form.church} title={form.title} body={form.body} onPick={x => setForm({ ...form, ...x })} />
           <label>{t('Title')}</label>
           <input value={form.title} maxLength={200} onChange={e => setForm({ ...form, title: e.target.value })} required />
           <label>{t('Text')}</label>

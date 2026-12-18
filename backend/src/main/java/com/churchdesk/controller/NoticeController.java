@@ -68,4 +68,29 @@ public class NoticeController {
 
     @DeleteMapping("/api/notices/{id}") @PreAuthorize(POSTERS) @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable long id) { jdbc.update("delete from public_notice where id = ?", id); }
+
+    public record TemplateRequest(String name, String title, String body) {}
+
+    /** Ready-made words, shared by everyone who posts notices. */
+    @GetMapping("/api/notices/templates") @PreAuthorize(POSTERS)
+    public List<Map<String, Object>> templates() {
+        return jdbc.query("select id, name, title, body from notice_template order by id", (rs, i) -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", rs.getLong("id")); m.put("name", rs.getString("name")); m.put("title", rs.getString("title")); m.put("body", rs.getString("body"));
+            return m;
+        });
+    }
+
+    @PostMapping("/api/notices/templates") @PreAuthorize(POSTERS) @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> addTemplate(@RequestBody TemplateRequest r, Authentication auth) {
+        if (r.name() == null || r.name().isBlank() || r.title() == null || r.title().isBlank() || r.body() == null || r.body().isBlank())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please give the template a name, a title and a text");
+        if (r.name().length() > 80 || r.title().length() > 200 || r.body().length() > 5000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The template is too long");
+        long id = jdbc.queryForObject("insert into notice_template (name, title, body, created_by) values (?,?,?,?) returning id", Long.class,
+                r.name().trim(), r.title().trim(), r.body().trim(), auth.getName());
+        return Map.of("id", id);
+    }
+
+    @DeleteMapping("/api/notices/templates/{id}") @PreAuthorize(POSTERS) @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTemplate(@PathVariable long id) { jdbc.update("delete from notice_template where id = ?", id); }
 }
