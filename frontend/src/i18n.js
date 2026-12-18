@@ -212,6 +212,7 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Everyone in this department can read the Announcements page. They cannot send.': 'በዚህ ክፍል ያሉ ሁሉም የማስታወቂያዎች ገጽን ማንበብ ይችላሉ። መላክ አይችሉም።',
   'Text many people': 'ለብዙ ሰዎች የጽሑፍ መልእክት',
   'Send one text message to many phone numbers you type in, for example people who are not in the system. Every message is saved in Messages sent.': 'በጻፉት ብዙ ስልክ ቁጥሮች (ለምሳሌ በሲስተሙ ውስጥ ለሌሉ ሰዎች) አንድ የጽሑፍ መልእክት ይላኩ። እያንዳንዱ መልእክት «የተላኩ መልእክቶች» ውስጥ ይቀመጣል።',
   'Phone numbers': 'ስልክ ቁጥሮች',

@@ -8,16 +8,20 @@ import org.springframework.web.bind.annotation.*;
 /** Every text message and email the system tried to send to a person: to whom, about which case, and whether it went. */
 @RestController
 @RequestMapping("/api/message-log")
-@PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS')")
+@PreAuthorize("hasAnyRole('ADMIN','OFFICER','SERA_ASKIYAJIE','PAPAS','NOTICES')")
 public class MessageLogController {
     private final JdbcTemplate jdbc;
     public MessageLogController(JdbcTemplate jdbc) { this.jdbc = jdbc; }
 
     @GetMapping
     public Map<String, Object> list(@RequestParam(required = false) String status, @RequestParam(required = false) String channel,
-                                    @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size) {
+                                    @RequestParam(required = false) String q, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "30") int size,
+                                    org.springframework.security.core.Authentication auth) {
         size = Math.max(1, Math.min(size, 100)); page = Math.max(0, page);
         StringBuilder where = new StringBuilder(" where 1=1");
+        // Public Relations sees only the messages it sent to typed numbers, never the messages about people's cases
+        boolean senior = auth.getAuthorities().stream().anyMatch(a -> java.util.List.of("ROLE_ADMIN", "ROLE_OFFICER", "ROLE_SERA_ASKIYAJIE", "ROLE_PAPAS").contains(a.getAuthority()));
+        if (!senior) where.append(" and m.case_id is null and m.sent_by is not null");
         List<Object> args = new ArrayList<>();
         if (status != null && status.matches("SENT|FAILED|LOGGED")) { where.append(" and m.status = ?"); args.add(status); }
         if (channel != null && channel.matches("SMS|EMAIL")) { where.append(" and m.channel = ?"); args.add(channel); }

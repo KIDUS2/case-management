@@ -20,6 +20,8 @@ public class Department {
     @Column(name = "notice_work", nullable = false) private boolean noticeWork;
     /** Staff of this department may register cases themselves (off until the administrator switches it on). */
     @Column(name = "can_register", nullable = false) private boolean canRegister;
+    /** Staff of this department read the Announcements page (read only). */
+    @Column(name = "announce_work", nullable = false) private boolean announceWork;
     @Column(name = "created_at", nullable = false) private Instant createdAt = Instant.now();
 
     public Long getId() { return id; }
@@ -43,4 +45,6 @@ public class Department {
     public void setNoticeWork(boolean v) { noticeWork = v; }
     public boolean isCanRegister() { return canRegister; }
     public void setCanRegister(boolean v) { canRegister = v; }
+    public boolean isAnnounceWork() { return announceWork; }
+    public void setAnnounceWork(boolean v) { announceWork = v; }
 }

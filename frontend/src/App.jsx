@@ -46,7 +46,7 @@ const BOSS = ['SERA_ASKIYAJIE', 'PAPAS']
 const DESK = ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS]
 /** Which pages each role sees. */
 /** A person also gets HR management / public notices when their whole department was given that work (Departments page). */
-const withDept = u => (u ? { ...u, hrAccess: !!(u.hrAccess || u.deptHr), canNotice: !!(u.canNotice || u.deptNotice), canRegister: !!u.deptRegister } : u)
+const withDept = u => (u ? { ...u, hrAccess: !!(u.hrAccess || u.deptHr), canNotice: !!(u.canNotice || u.deptNotice), canRegister: !!u.deptRegister, canAnnounce: !!u.deptAnnounce } : u)
 const NAV = [
   { group: 'work', key: 'dashboard', icon: '', label: 'Dashboard', roles: ['ADMIN', ...BOSS] },
   { group: 'work', key: 'summary', icon: '', label: 'Summary', roles: [...DESK, 'DEPARTMENT', 'SUBCITY'] },
@@ -237,7 +237,7 @@ export default function App() {
     : <Landing onLogin={() => setSignIn(true)} onTrack={() => setTrack(true)} onVerify={() => setVerify('')} />
 
   if (user.mustChangePassword) return <ForcePassword user={user} onDone={setUser} onLogout={logout} />
-  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (user.canNotice && (n.key === 'notices' || n.key === 'bulksms')) || (user.canRegister && n.key === 'new') || (granted[user.role] || []).includes(n.key) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)) && !((rulesOff[user.role] || {})[n.key === 'new' ? 'cases' : n.key] || []).includes(n.key === 'new' ? 'create' : 'view'))
+  const items = NAV.filter(n => (n.roles.includes(user.role) || (user.hrAccess && n.roles.includes('HR')) || (user.canNotice && (n.key === 'notices' || n.key === 'bulksms')) || (user.canRegister && n.key === 'new') || (user.canAnnounce && n.key === 'announce') || (user.canNotice && n.key === 'msglog') || (granted[user.role] || []).includes(n.key) || (n.key === 'cashier' && user.role === 'OFFICER' && features.cover)) && (!n.optional || features[n.optional]) && (!n.headOnly || user.unitHead) && (n.key === 'account' || !(hidden[user.role] || []).includes(n.key)) && !((rulesOff[user.role] || {})[n.key === 'new' ? 'cases' : n.key] || []).includes(n.key === 'new' ? 'create' : 'view'))
   const current = items.some(n => n.key === page) ? page : (items.some(n => n.key === HOME[user.role]) ? HOME[user.role] : (items[0] || {}).key)
 
   return (

@@ -52,7 +52,7 @@ public class AnnouncementController {
         com.churchdesk.model.AppUser u = current.get(auth);
         boolean desk = java.util.List.of(com.churchdesk.enums.Role.ADMIN, com.churchdesk.enums.Role.OFFICER, com.churchdesk.enums.Role.RECEPTION,
                 com.churchdesk.enums.Role.SERA_ASKIYAJIE, com.churchdesk.enums.Role.PAPAS).contains(u.getRole());
-        boolean hr = auth.getAuthorities().stream().anyMatch(a -> "ROLE_HR".equals(a.getAuthority()));
+        boolean hr = auth.getAuthorities().stream().anyMatch(a -> "ROLE_HR".equals(a.getAuthority()) || "ROLE_ANNOUNCE".equals(a.getAuthority()));
         if (!desk && !hr && !perms.pageGranted(u.getRole(), "announce"))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot open the announcements");
         return service.history();
