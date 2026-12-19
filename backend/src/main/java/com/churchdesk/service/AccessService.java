@@ -26,7 +26,7 @@ public class AccessService {
     private final com.churchdesk.repository.SubcityReferralRepository subRefs;
     public AccessService(CaseGrantRepository grants, com.churchdesk.repository.SubcityReferralRepository subRefs) { this.grants = grants; this.subRefs = subRefs; }
 
-    public boolean seesEverything(AppUser u) { return u.getRole() == Role.ADMIN || u.getRole().isLeadership() || u.isCanViewAll(); }
+    public boolean seesEverything(AppUser u) { return u.getRole() == Role.ADMIN || u.getRole().isLeadership() || (u.isCanViewAll() && u.getRole() != Role.DEPARTMENT); }
 
     public boolean canView(ChurchCase c, AppUser u) {
         if (seesEverything(u)) return true;

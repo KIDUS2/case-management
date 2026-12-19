@@ -104,7 +104,23 @@ export default function BulkSms() {
     setErr(''); setRes(null)
     if (!(await askConfirm(t(group ? 'Send this to {n} employees?' : mail ? 'Send this email to {n} addresses?' : each ? 'Send {n} personal messages?' : 'Send this message to {n} phone numbers?', { n: count }), { title: t('Send the text message?'), confirmText: t('Send') }))) return
     setBusy(true)
-    try { const r = await mail ? await api('/bulk-sms/email', { method: 'POST', body: { subject, items: each ? pem.items : pm.list.map(to => ({ to, text })) } }) : each ? await api('/bulk-sms/each', { method: 'POST', body: { items: pe.items } }) : await api('/bulk-sms', { method: 'POST', body: { numbers, text } }); setRes(r); if (r.failed === 0) { setNumbers(''); setText(''); setSubject('') } }
+    try {
+      if (group) {
+        // a group goes out 100 people at a time; the phone numbers and addresses stay on the server
+        const agg = { sent: 0, failed: 0, duplicates: 0, invalid: [], onlyLogged: true }
+        let pg = 0, pages = 1
+        while (pg < pages) {
+          const r = await api('/bulk-sms/audience/send', { method: 'POST', body: { channel: mail ? 'EMAIL' : 'SMS', subject, text, page: pg, to: spec() } })
+          const x = r.result || {}
+          agg.sent += x.sent || 0; agg.failed += x.failed || 0; agg.duplicates += x.duplicates || 0
+          agg.invalid = agg.invalid.concat(x.invalid || []); agg.onlyLogged = agg.onlyLogged && !!x.onlyLogged
+          pages = r.pages || 1; pg += 1; setRes({ ...agg })
+        }
+        if (agg.failed === 0) { setText(''); setSubject('') }
+        return
+      }
+      const r = await mail ? await api('/bulk-sms/email', { method: 'POST', body: { subject, items: each ? pem.items : pm.list.map(to => ({ to, text })) } }) : each ? await api('/bulk-sms/each', { method: 'POST', body: { items: pe.items } }) : await api('/bulk-sms', { method: 'POST', body: { numbers, text } }); setRes(r); if (r.failed === 0) { setNumbers(''); setText(''); setSubject('') }
+    }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
 

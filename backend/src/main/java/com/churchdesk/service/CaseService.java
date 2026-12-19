@@ -450,7 +450,14 @@ public class CaseService {
                 complainants.stream().map(Person::getFullName).toList(),
                 peopleIn(c, PartyRole.SUBJECT).stream().map(Person::getFullName).toList(),
                 church, c.getStatus(), c.getIssues().size(),
-                (int) c.getIssues().stream().filter(i -> i.getStatus() == IssueStatus.RESOLVED).count(), cats, c.isLetterIssued(), c.getCreatedAt(), c.getReviewStatus(), c.getKind(), c.getTopic());
+                (int) c.getIssues().stream().filter(i -> i.getStatus() == IssueStatus.RESOLVED).count(), cats, c.isLetterIssued(), c.getCreatedAt(), c.getReviewStatus(), c.getKind(), c.getTopic(), whoHolds(c));
+    }
+
+    /** Who really has the case now: PAPAS or SERA when an open issue sits with them, else null (the status says the rest). */
+    private static String whoHolds(ChurchCase c) {
+        int top = 0;
+        for (CaseIssue i : c.getIssues()) if (i.getStatus() != IssueStatus.RESOLVED) top = Math.max(top, i.getHandlerLevel());
+        return top >= 2 ? "PAPAS" : top == 1 ? "SERA" : null;
     }
 
     private PersonInfo toPerson(Person p) { return toPerson(p, null); }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Select from '../components/Select.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { ROLES, fmtDate, todayStr } from '../ui.js'
+import { ROLES, OPTION_LISTS, fmtDate, todayStr } from '../ui.js'
 import { printLetter, LETTER_KINDS } from '../letter.js'
 
 const STATE = { PENDING: ['s-ref', 'Waiting for a decision'], APPROVED: ['s-ok', 'Approved and moved'], REJECTED: ['s-court', 'Refused'], CANCELLED: ['s-open', 'Withdrawn'] }
@@ -113,12 +113,12 @@ function NewTransfer({ churches, onSent }) {
       <p className="muted">{mode === 'PROMOTION' ? t('Choose who is promoted and the new position. It happens only after an approver says yes, and the system then makes the authenticated letter.') : mode === 'EXIT' ? t('Choose who leaves and why. You can name who takes over the place. It happens only after an approver says yes.') : t('Choose one person or many, and the church they move to. The move happens only after an approver says yes.')}</p>
       {err && <div className="err">{err}</div>}
       <div className="xf-grid">
-        <div><label>{t('Moving from')}</label><Select block value={from} onChange={setFrom} label={t('Moving from')} options={[{ value: '', label: t('Any church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
+        <div><label>{mode === 'MOVE' ? t('Moving from') : t('Church they serve now')}</label><Select block value={from} onChange={setFrom} label={mode === 'MOVE' ? t('Moving from') : t('Church they serve now')} options={[{ value: '', label: t('Any church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
         {mode === 'EXIT' && <div><label>{t('Why they leave')}</label><Select block value={exitKind} onChange={setExitKind} label={t('Why they leave')} options={[{ value: '', label: t('Choose') }, ...Object.entries(EXIT).map(([k, l]) => ({ value: k, label: t(l) }))]} /></div>}
         {mode === 'EXIT' && <div><label>{t('Who takes over the place (optional)')}</label><Select block value={repl} onChange={setRepl} label={t('Who takes over the place')} options={[{ value: '', label: only ? t('Nobody yet') : t('Select one person first') }, ...mates.map(m => ({ value: String(m.id), label: m.fullName + (m.position ? ' · ' + m.position : '') }))]} /></div>}
         {mode === 'MOVE' && <div><label>{t('Moving to')}</label><Select block value={to} onChange={setTo} label={t('Moving to')} options={[{ value: '', label: t('Not chosen yet — the office will find a place') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>}
-        {mode === 'PROMOTION' && <div><label>{t('New position')}</label><input value={position} maxLength={120} required onChange={e => setPosition(e.target.value)} /></div>}
-        {mode === 'MOVE' && <div><label>{t('New position (if it changes)')}</label><input value={position} maxLength={120} onChange={e => setPosition(e.target.value)} /></div>}
+        {mode === 'PROMOTION' && <div><label>{t('New position')}</label><Select block value={position} onChange={setPosition} label={t('New position')} options={[{ value: '', label: t('— choose —') }, ...(OPTION_LISTS.positions || []).filter(x => x.active).map(x => ({ value: x.label, label: x.label }))]} /></div>}
+        {mode === 'MOVE' && <div><label>{t('New position (if it changes)')}</label><Select block value={position} onChange={setPosition} label={t('New position')} options={[{ value: '', label: t('Same position') }, ...(OPTION_LISTS.positions || []).filter(x => x.active).map(x => ({ value: x.label, label: x.label }))]} /></div>}
         {mode === 'MOVE' && !to && <p className="muted span">{t('The office will see open places for the same position that pay at least the same salary, and choose one.')}</p>}
         <div><label>{t('Starts on')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
       </div>

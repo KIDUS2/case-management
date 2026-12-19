@@ -98,7 +98,7 @@ function CaseList({ me, onOpen, goNew, initialQuery }) {
                 <span className="pbar"><i style={{ width: pct + '%' }} /></span><small>{c.resolvedCount}/{c.issueCount}{c.letterIssued ? ' · ' : ''}</small>
               </span>
               <span className="c-status">
-                <span className={'badge ' + STATUS[c.status].cls}>{c.status !== 'RESOLVED' && c.resolvedCount > 0 ? t('Partly resolved') : STATUS[c.status].label}</span>
+                <span className={'badge ' + STATUS[c.status].cls}>{c.status !== 'RESOLVED' && c.with ? (c.with === 'PAPAS' ? t('With Papas') : t('With Sera Askiyajie')) : c.status !== 'RESOLVED' && c.resolvedCount > 0 ? t('Partly resolved') : STATUS[c.status].label}</span>
                 {c.kind === 'CHARITY' && <span className="badge charity">{t('Charity')}</span>}
                 {c.reviewStatus && c.reviewStatus !== 'ACCEPTED' && <span className={'badge review ' + c.reviewStatus.toLowerCase()}>{t(REVIEW[c.reviewStatus])}</span>}
               </span>

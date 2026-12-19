@@ -148,6 +148,12 @@ export default function App() {
     api('/options').then(applyOptions).catch(() => {}).finally(() => setOptsReady(true))
   }, [user])
 
+  useEffect(() => {
+    const h = () => langTick(n => n + 1)
+    window.addEventListener('calchange', h)
+    return () => window.removeEventListener('calchange', h)
+  }, [])
+
   useEffect(() => onLang(() => {
     langTick(n => n + 1)
     if (localStorage.getItem('token')) api('/options').then(applyOptions).catch(() => {}).finally(() => langTick(n => n + 1))

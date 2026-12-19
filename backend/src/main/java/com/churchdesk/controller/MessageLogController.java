@@ -19,10 +19,10 @@ public class MessageLogController {
                                     org.springframework.security.core.Authentication auth) {
         size = Math.max(1, Math.min(size, 100)); page = Math.max(0, page);
         StringBuilder where = new StringBuilder(" where 1=1");
-        // Public Relations sees only the messages it sent to typed numbers, never the messages about people's cases
+        // everyone else sees only the messages they sent themselves
         boolean senior = auth.getAuthorities().stream().anyMatch(a -> java.util.List.of("ROLE_ADMIN", "ROLE_OFFICER", "ROLE_SERA_ASKIYAJIE", "ROLE_PAPAS").contains(a.getAuthority()));
-        if (!senior) where.append(" and m.case_id is null and m.sent_by is not null");
         List<Object> args = new ArrayList<>();
+        if (!senior) { where.append(" and m.sent_by = ?"); args.add(auth.getName()); }
         if (status != null && status.matches("SENT|FAILED|LOGGED")) { where.append(" and m.status = ?"); args.add(status); }
         if (channel != null && channel.matches("SMS|EMAIL")) { where.append(" and m.channel = ?"); args.add(channel); }
         if (q != null && !q.isBlank()) {
@@ -41,7 +41,8 @@ public class MessageLogController {
                     return m;
                 }, a2.toArray());
         Map<String, Long> summary = new LinkedHashMap<>(Map.of("SENT", 0L, "FAILED", 0L, "LOGGED", 0L));
-        jdbc.query("select status, count(*) n from sms_message where created_at > now() - interval '7 days' group by status", rs -> { summary.put(rs.getString(1), rs.getLong(2)); });
+        if (senior) jdbc.query("select status, count(*) n from sms_message where created_at > now() - interval '7 days' group by status", rs -> { summary.put(rs.getString(1), rs.getLong(2)); });
+        else jdbc.query("select status, count(*) n from sms_message where created_at > now() - interval '7 days' and sent_by = ? group by status", rs -> { summary.put(rs.getString(1), rs.getLong(2)); }, auth.getName());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("items", items); out.put("total", total == null ? 0 : total); out.put("summary", summary);
         return out;

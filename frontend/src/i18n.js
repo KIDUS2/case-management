@@ -212,6 +212,8 @@ const AM = {
   'Telegram reported a problem': 'ቴሌግራም ችግር ዘግቧል',
   'Reconnect': 'እንደገና አገናኝ',
   'Who sees what': 'ማን ምን ያያል',
+  'Church they serve now': 'አሁን የሚያገለግሉበት ቤተ ክርስቲያን',
+  'Same position': 'ተመሳሳይ ሹመት',
   'People on cases': 'በጉዳዮች ላይ ያሉ ሰዎች',
   'Everyone registered on a case: who brought it, who it is about and who was called in. Open a person to see their cases.': 'በጉዳይ ላይ የተመዘገበ ሁሉ፦ ጉዳዩን ያመጣው፣ ጉዳዩ የሚመለከተው እና የተጠራው። ጉዳዮቹን ለማየት ሰውየውን ይክፈቱ።',
   'Search by name, church, phone or employee number': 'በስም፣ በቤተ ክርስቲያን፣ በስልክ ወይም በሠራተኛ ቁጥር ይፈልጉ',

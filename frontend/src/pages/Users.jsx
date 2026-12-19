@@ -32,7 +32,11 @@ export default function Users({ me }) {
   }
   const patch = async (u, body) => {
     setErr(''); setOk('')
-    try { await api('/users/' + u.id, { method: 'PUT', body }); load() } catch (x) { setErr(x.message) }
+    try {
+      const r = await api('/users/' + u.id, { method: 'PUT', body })
+      // change the row where it is: the list keeps its order and the person does not jump or vanish
+      if (r && r.id) setUsers(list => list.map(x => (x.id === r.id ? { ...x, ...r } : x))); else load()
+    } catch (x) { setErr(x.message); load() }
   }
   const reset = async u => { const p = await askText(t('New password for {n} (min 8 characters):', { n: u.fullName }), { title: 'Reset password', type: 'password', minLength: 8 }); if (p) patch(u, { password: p }) }
   const setHead = async (u, head) => {

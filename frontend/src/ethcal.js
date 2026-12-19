@@ -1,7 +1,11 @@
 /** Ethiopian calendar (ዓ.ም): 13 months, 12 of 30 days and Pagume of 5 days (6 in a leap year). Dates are stored as normal
  *  ISO dates (Gregorian) everywhere; this file only converts for showing and picking. The choice is remembered on this device. */
 export const getCal = () => { try { return localStorage.getItem('cal') === 'ec' ? 'ec' : 'gc' } catch { return 'gc' } }
-export const setCal = c => { try { localStorage.setItem('cal', c) } catch { /* private mode */ } location.reload() }
+/** Changes the calendar on the spot: nothing is reloaded, so a half-written form and the open page stay as they are. */
+export const setCal = c => {
+  try { localStorage.setItem('cal', c) } catch { /* private mode */ }
+  try { window.dispatchEvent(new Event('calchange')) } catch { location.reload() }
+}
 export const isEC = () => getCal() === 'ec'
 
 const OFFSET = 1723856
