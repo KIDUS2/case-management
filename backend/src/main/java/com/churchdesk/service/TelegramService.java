@@ -84,6 +84,18 @@ public class TelegramService {
         return new Link(true, "https://t.me/" + username + "?start=" + tok, n == null ? 0 : n);
     }
 
+    /** The private Telegram link of a case, for the person who has just proved they own it (null when Telegram is off). */
+    @Transactional
+    public String publicLink(Long caseId) {
+        if (!enabled() || caseId == null) return null;
+        String tok = tokenOf(caseId);
+        if (tok == null) {
+            jdbc.update("update church_case set telegram_token = ? where id = ? and telegram_token is null", newToken(), caseId);
+            tok = tokenOf(caseId);
+        }
+        return tok == null ? null : "https://t.me/" + username + "?start=" + tok;
+    }
+
     private String tokenOf(Long caseId) {
         List<String> r = jdbc.queryForList("select telegram_token from church_case where id = ?", String.class, caseId);
         return r.isEmpty() ? null : r.get(0);
@@ -222,6 +234,20 @@ public class TelegramService {
                 .timeout(Duration.ofSeconds(8)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build();
         return http.send(r, HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** Sends one message to every Telegram account that follows the case. Returns how many were tried. */
+    public int sendToCase(Long caseId, String text) {
+        if (!enabled() || caseId == null) return 0;
+        List<Long> chats = jdbc.queryForList("select chat_id from case_telegram where case_id = ?", Long.class, caseId);
+        for (Long chat : chats) send(chat, text);
+        return chats.size();
+    }
+
+    public boolean follows(Long caseId) {
+        if (!enabled() || caseId == null) return false;
+        Integer n = jdbc.queryForObject("select count(*) from case_telegram where case_id = ?", Integer.class, caseId);
+        return n != null && n > 0;
     }
 
     private void send(long chat, String text) {

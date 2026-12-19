@@ -20,6 +20,12 @@ public class PublicController {
         return status.askCode(r.code(), r.contact(), who(req));
     }
 
+    /** Step 1, other way: the person got no text or email. The code goes to the Telegram they linked at the office. */
+    @PostMapping("/status/telegram-code")
+    public PublicCaseStatus.CodeSent telegramCode(@Valid @RequestBody CaseLookupRequest.TelegramCode r, HttpServletRequest req) {
+        return status.askTelegramCode(r.code(), who(req));
+    }
+
     /** Step 2: the code. Shows the case, and gives a pass to look again until the time (a setting) is over. */
     @PostMapping("/status/verify")
     public PublicCaseStatus.Verified verify(@Valid @RequestBody CaseLookupRequest.Verify r, HttpServletRequest req) {

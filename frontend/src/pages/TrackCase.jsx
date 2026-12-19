@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import QRCode from 'qrcode'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import Journey from '../components/Journey.jsx'
@@ -59,8 +60,25 @@ function Result({ c }) {
           </ol>
         </section>
       )}
+      {c.telegramUrl && <TelegramQr url={c.telegramUrl} />}
       <p className="tnote">{t('Questions? Visit the diocese office with your case number.')}</p>
     </article>
+  )
+}
+
+/** After the person has proved the case is theirs: a QR to follow it in Telegram, and a button for phones that have Telegram. */
+function TelegramQr({ url }) {
+  const [qr, setQr] = useState('')
+  useEffect(() => { QRCode.toDataURL(url, { margin: 1, width: 360 }).then(setQr).catch(() => {}) }, [url])
+  return (
+    <section className="ttg" style={{ display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+      {qr && <img src={qr} alt={t('QR code for Telegram')} width={150} height={150} style={{ borderRadius: 6, background: '#fff' }} />}
+      <div style={{ flex: 1, minWidth: 200 }}>
+        <h3 style={{ margin: '0 0 4px' }}>{t('Follow your case in Telegram')}</h3>
+        <p className="muted" style={{ margin: '0 0 8px' }}>{t('Scan this code with your phone, or press the button if Telegram is on this phone, then press Start. We will tell you every time your case moves, and you can get your code there if a text or email does not reach you.')}</p>
+        <a className="btn sm" href={url} target="_blank" rel="noreferrer">{t('Open in Telegram')}</a>
+      </div>
+    </section>
   )
 }
 
@@ -81,6 +99,7 @@ export default function TrackCase({ onBack }) {
   const [wait, setWait] = useState(0)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [viaTg, setViaTg] = useState(false)
   const tick = useRef(null)
 
   // the time left to look at the case: when it is over the page closes
@@ -98,21 +117,29 @@ export default function TrackCase({ onBack }) {
   // the wait before another code can be asked for
   useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(w => w - 1), 1000); return () => clearTimeout(id) }, [wait])
 
+  const askTelegram = async e => {
+    e?.preventDefault(); setErr('')
+    if (!code.trim()) { setErr(t('Please enter your case number first.')); return }
+    setBusy(true)
+    try { const r = await api('/public/status/telegram-code', { method: 'POST', body: { code: code.trim() } }); setValid(r.validMinutes); setOtp(''); setViaTg(true); setStep('code'); setWait(60) }
+    catch (x) { setErr(x.message) } finally { setBusy(false) }
+  }
   const ask = async e => {
+    if (viaTg && step === 'code') return askTelegram(e)
     e?.preventDefault(); setErr('')
     if (!code.trim() || !contact.trim()) { setErr(t('Please enter your case number and your email or phone number.')); return }
     setBusy(true)
-    try { const r = await api('/public/status/code', { method: 'POST', body: { code: code.trim(), contact: contact.trim() } }); setValid(r.validMinutes); setOtp(''); setStep('code'); setWait(60) }
+    try { const r = await api('/public/status/code', { method: 'POST', body: { code: code.trim(), contact: contact.trim() } }); setValid(r.validMinutes); setOtp(''); setViaTg(false); setStep('code'); setWait(60) }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const verify = async e => {
     e.preventDefault(); setErr('')
     if (!/^\d{6}$/.test(otp)) { setErr(t('Please type the 6 digits of the code.')); return }
     setBusy(true)
-    try { setRes(await api('/public/status/verify', { method: 'POST', body: { code: code.trim(), contact: contact.trim(), otp } })); setStep('result') }
+    try { setRes(await api('/public/status/verify', { method: 'POST', body: { code: code.trim(), contact: viaTg ? 'telegram' : contact.trim(), otp } })); setStep('result') }
     catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
-  const reset = () => { setStep('ask'); setRes(null); setOtp(''); setCode(''); setContact(''); setErr('') }
+  const reset = () => { setViaTg(false); setStep('ask'); setRes(null); setOtp(''); setCode(''); setContact(''); setErr('') }
 
   return (
     <div className="center loginhero trackpage">
@@ -131,6 +158,7 @@ export default function TrackCase({ onBack }) {
               <input className="ccd-in" id="tp" value={contact} onChange={e => setContact(e.target.value)} autoComplete="email" placeholder={t('name@example.com or 0912 34 56 78')} maxLength={120} /></label>
               {err && <div className="ccd-note bad" role="alert"><div>{err}</div></div>}
               <button className="ccd-btn" style={{ width: '100%', justifyContent: 'center', marginTop: 16 }} disabled={busy} aria-busy={busy}>{busy ? t('Sending…') : t('Send me a code')}</button>
+              <div className="otplinks"><button type="button" className="linkbtn" disabled={busy} onClick={askTelegram}>{t('I got no text or email: send the code to my Telegram')}</button></div>
             </form>
           </div>
         )}
@@ -139,7 +167,7 @@ export default function TrackCase({ onBack }) {
           <div className="card login track">
             <img className="tlogo" src="/logo.png" alt="" />
             <h1>{t('Enter the code')}</h1>
-            <p className="muted">{t('If the details match a case, we have sent a 6-digit code to that email or phone. It works for {n} minutes.', { n: valid })}</p>
+            <p className="muted">{viaTg ? t('If this case follows Telegram, we have sent a 6-digit code to your Telegram. It works for {n} minutes. If nothing came, you did not scan the QR code at the office yet: visit the office, or use your email or phone.', { n: valid }) : t('If the details match a case, we have sent a 6-digit code to that email or phone. It works for {n} minutes.', { n: valid })}</p>
             <form onSubmit={verify}>
               <label className="ccd-field" htmlFor="to"><span>{t('Code')}</span>
               <input id="to" className="ccd-in otpin" value={otp} onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus inputMode="numeric" autoComplete="one-time-code" placeholder="••••••" maxLength={6} /></label>

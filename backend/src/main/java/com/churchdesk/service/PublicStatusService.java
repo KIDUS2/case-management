@@ -46,6 +46,7 @@ public class PublicStatusService {
     private static final int MAX_TRIES = 15;           // requests per address in the window
     private static final long WINDOW_MS = 15 * 60_000L;
     private static final int MAX_CODES_PER_HOUR = 3;   // codes sent for one case
+    private static final String TG_KEY = "telegram";
     private static final int MAX_WRONG = 5;            // wrong tries on one code
     private static final String BAD_CODE = "The code is not correct or has expired. Please ask for a new code.";
 
@@ -60,14 +61,15 @@ public class PublicStatusService {
     private final EmailSender email;
     private final SmsMessageRepository messages;
     private final CaseEventRepository events;
+    private final TelegramService telegram;
     private final SecureRandom random = new SecureRandom();
     private final Map<String, Deque<Long>> tries = new ConcurrentHashMap<>();
 
     public PublicStatusService(ChurchCaseRepository cases, AppointmentRepository appointments, AuditService audit, JdbcTemplate jdbc,
                                PasswordEncoder encoder, JwtService jwt, SettingService settings, SmsGateway gateway, EmailSender email,
-                               SmsMessageRepository messages, CaseEventRepository events) {
+                               SmsMessageRepository messages, CaseEventRepository events, TelegramService telegram) {
         this.cases = cases; this.appointments = appointments; this.audit = audit; this.jdbc = jdbc; this.encoder = encoder; this.jwt = jwt;
-        this.settings = settings; this.gateway = gateway; this.email = email; this.messages = messages; this.events = events;
+        this.settings = settings; this.gateway = gateway; this.email = email; this.messages = messages; this.events = events; this.telegram = telegram;
     }
 
     private int otpMinutes() { return Math.max(1, Math.min(60, settings.getInt(AppointmentService.OTP_MINUTES, 10))); }
@@ -112,13 +114,37 @@ public class PublicStatusService {
         return same;
     }
 
+    /** The person has the case code but got no text or email: send the code to the Telegram they linked at the office. Same answer whatever happens. */
+    @Transactional(noRollbackFor = ResponseStatusException.class)
+    public PublicCaseStatus.CodeSent askTelegramCode(String rawCode, String who) {
+        throttle(who);
+        int valid = otpMinutes();
+        PublicCaseStatus.CodeSent same = new PublicCaseStatus.CodeSent("If this case follows Telegram, we have sent a code there.", valid);
+        String code = clean(rawCode);
+        ChurchCase c = code.isEmpty() ? null : cases.findByCode(code).orElse(null);
+        if (c == null || !telegram.follows(c.getId())) { audit.record("public", "STATUS_CODE_MISS", "CASE", code, "telegram"); return same; }
+        Integer recent = jdbc.queryForObject("select count(*) from status_otp where case_id = ? and created_at > now() - interval '1 hour'", Integer.class, c.getId());
+        if (recent != null && recent >= MAX_CODES_PER_HOUR)
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many codes were asked for this case. Please try again in an hour.");
+        String otp = String.format("%06d", random.nextInt(1_000_000));
+        jdbc.update("insert into status_otp (case_id, contact, code_hash, expires_at) values (?, ?, ?, ?)",
+                c.getId(), TG_KEY, encoder.encode(otp), Timestamp.from(Instant.now().plus(valid, ChronoUnit.MINUTES)));
+        telegram.sendToCase(c.getId(), "Your verification code is " + otp + ". It is valid for " + valid + " minutes. Do not share it with anyone.\n"
+                + "የማረጋገጫ ኮድዎ " + otp + " ነው። ለ" + valid + " ደቂቃ ብቻ ያገለግላል። ለማንም አይስጡ።");
+        audit.record("public", "STATUS_CODE_SENT", "CASE", c.getCode(), "telegram");
+        return same;
+    }
+
     // ---- step 2: check the code ----
 
     @Transactional(noRollbackFor = ResponseStatusException.class)
     public PublicCaseStatus.Verified verify(String rawCode, String rawContact, String otp, String who) {
         throttle(who);
-        Contact ct = Contact.parse(rawContact);
-        Target t = find(rawCode, ct);
+        boolean tg = rawContact != null && rawContact.trim().equalsIgnoreCase(TG_KEY);
+        Contact ct = tg ? new Contact(false, TG_KEY) : Contact.parse(rawContact);
+        Target t;
+        if (tg) { ChurchCase tc = cases.findByCode(clean(rawCode)).orElse(null); t = tc == null ? null : new Target(tc, null, null, false); }
+        else t = find(rawCode, ct);
         if (t == null) { audit.record("public", "STATUS_CODE_WRONG", "CASE", clean(rawCode), null); throw bad(BAD_CODE); }
         List<Map<String, Object>> rows = jdbc.queryForList(
                 "select id, code_hash, attempts from status_otp where case_id = ? and contact = ? and not used and expires_at > now() order by id desc limit 1",
@@ -136,8 +162,8 @@ public class PublicStatusService {
         jdbc.update("update status_otp set used = true where id = ?", id);
         long ttl = viewMinutes() * 60_000L;
         events.save(new CaseEvent(t.c.getId(), null, EventType.NOTE,
-                "The status was checked on the public page (confirmed by " + (t.email ? "email" : "phone") + ")", "public"));
-        audit.record("public", "STATUS_VERIFIED", "CASE", t.c.getCode(), t.email ? "email" : "phone");
+                "The status was checked on the public page (confirmed by " + (tg ? "Telegram" : t.email ? "email" : "phone") + ")", "public"));
+        audit.record("public", "STATUS_VERIFIED", "CASE", t.c.getCode(), tg ? "telegram" : t.email ? "email" : "phone");
         return new PublicCaseStatus.Verified(toStatus(t.c), jwt.createView(t.c.getId(), ttl), Instant.now().plusMillis(ttl));
     }
 
@@ -214,7 +240,7 @@ public class PublicStatusService {
         }
         return new PublicCaseStatus(c.getCode(), c.getStatus().name(), c.getIssues().size(), resolved,
                 next == null ? null : next.getDate(), next == null ? null : next.getSpotNo(), lines, c.getReviewStatus() == ReviewStatus.PENDING,
-                c.getCreatedAt(), updated, steps);
+                c.getCreatedAt(), updated, steps, telegram.publicLink(c.getId()));
     }
 
     private static String clean(String rawCode) { return rawCode == null ? "" : rawCode.replaceAll("[^A-Za-z0-9]", "").toUpperCase(Locale.ROOT); }
