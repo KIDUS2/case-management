@@ -1,6 +1,6 @@
 /** Puts a red * after the name of every field that must be filled in, on every page.
  *  A label is marked when the field that follows it (before the next label) is required. */
-const FIELD = 'input, select, textarea'
+const FIELD = 'input, select, textarea, [data-required]'
 const isReq = el => el.required || el.classList.contains('ecreq') || el.hasAttribute('data-required')
 
 function mark(label) {

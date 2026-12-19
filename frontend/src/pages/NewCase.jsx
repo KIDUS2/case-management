@@ -256,6 +256,7 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
     return () => clearTimeout(h)
   }, [complainants, size, expected, rows, subjects, issues, notes, letter, topic, solved, solution])
   const topics = (OPTION_LISTS.caseTopics || []).filter(x => x.active)
+  const boss = me.role === 'SERA_ASKIYAJIE' || me.role === 'PAPAS'   // the general manager chooses the department herself
   const sub = me.role === 'SUBCITY'   // a sub-city office submits for review instead of registering
 
   useEffect(() => {
@@ -400,8 +401,8 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
             </select>}
             {!charity && <small className="muted" style={{ display: 'block', margin: '-4px 0 8px' }}>{t('Choose what the issue is about. The office that handles it is chosen below.')}</small>}
             <textarea data-pk={'issue' + i} rows={3} placeholder={charity ? t('What help does the person need?') : t('Describe the cause (optional)')} value={it.description} maxLength={4000} onChange={e => setIssue(i, { description: e.target.value })} />
-            {!sub && FLOW.seraFinal && !charity && <small className="muted" style={{ display: 'block', margin: '8px 0 0' }}>{t('This issue goes to Sera Askiyajie, who chooses the department.')}</small>}
-            {!sub && !FLOW.seraFinal && departments.length > 0 && (
+            {!sub && FLOW.seraFinal && !boss && !charity && <small className="muted" style={{ display: 'block', margin: '8px 0 0' }}>{t('This issue goes to Sera Askiyajie, who chooses the department.')}</small>}
+            {!sub && (!FLOW.seraFinal || boss) && departments.length > 0 && (
               <div className="grid" style={{ marginTop: 8 }}>
                 <div><label>Send to a department now? (optional)</label>
                   <select value={it.departmentId} onChange={e => setIssue(i, { departmentId: e.target.value })}>

@@ -70,8 +70,16 @@ public class VacancyService {
     }
 
     @Transactional
+
+    private static boolean mayPriceSeats(Authentication a) {
+        return a != null && a.getAuthorities().stream().anyMatch(x -> java.util.Set.of("ROLE_ADMIN", "ROLE_SERA_ASKIYAJIE", "ROLE_PAPAS").contains(x.getAuthority()));
+    }
+
     public void saveTemplate(List<TemplateItem> items, Authentication a) {
         Set<String> seen = new HashSet<>();
+        final boolean price = mayPriceSeats(a);
+        Map<String, java.math.BigDecimal> kept = new HashMap<>();
+        db.query("select position, salary from position_template", rs -> { kept.put(key(rs.getString(1)), rs.getBigDecimal(2)); });
         List<TemplateItem> clean = new ArrayList<>();
         for (TemplateItem i : items == null ? List.<TemplateItem>of() : items) {
             String p = i.position() == null ? "" : i.position().trim();
@@ -80,7 +88,9 @@ public class VacancyService {
             if (i.seats() == null || i.seats() < 0 || i.seats() > 99) throw bad("Seats must be between 0 and 99");
             if (!seen.add(key(p))) throw bad("\"" + p + "\" is listed twice");
             if (i.salary() != null && (i.salary().signum() < 0 || i.salary().compareTo(new java.math.BigDecimal("100000000")) > 0)) throw bad("The salary is not valid");
-            clean.add(new TemplateItem(p, i.seats(), i.salary()));
+            java.math.BigDecimal sal = price ? i.salary() : kept.get(key(p));
+            if (price && sal == null) throw bad("Enter the salary for \"" + p + "\"");
+            clean.add(new TemplateItem(p, i.seats(), sal));
         }
         db.update("delete from position_template");
         int n = 0;
@@ -93,6 +103,10 @@ public class VacancyService {
         Integer ok = db.queryForObject("select count(*) from church where id = ?", Integer.class, churchId);
         if (ok == null || ok == 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Church not found");
         Set<String> seen = new HashSet<>();
+        final boolean price = mayPriceSeats(a);
+        Map<String, java.math.BigDecimal> kept = new HashMap<>();
+        db.query("select position, salary from church_seat where church_id = ?", rs -> { kept.put(key(rs.getString(1)), rs.getBigDecimal(2)); }, churchId);
+        List<Object[]> rows = new ArrayList<>();
         db.update("delete from church_seat where church_id = ?", churchId);
         for (ChurchItem i : items == null ? List.<ChurchItem>of() : items) {
             String p = i.position() == null ? "" : i.position().trim();
@@ -101,7 +115,9 @@ public class VacancyService {
             if (i.seats() == null || i.seats() < 0 || i.seats() > 99) throw bad("Seats must be between 0 and 99");
             if (!seen.add(key(p))) throw bad("\"" + p + "\" is listed twice");
             if (i.salary() != null && (i.salary().signum() < 0 || i.salary().compareTo(new java.math.BigDecimal("100000000")) > 0)) throw bad("The salary is not valid");
-            db.update("insert into church_seat(church_id, position, seats, salary) values (?,?,?,?)", churchId, p, i.seats(), i.salary());
+            java.math.BigDecimal sal = price ? i.salary() : kept.get(key(p));
+            if (price && sal == null) throw bad("Enter the salary for \"" + p + "\"");
+            db.update("insert into church_seat(church_id, position, seats, salary) values (?,?,?,?)", churchId, p, i.seats(), sal);
         }
         audit.record(a.getName(), "SEATS_CHURCH", "Church", String.valueOf(churchId), seen.size() + " changes");
     }

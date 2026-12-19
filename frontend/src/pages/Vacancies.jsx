@@ -16,7 +16,7 @@ function SeatEditor({ title, hint, rows, setRows, known, onSave, onCancel, busy,
         <div className={'vc-erow' + (canSalary ? ' sal' : '')} key={i}>
           <input list="vc-known" value={r.position} maxLength={120} placeholder={t('Position, for example Priest')} onChange={e => set(i, 'position', e.target.value)} />
           <input type="number" min="0" max="99" value={r.seats} onChange={e => set(i, 'seats', e.target.value)} aria-label={t('Seats')} />
-          {canSalary && <input type="number" min="0" step="0.01" value={r.salary ?? ''} onChange={e => set(i, 'salary', e.target.value)} placeholder={t('Salary (birr)')} aria-label={t('Salary (birr)')} />}
+          {canSalary && <input type="number" min="0" step="0.01" required={!!r.position.trim()} value={r.salary ?? ''} onChange={e => set(i, 'salary', e.target.value)} placeholder={t('Salary (birr)')} aria-label={t('Salary (birr)')} />}
           <button type="button" className="btn x" onClick={() => setRows(rows.filter((_, j) => j !== i))}>{t('Remove')}</button>
         </div>
       ))}

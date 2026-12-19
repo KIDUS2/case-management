@@ -604,7 +604,7 @@ export default function Employees({ me, focus, onFocusDone, onSeeCases, onOpenCa
             <div><label>Working status</label><select value={form.workingStatus} onChange={f('workingStatus')}>{workingOptions().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
             <div><label>Profession</label><input value={form.profession} onChange={f('profession')} maxLength={120} placeholder="e.g. Accountant, Teacher, Priest" /></div>
             <div><label>Position at the church</label><PositionSelect value={form.position} onChange={f('position')} /></div>
-            {isFull(me.role) && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
+            {isFull(me.role) && <div><label>{t('Monthly salary (birr)')}</label><input type="number" min="0" step="0.01" required={form.workingStatus !== 'CHURCH_MEMBER'} value={form.salary} onChange={f('salary')} inputMode="decimal" /></div>}
             <div><label>{t('Phone number')}{(!form.phoneExempt || KEY_POSITIONS.includes((form.position || '').trim())) && <span className="req"> *</span>}</label><input value={form.phone} onChange={f('phone')} inputMode="tel" maxLength={40} required={!form.phoneExempt || KEY_POSITIONS.includes((form.position || '').trim())} /></div>
             <div className="span">
               {(form.extraPhones || []).map((ph, k) => (

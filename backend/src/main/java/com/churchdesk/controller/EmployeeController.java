@@ -194,7 +194,12 @@ public class EmployeeController {
         p.setPhone(blank(r.phone())); p.setEmail(blank(r.email()));
         if (r.extraPhones() != null) p.setExtraPhoneList(r.extraPhones());
         if (r.phoneExempt() != null && admin) p.setPhoneExempt(r.phoneExempt());
-        if (admin) p.setSalary(r.salary()); // salary is the administrator's alone
+        if (admin) {
+            // a serving employee always has a salary on record
+            if (strict && r.salary() == null && !"CHURCH_MEMBER".equals(r.workingStatus()))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter the monthly salary.");
+            p.setSalary(r.salary()); // salary is the administrator's alone
+        }
         // the phone number is mandatory; only the administrator can allow a person to have none
         if (strict && p.getPhone() == null && !p.isPhoneExempt())
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter a phone number. Only the administrator can allow a person without one.");

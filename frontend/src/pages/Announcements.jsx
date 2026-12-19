@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import { isFull, dashCode } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -87,7 +88,7 @@ export default function Announcements({ me }) {
           <button type="button" className={'chip' + (audience === 'ALL' ? ' on' : '')} onClick={() => setAudience('ALL')}>{t('Everyone')}</button>
         </div>
         {audience === 'DATE'
-          ? <div style={{ marginTop: 10 }}><label>{t('Day of the appointments')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} required style={{ maxWidth: 220 }} /></div>
+          ? <div style={{ marginTop: 10 }}><label>{t('Day of the appointments')}</label><DateInput value={date} onChange={e => setDate(e.target.value)} required style={{ maxWidth: 220 }} /></div>
           : audience === 'ALL' ? <p className="muted" style={{ margin: '10px 0 0' }}>{t('Everyone whose case is not resolved yet.')}</p>
           : audience === 'CASES' ? <div style={{ marginTop: 10 }}><label>{t('Case numbers')}</label><textarea rows={2} value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123, DEF-456" maxLength={800} /><small className="hint">{t('Separate the numbers with a comma or a space.')}</small></div>
           : <div style={{ marginTop: 10 }}><label>{t('Case number')}</label><input value={code} onChange={e => setCode(e.target.value)} placeholder="ABC-123" maxLength={20} style={{ maxWidth: 220 }} /></div>}
@@ -118,7 +119,7 @@ export default function Announcements({ me }) {
           <button type="button" className={'chip' + (when === 'LATER' ? ' on' : '')} onClick={() => setWhen('LATER')}>{t('Send on a later day')}</button>
         </div>
         {when === 'LATER' && <div className="row" style={{ gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
-          <div><label>{t('Day')}</label><input type="date" min={today()} value={sendOn} onChange={e => setSendOn(e.target.value)} required /></div>
+          <div><label>{t('Day')}</label><DateInput min={today()} value={sendOn} onChange={e => setSendOn(e.target.value)} required /></div>
           <div><label>{t('Time')}</label><input type="time" value={sendTime} onChange={e => setSendTime(e.target.value || '08:00')} /></div>
         </div>}
         {when === 'LATER' && <small className="hint">{t('Write it now, and the system sends it by itself at that time. For “Everyone”, the people are counted at the moment it is sent.')}</small>}

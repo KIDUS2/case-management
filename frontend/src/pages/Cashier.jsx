@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { fmtDate, todayStr } from '../ui.js'
@@ -59,7 +60,7 @@ export default function Cashier({ me }) {
               <div className="xf-grid">
                 <div><label>{t('How was it paid?')}</label><select value={pay.method} onChange={ev => setPay({ ...pay, method: ev.target.value })}>{Object.entries(METHOD).map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
                 <div><label>{pay.method === 'CASH' ? t('Receipt number') : t('Transaction reference')}</label><input required minLength={3} maxLength={80} value={pay.reference} onChange={ev => setPay({ ...pay, reference: ev.target.value })} /></div>
-                <div><label>{t('Date paid')}</label><input type="date" max={todayStr()} required value={pay.paidOn} onChange={ev => setPay({ ...pay, paidOn: ev.target.value })} /></div>
+                <div><label>{t('Date paid')}</label><DateInput max={todayStr()} required value={pay.paidOn} onChange={ev => setPay({ ...pay, paidOn: ev.target.value })} /></div>
                 <div><label>{t('Name of the person who paid')}</label><input maxLength={120} value={pay.payerName} onChange={ev => setPay({ ...pay, payerName: ev.target.value })} /></div>
               </div>
               <p className="muted" style={{ margin: '6px 0' }}>{t('Amount to receive')}: <b>{money(b.amount)}</b></p>

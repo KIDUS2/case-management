@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DateInput from './DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { askConfirm } from '../dialog.js'
@@ -87,7 +88,7 @@ export default function AnnounceVacancy({ church, onDone, onCancel }) {
       <label>{t('Text')}</label>
       <textarea rows={5} value={f.body} maxLength={5000} onChange={e => setF({ ...f, body: e.target.value })} required />
       <label>{t('Apply by (optional)')}</label>
-      <input type="date" value={f.closesOn} min={today} onChange={e => setF({ ...f, closesOn: e.target.value })} />
+      <DateInput value={f.closesOn} min={today} onChange={e => setF({ ...f, closesOn: e.target.value })} />
       <label className="check"><input type="checkbox" checked={f.sms} onChange={e => setF({ ...f, sms: e.target.checked })} /> {t('Also send it as a text message')}</label>
       {f.sms && <><textarea rows={4} value={f.numbers} onChange={e => setF({ ...f, numbers: e.target.value })} placeholder={t('Phone numbers, one per line')} />
         <small className="hint">{t('The title and text above are sent as one message. Numbers start with 09 or 07.')}</small></>}

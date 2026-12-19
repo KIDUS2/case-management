@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import { api, upload, downloadPath } from '../api.js'
 import { t, getLang } from '../i18n.js'
 import { OPTION_LISTS, ago, fmtSize, fmtDate } from '../ui.js'
@@ -178,8 +179,8 @@ export default function Charity({ me }) {
             <select value={fwho} onChange={e => setFwho(e.target.value)}><option value="">{t('All')}</option>{WHO.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
           <div><label>{t('Kind of help')}</label>
             <select value={fform} onChange={e => setFform(e.target.value)}><option value="">{t('All')}</option>{FORMS.map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select></div>
-          <div><label>{t('From')}</label><input type="date" value={from} onChange={e => setFrom(e.target.value)} /></div>
-          <div><label>{t('To')}</label><input type="date" value={to} onChange={e => setTo(e.target.value)} /></div>
+          <div><label>{t('From')}</label><DateInput value={from} onChange={e => setFrom(e.target.value)} /></div>
+          <div><label>{t('To')}</label><DateInput value={to} onChange={e => setTo(e.target.value)} /></div>
           <div><label>{t('Search')}</label><input value={q} onChange={e => setQ(e.target.value)} placeholder={t('Code, name, phone or words in the request')} /></div>
         </div>
         <p className="muted" style={{ margin: '8px 0 0' }}>{t('{n} request(s) shown', { n: shown.length })}{anyFilter && <> · <button type="button" className="btn ghost sm" onClick={clearFilters}>{t('Clear filters')}</button></>}</p>

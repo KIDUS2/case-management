@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { fmtDate, todayStr, OPTION_LISTS } from '../ui.js'
@@ -36,14 +37,14 @@ function Panel({ row, me, months, onChanged, onClose }) {
         <form onSubmit={save}>
           <div className="xf-grid">
             <div><label>{t('Period it covers')}</label><input required maxLength={60} value={f.period} onChange={e => setF({ ...f, period: e.target.value })} placeholder={t('For example: 2026 first half')} /></div>
-            <div><label>{t('Date of evaluation')}</label><input type="date" max={todayStr()} value={f.evaluatedOn} onChange={e => setF({ ...f, evaluatedOn: e.target.value })} required /></div>
+            <div><label>{t('Date of evaluation')}</label><DateInput max={todayStr()} value={f.evaluatedOn} onChange={e => setF({ ...f, evaluatedOn: e.target.value })} required /></div>
             <div><label>{t('Score')}</label>
               <select value={f.score} onChange={e => setF({ ...f, score: e.target.value })}>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} · {t(SCORE[n])}</option>)}</select></div>
           </div>
           <label>{t('What went well')}</label><textarea rows={2} maxLength={3000} value={f.strengths} onChange={e => setF({ ...f, strengths: e.target.value })} />
           <label>{t('Concerns')}{Number(f.score) <= 2 ? ' *' : ''}</label><textarea rows={2} maxLength={3000} value={f.concerns} onChange={e => setF({ ...f, concerns: e.target.value })} required={Number(f.score) <= 2} />
           <label>{t('Plan for the next period')}</label><textarea rows={2} maxLength={3000} value={f.plan} onChange={e => setF({ ...f, plan: e.target.value })} />
-          <label>{t('Follow up on (optional)')}</label><input type="date" min={f.evaluatedOn} value={f.followUpOn} onChange={e => setF({ ...f, followUpOn: e.target.value })} style={{ maxWidth: 200 }} />
+          <label>{t('Follow up on (optional)')}</label><DateInput min={f.evaluatedOn} value={f.followUpOn} onChange={e => setF({ ...f, followUpOn: e.target.value })} style={{ maxWidth: 200 }} />
           <div className="iact"><button className="btn sm" disabled={busy}>{t('Save')}</button><button type="button" className="btn ghost sm" onClick={() => setAdding(false)}>{t('Cancel')}</button></div>
         </form>
       )}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
  * Filter dropdown that matches the date filter: a button that opens a listbox.
  * options: [{ value, label }]; the option whose value is '' is the "no filter" choice.
  */
-export default function Select({ value, onChange, options: allOptions, label, block = false, className = '', searchable: wantSearch }) {
+export default function Select({ value, onChange, options: allOptions, label, block = false, className = '', searchable: wantSearch, required = false }) {
   const [open, setOpen] = useState(false)
   const [term, setTerm] = useState('')
   const full = allOptions
@@ -39,7 +39,7 @@ export default function Select({ value, onChange, options: allOptions, label, bl
   }
 
   return (
-    <div className={'sfx' + (block ? ' block' : '') + ' ' + className} ref={box} onKeyDown={key}>
+    <div className={'sfx' + (block ? ' block' : '') + ' ' + className} ref={box} onKeyDown={key} data-required={required ? '' : undefined}>
       <button type="button" className={'sfx-btn' + (active ? ' on' : '')} aria-haspopup="listbox" aria-expanded={open} aria-label={label} onClick={() => setOpen(o => !o)}>
         <span className="sfx-val">{sel ? sel.label : ''}</span>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.2 6 8l4-3.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>

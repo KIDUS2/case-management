@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DateInput from './DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { fmtDate, fmtDayFull } from '../ui.js'
@@ -41,7 +42,7 @@ export default function LettersCard({ e, setErr }) {
           <label>{t('Letter text')}</label>
           <textarea rows={8} maxLength={4000} value={body} onChange={x => setBody(x.target.value)} />
           <label>{t('Valid until (optional)')}</label>
-          <input type="date" value={until} onChange={x => setUntil(x.target.value)} />
+          <DateInput value={until} onChange={x => setUntil(x.target.value)} />
           <div className="iact"><button className="btn sm" disabled={busy}>{t('Issue and print')}</button><button type="button" className="btn ghost sm" onClick={() => setOpen(false)}>{t('Cancel')}</button></div>
         </form>
       )}

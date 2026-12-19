@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago } from '../ui.js'
@@ -63,7 +64,7 @@ export default function Notices() {
           <label>{t('Text')}</label>
           <textarea rows={6} value={form.body} maxLength={5000} onChange={e => setForm({ ...form, body: e.target.value })} required />
           <label>{form.kind === 'VACANCY' ? t('Apply by (optional)') : t('Show until (optional)')}</label>
-          <input type="date" value={form.closesOn || ''} min={today} onChange={e => setForm({ ...form, closesOn: e.target.value })} />
+          <DateInput value={form.closesOn || ''} min={today} onChange={e => setForm({ ...form, closesOn: e.target.value })} />
           <small className="hint">{t('After this date the notice disappears from the home page. Leave it empty to keep it until you remove it.')}</small>
           <div className="iact" style={{ marginTop: 12 }}>
             <button className="btn" disabled={busy}>{busy ? t('Saving…') : t('Put on the home page')}</button>

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import DateInput from '../components/DateInput.jsx'
 import Select from '../components/Select.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -114,13 +115,13 @@ function NewTransfer({ churches, onSent }) {
       {err && <div className="err">{err}</div>}
       <div className="xf-grid">
         <div><label>{mode === 'MOVE' ? t('Moving from') : t('Church they serve now')}</label><Select block value={from} onChange={setFrom} label={mode === 'MOVE' ? t('Moving from') : t('Church they serve now')} options={[{ value: '', label: t('Any church') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>
-        {mode === 'EXIT' && <div><label>{t('Why they leave')}</label><Select block value={exitKind} onChange={setExitKind} label={t('Why they leave')} options={[{ value: '', label: t('Choose') }, ...Object.entries(EXIT).map(([k, l]) => ({ value: k, label: t(l) }))]} /></div>}
+        {mode === 'EXIT' && <div><label>{t('Why they leave')}</label><Select block value={exitKind} onChange={setExitKind} label={t('Why they leave')} required options={[{ value: '', label: t('Choose') }, ...Object.entries(EXIT).map(([k, l]) => ({ value: k, label: t(l) }))]} /></div>}
         {mode === 'EXIT' && <div><label>{t('Who takes over the place (optional)')}</label><Select block value={repl} onChange={setRepl} label={t('Who takes over the place')} options={[{ value: '', label: only ? t('Nobody yet') : t('Select one person first') }, ...mates.map(m => ({ value: String(m.id), label: m.fullName + (m.position ? ' · ' + m.position : '') }))]} /></div>}
         {mode === 'MOVE' && <div><label>{t('Moving to')}</label><Select block value={to} onChange={setTo} label={t('Moving to')} options={[{ value: '', label: t('Not chosen yet — the office will find a place') }, ...churches.map(c => ({ value: String(c.id), label: c.name }))]} /></div>}
-        {mode === 'PROMOTION' && <div><label>{t('New position')}</label><Select block value={position} onChange={setPosition} label={t('New position')} options={[{ value: '', label: t('— choose —') }, ...(OPTION_LISTS.positions || []).filter(x => x.active).map(x => ({ value: x.label, label: x.label }))]} /></div>}
+        {mode === 'PROMOTION' && <div><label>{t('New position')}</label><Select block value={position} onChange={setPosition} label={t('New position')} required options={[{ value: '', label: t('— choose —') }, ...(OPTION_LISTS.positions || []).filter(x => x.active).map(x => ({ value: x.label, label: x.label }))]} /></div>}
         {mode === 'MOVE' && <div><label>{t('New position (if it changes)')}</label><Select block value={position} onChange={setPosition} label={t('New position')} options={[{ value: '', label: t('Same position') }, ...(OPTION_LISTS.positions || []).filter(x => x.active).map(x => ({ value: x.label, label: x.label }))]} /></div>}
         {mode === 'MOVE' && !to && <p className="muted span">{t('The office will see open places for the same position that pay at least the same salary, and choose one.')}</p>}
-        <div><label>{t('Starts on')}</label><input type="date" value={date} onChange={e => setDate(e.target.value)} /></div>
+        <div><label>{t('Starts on')}</label><DateInput value={date} onChange={e => setDate(e.target.value)} /></div>
       </div>
       <label>{t('Reason')}</label>
       <textarea rows={2} maxLength={500} required value={reason} onChange={e => setReason(e.target.value)} placeholder={mode === 'EXIT' ? t('Explain what happened') : mode === 'PROMOTION' ? t('Why is this person promoted?') : t('Why is this person moving?')} />
