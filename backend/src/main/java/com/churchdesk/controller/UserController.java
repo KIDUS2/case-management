@@ -40,6 +40,9 @@ public class UserController {
         return service.setCanNotice(id, Boolean.TRUE.equals(body.get("on")));
     }
 
+    @DeleteMapping("/{id}") @PreAuthorize("hasRole('ADMIN')") @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void remove(@PathVariable Long id, Authentication auth) { service.remove(id, auth.getName()); }
+
     @PutMapping("/{id}")
     public UserDto update(@PathVariable Long id, @Valid @RequestBody UpdateUserRequest r, Authentication auth) {
         return service.update(id, r, auth.getName());

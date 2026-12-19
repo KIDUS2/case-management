@@ -148,7 +148,7 @@ public class CaseController {
     }
 
     /** Sera Askiyajie or Papas opens a finished issue again. */
-    @PostMapping("/cases/{id}/issues/{issueId}/reopen") @PreAuthorize("hasAnyRole('SERA_ASKIYAJIE','PAPAS')")
+    @PostMapping("/cases/{id}/issues/{issueId}/reopen") @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public CaseDetail reopen(@PathVariable Long id, @PathVariable Long issueId, @Valid @RequestBody TextRequest r, Authentication auth) {
         AppUser u = current.get(auth);
         flow.reopen(id, issueId, r.text(), u);

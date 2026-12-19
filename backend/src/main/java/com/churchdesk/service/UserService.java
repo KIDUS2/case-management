@@ -29,7 +29,15 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserDto> list() { return repo.findAll().stream().map(UserDto::of).toList(); }
+    public List<UserDto> list() { return repo.findAll().stream().filter(u -> !u.isDeleted()).map(UserDto::of).toList(); }
+
+    /** Removes a user from the list and from signing in. The row and every record that names the user stay in the database. */
+    @Transactional
+    public void remove(Long id, String actingUsername) {
+        AppUser u = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+        if (u.getUsername().equals(actingUsername)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot delete your own account.");
+        u.setActive(false); u.setDeleted(true); repo.save(u);
+    }
 
     // ---- a sub-city office manages the staff of its own departments ----
 

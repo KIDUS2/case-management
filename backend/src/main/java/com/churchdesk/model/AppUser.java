@@ -13,6 +13,7 @@ public class AppUser {
     @Column(name = "password_hash", nullable = false) private String passwordHash;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private Role role;
     @Column(nullable = false) private boolean active = true;
+    @Column(nullable = false) private boolean deleted = false;
     private String phone;
     @Column(name = "sub_city") private String subCity;
     private String email;
@@ -54,6 +55,8 @@ public class AppUser {
     public void setHrAccess(boolean v) { hrAccess = v; }
     public boolean isUnitHead() { return unitHead; }
     public void setUnitHead(boolean v) { unitHead = v; }
+    public boolean isDeleted() { return deleted; }
+    public void setDeleted(boolean v) { deleted = v; }
     public boolean isActive() { return active; }
     public void setActive(boolean v) { active = v; }
     public int getFailedAttempts() { return failedAttempts; }

@@ -41,15 +41,8 @@ public class JwtFilter extends OncePerRequestFilter {
                         res.getWriter().write("{\"message\":\"Please choose your own password first.\"}");
                         return;
                     }
-                    // the IT administrator may read cases but never change them (no overlap with the case roles)
-                    String m = req.getMethod();
+                                        String m = req.getMethod();
                     boolean write = !(m.equals("GET") || m.equals("HEAD") || m.equals("OPTIONS"));
-                    if (write && u.getRole() == com.churchdesk.enums.Role.ADMIN && isCaseWork(path)) {
-                        res.setStatus(HttpServletResponse.SC_FORBIDDEN);
-                        res.setContentType("application/json;charset=UTF-8");
-                        res.getWriter().write("{\"message\":\"The administrator can view cases but cannot change them.\"}");
-                        return;
-                    }
                     // reception may change a case only while it is still with the desk; after that only the department and Sera Askiyajie can
                     if (write && u.getRole() == com.churchdesk.enums.Role.RECEPTION && receptionLocked(path)) {
                         res.setStatus(HttpServletResponse.SC_FORBIDDEN);

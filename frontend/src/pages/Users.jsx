@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ROLES, SUB_CITIES } from '../ui.js'
-import { askText } from '../dialog.js'
+import { askText, askConfirm } from '../dialog.js'
 import PasswordInput from '../components/PasswordInput.jsx'
 
 const empty = { username: '', fullName: '', password: '', role: 'RECEPTION', departmentId: '', jobTitle: '', phone: '', email: '', canViewAll: false, subCity: '' }
@@ -104,7 +104,7 @@ export default function Users({ me }) {
         {shown.map(u => (
           <div className={'row' + (u.active ? '' : ' off')} key={u.id} style={{ flexWrap: 'wrap' }}>
             <div className="avatar">{u.fullName[0]}</div>
-            <div className="grow" style={{ minWidth: 160 }}><b>{u.fullName}</b><small>@{u.username}{u.jobTitle ? ' · ' + u.jobTitle : ''}{u.departmentName ? ' · ' + u.departmentName : ''}{u.subCity ? ' · ' + u.subCity : ''}{u.active ? '' : ' · deactivated'}</small>
+            <div className="grow" style={{ minWidth: 160 }}><b>{u.fullName}</b> <span className={'chip' + (u.active ? ' on' : '')} style={{ fontSize: '.75rem', padding: '1px 8px', cursor: 'default' }}>{u.active ? t('In service') : t('Stopped service')}</span><small>@{u.username}{u.jobTitle ? ' · ' + u.jobTitle : ''}{u.departmentName ? ' · ' + u.departmentName : ''}{u.subCity ? ' · ' + u.subCity : ''}{u.active ? '' : ' · deactivated'}</small>
               {(u.phone || u.email) && <small>{[u.phone, u.email].filter(Boolean).join(' · ')}</small>}
               {u.role !== 'ADMIN' && u.role !== 'SUBCITY' && <small>{u.canViewAll ? 'Can see every case' : 'Sees only cases they registered or were added to'}</small>}</div>
             {(u.role === 'DEPARTMENT' || u.role === 'OFFICER' || u.role === 'RECEPTION') && <label className="check" title={t('This person can write notices and open positions that appear on the public home page.')}><input type="checkbox" checked={!!u.canNotice} disabled={me.role !== 'ADMIN'} onChange={e => setNotice(u, e.target.checked)} /> {t('Posts public notices')}</label>}
@@ -125,7 +125,8 @@ export default function Users({ me }) {
             )}
             <button className="btn ghost sm" title="Edit details" onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>Details</button>
             <button className="btn ghost sm" title="Reset password" onClick={() => reset(u)}></button>
-            <button className={'btn ghost sm' + (u.active ? ' danger' : '')} disabled={u.username === me.username} onClick={() => patch(u, { active: !u.active })}>{u.active ? 'Deactivate' : 'Activate'}</button>
+            <button className={'btn ghost sm' + (u.active ? ' danger' : '')} disabled={u.username === me.username} onClick={() => patch(u, { active: !u.active })}>{u.active ? t('Stop service') : t('Restore service')}</button>
+            <button className="btn ghost sm danger" disabled={u.username === me.username} title={t('Remove from the list. The records stay in the database.')} onClick={async () => { if (await askConfirm(t('Remove {n} from the list? They can no longer sign in. Their past work and records stay in the database.', { n: u.fullName }), { title: t('Delete user'), confirmText: t('Delete') })) { setErr(''); try { await api('/users/' + u.id, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } } }}>{t('Delete')}</button>
           </div>
         ))}
         {edit && (
