@@ -154,7 +154,7 @@ function FollowBlock({ c, me, big = false }) {
   )
 }
 
-function SendCard({ c, me, fix, setErr }) {
+function SendCard({ c, me, fix, setErr, fresh }) {
   const [items, setItems] = useState(null)
   const [busy, setBusy] = useState('')
   const [ok, setOk] = useState('')
@@ -933,7 +933,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
         </div>
       </div>
 
-      {c.reviewStatus !== 'PENDING' && <SendCard c={c} me={me} fix={fixCtx} setErr={setErr} />}
+      {c.reviewStatus !== 'PENDING' && <SendCard c={c} me={me} fix={fixCtx} setErr={setErr} fresh={fresh} />}
 
       <div className="tabs ctabs" role="tablist">
         {tabs.map(([k, icon, label, n]) => <button key={k} role="tab" aria-selected={tab === k} className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{icon} {t(label)}{n ? <em>{n}</em> : null}</button>)}
