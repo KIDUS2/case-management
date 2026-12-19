@@ -20,6 +20,7 @@ import Charity from './pages/Charity.jsx'
 import Contributions from './pages/Contributions.jsx'
 import Announcements from './pages/Announcements.jsx'
 import MessageLog from './pages/MessageLog.jsx'
+import People from './pages/People.jsx'
 import Notices from './pages/Notices.jsx'
 import BulkSms from './pages/BulkSms.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
@@ -58,6 +59,7 @@ const NAV = [
   { group: 'news', key: 'announce', icon: '', label: 'Announcements', roles: [...DESK, 'HR'] },
   { group: 'news', key: 'notices', icon: '', label: 'Public notices', roles: ['ADMIN', ...BOSS] },
   { group: 'news', key: 'bulksms', icon: '', label: 'Text many people', roles: ['ADMIN', ...BOSS] },
+  { group: 'work', key: 'people', icon: '', label: 'People on cases', roles: ['ADMIN', 'OFFICER', 'RECEPTION', ...BOSS] },
   { group: 'news', key: 'msglog', icon: '', label: 'Messages sent', roles: ['ADMIN', 'OFFICER', ...BOSS] },
   { group: 'news', key: 'subinbox', icon: '', label: 'From sub-cities', roles: ['ADMIN', ...BOSS], badge: 'sub' },
   { group: 'org', key: 'hr', icon: '', label: 'HR management', roles: ['ADMIN', 'HR', ...BOSS] },
@@ -278,6 +280,7 @@ export default function App() {
         {current === 'announce' && <Announcements me={user} />}
         {current === 'notices' && <Notices />}
         {current === 'bulksms' && <BulkSms />}
+        {current === 'people' && <People onOpen={id => openCase(id)} />}
         {current === 'msglog' && <MessageLog onOpen={id => openCase(id)} />}
         {current === 'charity' && <Charity me={user} />}
         {current === 'contributions' && <Contributions me={user} />}
