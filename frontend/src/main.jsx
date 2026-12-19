@@ -9,11 +9,13 @@ import './kit.css'
 import { startTranslator, restoreDraft } from './i18n.js'
 import { startBrand } from './brand.js'
 import { startRequiredMarks } from './requiredMarks.js'
+import { startCancelGuard } from './cancelGuard.js'
 createRoot(document.getElementById('root')).render(<><ErrorBoundary><App /></ErrorBoundary><Dialogs /><FilePreview /></>)
 startTranslator()
 restoreDraft()
 startBrand()
 startRequiredMarks()
+startCancelGuard()
 
 // A normal mouse wheel only scrolls up and down, so a sideways strip (menu tabs, HR tabs, wide tables) could not be moved with it.
 // Over such a strip the wheel now moves it sideways; anywhere else the page scrolls as usual.
