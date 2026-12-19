@@ -403,7 +403,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   // while Sera Askiyajie decides every case, the department writes its result and sends it to her
   const canSubmit = !atSub && !ro && !done && isMyDept
   // a department may pass the issue on to another department (the administrator can switch this off in Settings)
-  const canForward = !atSub && !ro && !done && isMyDept && (FLOW.perm.forward || {}).DEPARTMENT !== false
+  const canForward = !atSub && !ro && !done && isMyDept && i.handlerLevel === 0 && (FLOW.perm.forward || {}).DEPARTMENT !== false
   const canReopen = done && !atSub && ['SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
   const finalWord = me.role === 'PAPAS' || i.handlerLevel === 2
   const d = i.returnOn ? dayDiff(i.returnOn) : null
@@ -433,6 +433,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   // a department finishes an issue only with proof: a document must be on this issue
   const needProof = me.role === 'DEPARTMENT'
   const resolveNow = async () => {
+    const others = c.issues.filter(x => x.id !== i.id && x.status !== 'RESOLVED').length
+    if (others > 0 && !(await askConfirm(t('This case has {n} other issue(s) that are not finished yet. Finishing this one does not close the case: it closes only when every issue is finished. Finish this issue now?', { n: others }), { title: t('Other issues are still open'), confirmText: t('Finish this issue') }))) return
     setBusy(true); setErr('')
     try {
       // the proof goes on the issue first: the server refuses a department's "finished" without a document

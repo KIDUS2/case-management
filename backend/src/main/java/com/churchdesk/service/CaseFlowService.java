@@ -436,6 +436,7 @@ public class CaseFlowService {
         if (!perms.can(Role.DEPARTMENT, PermissionService.FORWARD, true))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Your department is not allowed to send issues to another department. Send the result to Sera Askiyajie.");
         if (i.getStatus() != IssueStatus.REFERRED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This issue is not waiting in a department");
+        if (i.getHandlerLevel() > 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Sera Askiyajie sent this issue, so it cannot be passed to another department. Send the result to Sera Askiyajie.");
         String text = blankToNull(note);
         if (text == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please write why it goes to the other department and what was done so far");
         if (mine.equals(departmentId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a different department");
