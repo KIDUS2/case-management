@@ -42,11 +42,12 @@ public class InquiryService {
     private final UserRepository users;
     private final NotificationService notifier;
     private final AccessService access;
+    private final OptionService options;
 
     public InquiryService(ChurchInquiryRepository repo, ChurchCaseRepository cases, CaseFileRepository fileRepo, CaseEventRepository events,
-                          DepartmentRepository departments, UserRepository users, NotificationService notifier, AccessService access) {
+                          DepartmentRepository departments, UserRepository users, NotificationService notifier, AccessService access, OptionService options) {
         this.repo = repo; this.cases = cases; this.fileRepo = fileRepo; this.events = events;
-        this.departments = departments; this.users = users; this.notifier = notifier; this.access = access;
+        this.departments = departments; this.users = users; this.notifier = notifier; this.access = access; this.options = options;
     }
 
     @Transactional(readOnly = true)
@@ -101,6 +102,12 @@ public class InquiryService {
         ChurchInquiry i = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comment not found"));
         ChurchCase c = load(i.getCaseId());
         access.assertCanView(c, actor);
+        // department staff record the reply to a comment their own department sent (the church answers whoever asked)
+        if (actor.getRole() == Role.DEPARTMENT) {
+            Long mine = actor.getDepartment() == null ? null : actor.getDepartment().getId();
+            boolean ours = actor.getUsername().equals(i.getAskedBy()) || (mine != null && mine.equals(i.getDepartmentId()));
+            if (!ours) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the department that sent this comment can record the church's reply");
+        }
         i.setFinding(finding.trim()); i.setFindingBy(actor.getUsername()); i.setFindingAt(Instant.now());
         i.setStatus(ChurchInquiry.ANSWERED);
         i.setDecision(null); i.setChurchAgreed(null); i.setDecidedBy(null); i.setDecidedAt(null);
@@ -149,7 +156,7 @@ public class InquiryService {
                 .map(p -> p.getPerson().getChurch().getName()).orElse("");
         String issueLabel = null;
         if (i.getIssueId() != null) for (int k = 0; k < c.getIssues().size(); k++)
-            if (c.getIssues().get(k).getId().equals(i.getIssueId())) issueLabel = "Issue " + (k + 1) + " · " + c.getIssues().get(k).getCategory();
+            if (c.getIssues().get(k).getId().equals(i.getIssueId())) issueLabel = "Issue " + (k + 1) + " · " + options.issueTypeLabel(c.getIssues().get(k).getCategory());
         List<CaseFileDto> req = new ArrayList<>(), fin = new ArrayList<>();
         for (CaseFile f : fileRepo.findByCaseIdOrderByUploadedAtDesc(c.getId())) {
             if (!i.getId().equals(f.getInquiryId())) continue;

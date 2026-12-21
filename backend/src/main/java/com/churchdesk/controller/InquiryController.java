@@ -33,7 +33,7 @@ public class InquiryController {
         return service.ask(id, r.issueId(), r.question(), current.get(auth));
     }
 
-    @PostMapping("/inquiries/{id}/finding") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS')")
+    @PostMapping("/inquiries/{id}/finding") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','DEPARTMENT','SUBCITY')")
     public InquiryDto finding(@PathVariable Long id, @Valid @RequestBody FindingRequest r, Authentication auth) {
         return service.recordFinding(id, r.finding(), current.get(auth));
     }

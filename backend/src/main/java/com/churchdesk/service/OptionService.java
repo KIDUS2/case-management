@@ -80,6 +80,29 @@ public class OptionService {
         return repo.findByListKeyOrderBySortNoAscIdAsc(OptionItem.ISSUE_TYPE).stream().filter(OptionItem::isActive).map(OptionItem::getCode).toList();
     }
 
+    /**
+     * A title typed at the start of a search ("ቀሲስ ቴዎድሮስ", "Melake Selam Henok", "kesis"): returns the title code and the
+     * rest of the text, or null when the text does not start with a title. Matches the English name, the Amharic name and the code.
+     */
+    @Transactional(readOnly = true)
+    public String[] splitTitle(String typed) {
+        if (typed == null) return null;
+        String q = typed.trim().replaceAll("\\s+", " ").toLowerCase();
+        String[] best = null; int bestLen = 0;
+        for (OptionItem o : repo.findByListKeyOrderBySortNoAscIdAsc(OptionItem.TITLE)) {
+            for (String name : new String[] { o.getLabel(), o.getLabelAm(), o.getCode().replace('_', ' ') }) {
+                if (name == null || name.isBlank()) continue;
+                String n = name.trim().replaceAll("\\s+", " ").toLowerCase();
+                String bare = n.endsWith(".") ? n.substring(0, n.length() - 1) : n;   // "Dr." typed as "Dr"
+                for (String form : new String[] { n, bare }) {
+                    if (form.isEmpty() || form.length() <= bestLen) continue;
+                    if (q.equals(form) || q.startsWith(form + " ")) { best = new String[] { o.getCode(), q.substring(form.length()).trim() }; bestLen = form.length(); }
+                }
+            }
+        }
+        return best;
+    }
+
     /** Every issue type code, active or not, so old cases are still counted. */
     @Transactional(readOnly = true)
     public Map<String, String> issueTypeLabels() {

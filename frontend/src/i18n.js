@@ -465,7 +465,14 @@ const AM = {
   'What was done? (the desk and admin are notified)': 'ምን ተደረገ? (ጠረጴዛውና አስተዳዳሪው ይነገራቸዋል)', 'What was done? (this is sent to the desk)': 'ምን ተደረገ? (ይህ ለጠረጴዛው ይላካል)',
   'Attach the paper or proof (optional)': 'ወረቀቱን ወይም ማስረጃውን ያያይዙ (አማራጭ)', 'Confirm resolved': 'መፈታቱን አረጋግጥ',
   'Court details (optional)': 'የፍርድ ቤት ዝርዝር (አማራጭ)', 'Court, case number, next hearing…': 'ፍርድ ቤት፣ የመዝገብ ቁጥር፣ ቀጣይ ቀጠሮ…', 'Mark as in court': 'በፍርድ ቤት እንዳለ ምልክት አድርግ',
+  'Which office’s work is this issue about?': 'ጉዳዩ የየትኛው ክፍል ሥራ ነው?',
+  'For example Human Resources for salary, transfer or employment; Finance and Budget for money matters.': 'ለምሳሌ ደመወዝ፣ ዝውውር ወይም ቅጥር ከሆነ ሰው ሀብት አስተዳደር፤ የገንዘብ ጉዳይ ከሆነ ሒሳብና በጀት።',
+  'After saving, send it to one of your departments from the case page.': 'ካስቀመጡ በኋላ ከጉዳዩ ገጽ ወደ አንዱ መምሪያዎ ይላኩት።',
+  'You can send it to a department below, or keep it with the desk for now.': 'ከታች ወደ መምሪያ መላክ ወይም ለአሁን በጠረጴዛው ላይ ማቆየት ይችላሉ።',
+  'ID card payment is not switched on': 'የመታወቂያ ካርድ ክፍያ አልበራም',
   'The admin is notified and must acknowledge it.': 'አስተዳዳሪው ይነገረዋል፤ ማረጋገጥም አለበት።',
+  'waiting for the administrator, Sera Askiyajie or Papas to acknowledge': 'አስተዳዳሪው፣ ሰራ አስኪያጅ ወይም ፓፓስ እንዲያረጋግጡ በመጠባበቅ ላይ',
+  'The administrator, Sera Askiyajie and Papas are notified; one of them acknowledges it.': 'አስተዳዳሪው፣ ሰራ አስኪያጅ እና ፓፓስ ይነገራቸዋል፤ ከእነርሱ አንዱ ያረጋግጣል።',
   'Discussion notes': 'የውይይት ማስታወሻ', 'No notes were written.': 'ምንም ማስታወሻ አልተጻፈም።', 'Letter issued': 'ደብዳቤ ተሰጥቷል', 'Letter not issued yet': 'ደብዳቤ ገና አልተሰጠም',
   'Undo': 'ቀልብስ', 'Mark as issued': 'እንደተሰጠ ምልክት አድርግ', 'History': 'ታሪክ', 'Add a note to the history…': 'በታሪኩ ላይ ማስታወሻ ጨምር…', 'Add note': 'ማስታወሻ ጨምር',
   'Reported by': 'ያቀረቡት', 'Who it is about': 'ጉዳዩ ስለ ማን ነው', 'No one in particular. This is a request or general matter.': 'የተለየ ሰው የለም። ይህ ጥያቄ ወይም አጠቃላይ ጉዳይ ነው።',
@@ -775,7 +782,18 @@ const AM = {
 }
 
 const CATEGORY_AM = { HR: 'ሰው ሀብት', Finance: 'ፋይናንስ', Management: 'አስተዳደር', Court: 'ፍርድ ቤት', Unclear: 'ገና ግልጽ ያልሆነ' }
-const cat = k => CATEGORY_AM[k] || k
+/** An issue-type name to put after the possessive የ ("የሰው ሀብት ጉዳይ"): a name that already starts with የ loses it. */
+const cat = k => { const v = AM[k] || CATEGORY_AM[k] || k; return v.startsWith('የ') ? v.slice(1) : v }
+/** Issue-type names come from Settings; their Amharic names are learned when the lists load, so server texts that name them translate. */
+export const learnName = (en, am) => { if (en && am && !AM[en]) AM[en] = am }
+/** A person or office named in a server text: "the administrator", "QA Sera (Sera Askiyajie)", a department name. */
+const who = x => {
+  const r = String(x).match(/^(.+?) \((Sera Askiyajie|Papas, final decision|Papas)\)$/)
+  if (r) return `${r[1]} (${r[2] === 'Sera Askiyajie' ? AM['Sera Askiyajie'] : 'ፓፓስ' + (r[2] !== 'Papas' ? '፣ የመጨረሻ ውሳኔ' : '')})`
+  if (x === 'the administrator' || x === 'The administrator') return 'አስተዳዳሪው'
+  if (x === 'Papas') return 'ፓፓስ'
+  return dn(x)
+}
 /** Department names are typed by the admin; the standard ones have an Amharic name. */
 const dn = n => String(n).split(', ').map(x => AM[x] || x).join('፣ ')
 
@@ -848,16 +866,57 @@ const PATTERNS = [
   [/^Remove “(.*)”\?$/, m => `“${m[1]}” ይወገድ?`],
   [/^New password for (.*) \(min 8 characters\):$/, m => `ለ${m[1]} አዲስ የይለፍ ቃል (ቢያንስ 8 ቁምፊዎች)፦`],
   // messages written by the server
-  [/^New (HR|Finance|Management|Court|Unclear) issue for (.+)$/, m => `ለ${dn(m[2])} አዲስ የ${cat(m[1])} ጉዳይ`],
+  // Activity entries written by the server (case page → Activity)
+  [/^(.+?) issue sent to Sera Askiyajie, who will choose the department\.(?: (Reception|The desk) suggested (.+?))?(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ ወደ ${AM['Sera Askiyajie']} ተልኳል፤ መምሪያውን እርሳቸው ይመርጣሉ።${m[2] ? ` ${m[2] === 'Reception' ? 'እንግዳ ተቀባይ' : 'ዴስኩ'} ${dn(m[3])}ን ጠቁሟል።` : ''}${m[4] ? ' ' + m[4] : ''}`],
+  [/^Appointment on (\d{4}-\d\d-\d\d), spot (\d+)$/, m => `ቀጠሮ በ${m[1]}፣ የቦታ ቁጥር ${m[2]}`],
+  [/^Marked URGENT by (.+?): served before the others$/, m => `በ${who(m[1])} አስቸኳይ ተደርጓል፦ ከሌሎቹ በፊት ይስተናገዳል`],
+  [/^No longer urgent: served in order$/, () => 'ከእንግዲህ አስቸኳይ አይደለም፦ በተራው ይስተናገዳል'],
+  [/^Weight changed from (\d+) to (\d+) by (.+)$/, m => `ክብደቱ ከ${m[1]} ወደ ${m[2]} በ${who(m[3])} ተቀይሯል`],
+  [/^Case number sent by (email and text message|email|text message)$/, m => `የጉዳይ ቁጥሩ በ${{ 'email and text message': 'ኢሜይልና በጽሑፍ መልእክት', email: 'ኢሜይል', 'text message': 'ጽሑፍ መልእክት' }[m[1]]} ተልኳል`],
+  [/^Case number could not be sent to everyone \((\d+) of (\d+)\)$/, m => `የጉዳይ ቁጥሩ ለሁሉም አልተላከም (ከ${m[2]} ውስጥ ${m[1]})`],
+  [/^Announcement: (.+?) \(sent\)$/, m => `ማስታወቂያ፦ ${tr(m[1])} (ተልኳል)`],
+  [/^Announcement: (.+?) \(reached (\d+) of (\d+)\)$/, m => `ማስታወቂያ፦ ${tr(m[1])} (ከ${m[3]} ውስጥ ${m[2]} ደርሷል)`],
+  [/^Escalated to the administrator: (.+?) has not solved this issue, (\d+) days? after the date(?: \(reminder (\d+)\))?\.$/, m => `ወደ አስተዳዳሪው ከፍ ብሏል፦ ${dn(m[1])} ይህን ጉዳይ ከቀኑ ${m[2]} ቀን በኋላም አልፈታውም${m[3] ? ` (ማሳሰቢያ ${m[3]})` : ''}።`],
+  [/^Escalated to the (.+?) sub-city office: (.+?) has not solved this issue, (\d+) days? after the date(?: \(reminder (\d+)\))?\.$/, m => `ወደ ${dn(m[1])} ክፍለ ከተማ ጽ/ቤት ከፍ ብሏል፦ ${dn(m[2])} ይህን ጉዳይ ከቀኑ ${m[3]} ቀን በኋላም አልፈታውም${m[4] ? ` (ማሳሰቢያ ${m[4]})` : ''}።`],
+  [/^(.+?) issue set aside\. Waiting for: ([\s\S]+)$/, m => `የ${cat(m[1])} ጉዳይ ለጊዜው ቆሟል። የሚጠበቀው፦ ${m[2]}`],
+  [/^(.+?) issue is back in the line$/, m => `የ${cat(m[1])} ጉዳይ ወደ ተራው ተመልሷል`],
+  [/^(.+?) issue passed up to (Sera Askiyajie|Papas)\. ([\s\S]*)$/, m => `የ${cat(m[1])} ጉዳይ ወደ ${m[2] === 'Papas' ? 'ፓፓስ' : AM['Sera Askiyajie']} ከፍ ብሏል። ${m[3]}`],
+  [/^(.+?) issue: (.+?) sent its result to Sera Askiyajie\. ([\s\S]*)$/, m => `የ${cat(m[1])} ጉዳይ፦ ${dn(m[2])} ውጤቱን ለ${AM['Sera Askiyajie']} ልኳል። ${m[3]}`],
+  [/^(.+?) issue opened again by (.+?)\. ([\s\S]*)$/, m => `የ${cat(m[1])} ጉዳይ በ${who(m[2])} እንደገና ተከፍቷል። ${m[3]}`],
+  [/^Submitted by the (.+?) sub-city for review$/, m => `በ${dn(m[1])} ክፍለ ከተማ ለግምገማ ቀርቧል`],
+  [/^Sent to the diocese by the (.+?) sub-city for review$/, m => `በ${dn(m[1])} ክፍለ ከተማ ለግምገማ ወደ ሀገረ ስብከቱ ተልኳል`],
+  [/^Accepted by (.+?)(?:\. ([\s\S]*))?$/, m => `በ${m[1]} ተቀባይነት አግኝቷል${m[2] ? '። ' + m[2] : ''}`],
+  [/^Returned to the sub-city by (.+?)(?:\. ([\s\S]*))?$/, m => `በ${m[1]} ወደ ክፍለ ከተማው ተመልሷል${m[2] ? '። ' + m[2] : ''}`],
+  [/^Solved by the (.+?) sub-city and shared with the diocese\. ([\s\S]*)$/, m => `በ${dn(m[1])} ክፍለ ከተማ ተፈቶ ለሀገረ ስብከቱ ተገልጿል። ${m[2]}`],
+  [/^Sent to the (.+?) sub-city\. ([\s\S]*)$/, m => `ወደ ${dn(m[1])} ክፍለ ከተማ ተልኳል። ${m[2]}`],
+  [/^Solution from the (.+?) sub-city: ([\s\S]*)$/, m => `ከ${dn(m[1])} ክፍለ ከተማ የመጣ መፍትሔ፦ ${m[2]}`],
+  [/^Sub-city referral closed$/, () => 'የክፍለ ከተማ ጉዳዩ ተዘግቷል'],
+  [/^Letter issued$/, () => 'ደብዳቤ ተሰጥቷል'],
+  [/^Letter marked as not issued$/, () => 'ደብዳቤ እንዳልተሰጠ ተመዝግቧል'],
+  [/^Sub-case added: (.+?)(?: — ([\s\S]*))?$/, m => `ንዑስ ጉዳይ ታክሏል፦ ${AM[m[1]] || m[1]}${m[2] ? ' — ' + m[2] : ''}`],
+  [/^Linked to case (\S+)$/, m => `ከጉዳይ ${m[1]} ጋር ተያይዟል`],
+  [/^Link removed to case (\S+)$/, m => `ከጉዳይ ${m[1]} ጋር ያለው ትስስር ተወግዷል`],
+  [/^Document needed: ([\s\S]+)$/, m => `የሚያስፈልግ ሰነድ፦ ${m[1]}`],
+  [/^Document received: ([\s\S]+)$/, m => `የደረሰ ሰነድ፦ ${m[1]}`],
+  [/^A committee was asked to look into this(?: \((.+?)\))?\. ([\s\S]*)$/, m => `ኮሚቴ ጉዳዩን እንዲያጣራ ተጠይቋል${m[1] ? ` (${m[1]})` : ''}። ${m[2]}`],
+  [/^Committee report: ([\s\S]*)$/, m => `የኮሚቴ ሪፖርት፦ ${m[1]}`],
+  [/^Investigation closed$/, () => 'ማጣራቱ ተዘግቷል'],
+  [/^Comment sent to the church: ([\s\S]*)$/, m => `ለቤተ ክርስቲያኑ የተላከ አስተያየት፦ ${m[1]}`],
+  [/^The church replied: ([\s\S]*)$/, m => `ቤተ ክርስቲያኑ መልስ ሰጥቷል፦ ${m[1]}`],
+  [/^Decision \(the church agreed\): ([\s\S]*)$/, m => `ውሳኔ (ቤተ ክርስቲያኑ ተስማምቷል)፦ ${m[1]}`],
+  [/^Decision \(the church did NOT agree\): ([\s\S]*)$/, m => `ውሳኔ (ቤተ ክርስቲያኑ አልተስማማም)፦ ${m[1]}`],
+  [/^The status was checked on the public page \(confirmed by (Telegram|email|phone)\)$/, m => `ሁኔታው በሕዝብ ገጹ ታይቷል (በ${{ Telegram: 'ቴሌግራም', email: 'ኢሜይል', phone: 'ስልክ' }[m[1]]} ተረጋግጧል)`],
+  [/^New (.+?) issue for (.+)$/, m => `ለ${dn(m[2])} አዲስ የ${cat(m[1])} ጉዳይ`],
   [/^Case (\S+) fully resolved$/, m => `ጉዳይ ${m[1]} ሙሉ በሙሉ ተፈቷል`],
   [/^Case (\S+) is in court$/, m => `ጉዳይ ${m[1]} በፍርድ ቤት ነው`],
   [/^Court case (\S+) acknowledged$/, m => `የፍርድ ቤት ጉዳይ ${m[1]} ተረጋግጧል`],
   [/^Acknowledged by (.+)$/, m => `በ${m[1]} ተረጋግጧል`],
   [/^Needs your acknowledgment · (.+)$/, m => `የእርስዎን ማረጋገጫ ይፈልጋል · ${m[1]}`],
+  [/^Needs acknowledgment by the administrator, Sera Askiyajie or Papas · (.+)$/, m => `የአስተዳዳሪው፣ የሰራ አስኪያጅ ወይም የፓፓስ ማረጋገጫ ይፈልጋል · ${m[1]}`],
   [/^Case (\S+) · (.+?)(?: — (.*))?$/, m => `ጉዳይ ${m[1]} · ${m[2]}${m[3] ? ' — ' + m[3] : ''}`],
-  [/^(HR|Finance|Management|Court|Unclear) issue sent to (.+?)(?:\. Person asked to come back on (\d{4}-\d\d-\d\d))?(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ ወደ ${dn(m[2])} ተልኳል${m[3] ? '። ሰውየው በ' + m[3] + ' እንዲመለሱ ተጠይቀዋል' : ''}${m[4] ? '። ' + m[4] : ''}`],
-  [/^(HR|Finance|Management|Court|Unclear) issue resolved by (.+?)(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ በ${dn(m[2])} ተፈቷል${m[3] ? '። ' + m[3] : ''}`],
-  [/^(HR|Finance|Management|Court|Unclear) issue taken to court(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ ወደ ፍርድ ቤት ተወስዷል${m[2] ? '። ' + m[2] : ''}`],
+  [/^(.+?) issue sent to (.+?)(?:\. Person asked to come back on (\d{4}-\d\d-\d\d))?(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ ወደ ${dn(m[2])} ተልኳል${m[3] ? '። ሰውየው በ' + m[3] + ' እንዲመለሱ ተጠይቀዋል' : ''}${m[4] ? '። ' + m[4] : ''}`],
+  [/^(.+?) issue resolved by (.+?)(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ በ${who(m[2])} ተፈቷል${m[3] ? '። ' + m[3] : ''}`],
+  [/^(.+?) issue taken to court(?:\. ([\s\S]*))?$/, m => `የ${cat(m[1])} ጉዳይ ወደ ፍርድ ቤት ተወስዷል${m[2] ? '። ' + m[2] : ''}`],
   [/^Court case acknowledged by (.+)$/, m => `የፍርድ ቤት ጉዳይ በ${m[1]} ተረጋግጧል`],
   [/^File added: (.+?)(?: \(to issue (\d+)\))?$/, m => `ፋይል ተጨምሯል፦ ${m[1]}${m[2] ? ' (ወደ ጉዳይ ' + m[2] + ')' : ''}`],
   [/^File removed: (.+)$/, m => `ፋይል ተወግዷል፦ ${m[1]}`],

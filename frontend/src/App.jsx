@@ -298,7 +298,7 @@ export default function App() {
         {current === 'subinbox' && <Notifications channel="SUBCITY" onOpen={id => openCase(id)} onChanged={refreshUnread} />}
         {current === 'audit' && <AuditLog />}
         {current === 'churches' && <Churches me={user} />}
-        {current === 'cashier' && <Cashier me={user} />}
+        {current === 'cashier' && <Cashier me={user} enabled={features.idpay} />}
         {current === 'hr' && <Hr me={user} features={features} focus={focusEmp} onFocusDone={() => { setFocusEmp(null); history.replaceState(null, '', location.pathname) }} onSeeCases={seeAll} onOpenCase={id => openCase(id)} />}
         {current === 'departments' && <Departments me={user} />}
         {current === 'substaff' && <SubCityStaff />}

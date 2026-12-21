@@ -74,6 +74,14 @@ function Ask({ c, onDone, setErr }) {
   )
 }
 
+/** "Issue 1 · Human Resources", in the screen's language, for the issue a comment is about. */
+const issueName = (c, q) => {
+  const k = q.issueId ? (c.issues || []).findIndex(i => i.id === q.issueId) : -1
+  if (k < 0) return q.issueLabel
+  const cat = c.issues[k].category
+  return t('Issue') + ' ' + (k + 1) + ' · ' + t(CATEGORY[cat]?.label || cat)
+}
+
 function Inquiry({ q, c, me, canReply, onDone, setErr }) {
   const [finding, setFinding] = useState('')
   const [files, setFiles] = useState([])
@@ -104,7 +112,7 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
     <div className={'inq ' + st.cls}>
       <div className="inqhead">
         <span className={'badge ' + st.cls}>{t(st.label)}</span>
-        <small>{q.issueLabel || t('The whole case')}{q.departmentName ? ' · ' + q.departmentName : ''}</small>
+        <small>{issueName(c, q) || t('The whole case')}{q.departmentName ? ' · ' + q.departmentName : ''}</small>
       </div>
       <div className="inqstep">
         <b>{t('Comment sent to the church')}</b>
@@ -156,7 +164,9 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
 export default function ChurchLoop({ c, me, onChanged, setErr }) {
   const [list, setList] = useState(null)
   const canAsk = ['ADMIN', 'OFFICER', 'RECEPTION', 'DEPARTMENT', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
-  const canReply = ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  // the diocese desk and the sub-city office record any reply; department staff record replies to the comments their own department sent
+  const canReply = q => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(me.role)
+    || (me.role === 'DEPARTMENT' && (q.askedBy === me.username || (me.departmentId != null && q.departmentId === me.departmentId)))
   const load = () => api(`/cases/${c.id}/inquiries`).then(setList).catch(x => setErr(x.message))
   useEffect(() => { load() }, [c.id]) // eslint-disable-line react-hooks/exhaustive-deps
   const done = () => { load(); onChanged && onChanged() }
@@ -165,7 +175,7 @@ export default function ChurchLoop({ c, me, onChanged, setErr }) {
     <div className="card" id="church-loop">
       <h2>{t('Comments to the church')} <span className="count">{list.length}</span></h2>
       <p className="hint">{t('Send a comment to the church. When the church replies, record what they found and attach their letter. The administrator then discusses it and decides.')}</p>
-      {list.map(q => <Inquiry key={q.id} q={q} c={c} me={me} canReply={canReply} onDone={done} setErr={setErr} />)}
+      {list.map(q => <Inquiry key={q.id} q={q} c={c} me={me} canReply={canReply(q)} onDone={done} setErr={setErr} />)}
       {canAsk && <Ask c={c} onDone={done} setErr={setErr} />}
     </div>
   )

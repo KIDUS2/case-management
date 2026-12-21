@@ -55,7 +55,7 @@ export const FLOW = { seraFinal: true, perm: { resolve: {} } }
 export const isStaff = role => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 export const isDiocese = role => ['ADMIN', 'OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
 
-import { t, locale, getLang } from './i18n.js'
+import { t, locale, getLang, learnName } from './i18n.js'
 import { isEC, ecText } from './ethcal.js'
 const TZ = 'Africa/Addis_Ababa'
 const isAm = () => getLang() === 'am'
@@ -110,6 +110,7 @@ export function applyOptions(o) {
   const name = x => (am && x.labelAm ? x.labelAm : x.label)
   Object.keys(catStore).forEach(k => delete catStore[k])
   o.issueTypes.forEach(x => { catStore[x.code] = { label: name(x), icon: '', active: x.active } })
+  o.issueTypes.forEach(x => learnName(x.label, x.labelAm))   // server texts name issue types in English: "Human Resources issue resolved…"
   SUB_CITIES.length = 0
   o.subCities.filter(x => x.active).forEach(x => SUB_CITIES.push(x.code))
   if (o.workingStatuses?.length) {

@@ -9,7 +9,7 @@ import { printIdSlip } from '../idslip.js'
 const person = b => ({ fullName: b.personName, employeeId: b.employeeId, churchName: '' })
 
 /** The teller's window. The service officer made the bill; the person comes here, pays, and leaves with a receipt. */
-export default function Cashier({ me }) {
+export default function Cashier({ me, enabled }) {
   const [tab, setTab] = useState('PENDING')
   const [list, setList] = useState(null)
   const [q, setQ] = useState('')
@@ -19,7 +19,8 @@ export default function Cashier({ me }) {
   const [pay, setPay] = useState({ method: 'CASH', reference: '', payerName: '', paidOn: todayStr(), note: '' })
   const [busy, setBusy] = useState(false)
   const [v, setV] = useState(0)
-  useEffect(() => { api('/idcard/bills?status=' + tab).then(d => { setList(d); setErr('') }).catch(e => setErr(e.message)) }, [tab, v])
+  // ask for bills only once ID card payment is known to be switched on (otherwise the server answers 404)
+  useEffect(() => { if (!enabled) return; api('/idcard/bills?status=' + tab).then(d => { setList(d); setErr('') }).catch(e => setErr(e.message)) }, [tab, v, enabled])
   const shown = useMemo(() => {
     const k = q.trim().toLowerCase()
     return (list || []).filter(b => !k || [b.code, b.personName, b.employeeId, b.reference].some(x => String(x || '').toLowerCase().includes(k)))
@@ -34,6 +35,12 @@ export default function Cashier({ me }) {
       if (fresh) await printIdSlip('receipt', fresh, person(fresh))
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
+  if (enabled === false) return (
+    <>
+      <div className="head"><div><h1>{t('Cashier')}</h1></div></div>
+      <p className="empty">{t('ID card payment is not switched on')}</p>
+    </>
+  )
   return (
     <>
       <div className="head"><div><h1>{t('Cashier')}</h1>

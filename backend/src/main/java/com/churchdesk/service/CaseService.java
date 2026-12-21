@@ -416,6 +416,20 @@ public class CaseService {
         // an ID or phone may be typed with spaces or dashes: "0123 4567", "+251 91-1"
         String compact = q.replaceAll("[\\s-]", "");
         String digits = compact.matches("\\+?\\d{3,}") ? "%" + compact + "%" : "%@@no-digits@@%";
+        // staff often type the title first ("ቀሲስ ቴዎድሮስ"): search the name without it, people with that title first
+        String[] title = options.splitTitle(q);
+        if (title != null) {
+            String rest = title[1];
+            List<Person> found = rest.isEmpty() ? persons.withTitle(title[0], PageRequest.of(0, 6))
+                    : persons.search("%" + rest + "%", "%@@no-digits@@%", PageRequest.of(0, 20));
+            List<Person> sorted = new java.util.ArrayList<>(found);
+            sorted.sort(java.util.Comparator.comparing(p -> title[0].equals(p.getTitle()) ? 0 : 1));
+            List<Person> direct = persons.search(pattern, digits, PageRequest.of(0, 6));   // a name that only looks like a title ("Abba …" as a name)
+            java.util.LinkedHashMap<Long, Person> all = new java.util.LinkedHashMap<>();
+            for (Person p : sorted) all.putIfAbsent(p.getId(), p);
+            for (Person p : direct) all.putIfAbsent(p.getId(), p);
+            return all.values().stream().limit(6).map(this::toPerson).toList();
+        }
         return persons.search(pattern, digits, PageRequest.of(0, 6)).stream().map(this::toPerson).toList();
     }
 

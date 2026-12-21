@@ -21,6 +21,11 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     Page<Notification> search(@Param("uid") Long userId, @Param("ch") String channel, @Param("unread") boolean unreadOnly,
                               @Param("from") Instant from, @Param("to") Instant to, Pageable pageable);
 
+    /** Once a court case is acknowledged, the "is in court" alerts of that case are done for everyone. */
+    @Modifying(clearAutomatically = true)
+    @Query("update Notification n set n.readAt = :now where n.caseId = :cid and n.type = 'COURT' and n.title like '% is in court' and n.readAt is null")
+    int markCourtAlertsRead(@Param("cid") Long caseId, @Param("now") Instant now);
+
     @Modifying(clearAutomatically = true)
     @Query("update Notification n set n.readAt = :now where n.userId = :uid and n.readAt is null")
     int markAllRead(@Param("uid") Long userId, @Param("now") Instant now);

@@ -241,7 +241,13 @@ public class CaseFlowService {
         Department d = departments.findById(departmentId).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Department not found"));
         assertDepartmentFits(c, d);
         sendOnwards(c, i, d, returnOn, note, actor);
-        if (returnOn != null && i.getDepartment() != null) sms.sendCaseNumber(c, actor.getUsername());
+        // the person already has the case number from registration: now they are told only the appointment day
+        if (returnOn != null && i.getDepartment() != null) {
+            try {
+                sms.sendNotice(c, actor.getUsername(), null, new SmsService.Notice("የቀጠሮ ቀን", "Appointment day",
+                        "ለጉዳይ ቁጥር {code} ቀጠሮዎ {date} ነው። እባክዎ በዚያ ቀን ይምጡ።", "Your appointment for case {code} is on {date}. Please come on that day.", returnOn));
+            } catch (Exception ignored) { /* a message that cannot be sent never stops the referral */ }
+        }
     }
 
     @Transactional
@@ -468,8 +474,10 @@ public class CaseFlowService {
 
     /** How a person is named in an alert: by office, not just "the administrator". */
     private static String whoIs(AppUser a) {
-        return switch (a.getRole()) { case SERA_ASKIYAJIE -> "Sera Askiyajie"; case PAPAS -> "Papas"; default -> "The administrator"; };
+        return switch (a.getRole()) { case SERA_ASKIYAJIE -> "Sera Askiyajie"; case PAPAS -> "Papas"; default -> "the administrator"; };
     }
+    /** The same, at the start of a sentence. */
+    private static String whoIsAtStart(AppUser a) { String w = whoIs(a); return Character.toUpperCase(w.charAt(0)) + w.substring(1); }
 
     /** Only the administrator, Sera Askiyajie and Papas decide what jumps the queue. */
     @Transactional
@@ -486,19 +494,19 @@ public class CaseFlowService {
                 urgent ? "Marked URGENT by " + whoIs(actor) + ": served before the others" : "No longer urgent: served in order", actor.getUsername()));
         if (urgent && i.getDepartment() != null)
             notifier.send(users.findByDepartmentIdAndActiveTrue(i.getDepartment().getId()), "URGENT", "Urgent · case " + code(c),
-                    whoIs(actor) + " marked this " + label(i.getCategory()) + " issue urgent. Serve it first.", c.getId(), c.getCode(), actor.getUsername());
+                    whoIsAtStart(actor) + " marked this " + label(i.getCategory()) + " issue urgent. Serve it first.", c.getId(), c.getCode(), actor.getUsername());
     }
 
     /** Only the administrator decides how much time an issue takes; heavier issues are served first. */
     @Transactional
     public void setWeight(Long caseId, Long issueId, int weight, AppUser actor) {
-        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator can change the weight of an issue");
+        if (!actor.getRole().hasFullAccess()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the administrator, Sera Askiyajie or Papas can change the weight of an issue");
         if (weight < WeightService.MIN || weight > WeightService.MAX) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The weight must be between " + WeightService.MIN + " and " + WeightService.MAX);
         ChurchCase c = load(caseId);
         CaseIssue i = issue(c, issueId);
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
         if (i.getWeight() == weight) return;
-        events.save(new CaseEvent(c.getId(), i.getId(), EventType.NOTE, "Weight changed from " + i.getWeight() + " to " + weight + " by the administrator", actor.getUsername()));
+        events.save(new CaseEvent(c.getId(), i.getId(), EventType.NOTE, "Weight changed from " + i.getWeight() + " to " + weight + " by " + whoIs(actor), actor.getUsername()));
         i.setWeight(weight);
     }
 
@@ -515,11 +523,19 @@ public class CaseFlowService {
         refreshStatus(c);
         events.save(new CaseEvent(c.getId(), i.getId(), EventType.COURT,
                 label(i.getCategory()) + " issue taken to court" + (blankToNull(note) == null ? "" : ". " + note.trim()), actor.getUsername()));
-        notifier.send(users.findByRoleAndActiveTrue(Role.ADMIN), "COURT", "Case " + code(c) + " is in court",
-                "Needs your acknowledgment · " + complainant(c), c.getId(), c.getCode(), actor.getUsername());
+        // everyone who can acknowledge it is told: the administrator, Sera Askiyajie and Papas
+        notifier.send(courtAcknowledgers(), "COURT", "Case " + code(c) + " is in court",
+                "Needs acknowledgment by the administrator, Sera Askiyajie or Papas · " + complainant(c), c.getId(), c.getCode(), actor.getUsername());
     }
 
-    /** The Addis Ababa diocese admin confirms they know about a court case. */
+    private List<AppUser> courtAcknowledgers() {
+        List<AppUser> who = new ArrayList<>(users.findByRoleAndActiveTrue(Role.ADMIN));
+        who.addAll(users.findByRoleAndActiveTrue(Role.SERA_ASKIYAJIE));
+        who.addAll(users.findByRoleAndActiveTrue(Role.PAPAS));
+        return who;
+    }
+
+    /** The administrator, Sera Askiyajie or Papas confirms they know about a court case. */
     @Transactional
     public void acknowledgeCourt(Long caseId, Long issueId, AppUser actor) {
         ChurchCase c = load(caseId);
@@ -530,8 +546,12 @@ public class CaseFlowService {
         i.setCourtAckAt(Instant.now());
         i.setCourtAckBy(actor.getUsername());
         events.save(new CaseEvent(c.getId(), i.getId(), EventType.COURT_ACK, "Court case acknowledged by " + actor.getFullName(), actor.getUsername()));
-        users.findByUsername(c.getCreatedBy()).ifPresent(u -> notifier.send(List.of(u), "COURT", "Court case " + code(c) + " acknowledged",
-                "Acknowledged by " + actor.getFullName(), c.getId(), c.getCode(), actor.getUsername()));
+        notifier.closeCourtAlerts(c.getId());
+        // the person who registered it and the others who could acknowledge it are told it is done
+        List<AppUser> who = courtAcknowledgers();
+        users.findByUsername(c.getCreatedBy()).ifPresent(who::add);
+        notifier.send(who, "COURT", "Court case " + code(c) + " acknowledged",
+                "Acknowledged by " + actor.getFullName(), c.getId(), c.getCode(), actor.getUsername());
     }
 
     /** The person came back to the door: they are no longer "expected". */

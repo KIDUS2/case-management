@@ -23,6 +23,10 @@ public class NotificationService {
     private final NotificationRepository repo;
     public NotificationService(NotificationRepository repo) { this.repo = repo; }
 
+    /** The "is in court" alerts of this case no longer wait for anyone. */
+    @Transactional
+    public void closeCourtAlerts(Long caseId) { repo.markCourtAlertsRead(caseId, java.time.Instant.now()); }
+
     /** One notification per person, even if they are listed more than once (for example admin and case creator). */
     @Transactional
     public void send(Collection<AppUser> recipients, String type, String title, String body, Long caseId, String caseCode, String exceptUsername) {

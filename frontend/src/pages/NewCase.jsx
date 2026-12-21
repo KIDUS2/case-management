@@ -396,12 +396,15 @@ export default function NewCase({ me, onCreated, onQueued, goChurches }) {
         {issues.map((it, i) => (
           <div className="issue" key={i}>
             <div className="top"><b>{t('Issue {n}', { n: i + 1 })}</b>{issues.length > 1 && <button type="button" className="btn x" onClick={() => setIssues(l => l.filter((_, k) => k !== i))}>Remove</button>}</div>
+            {!charity && <label>{t('Which office’s work is this issue about?')}</label>}
             {!charity && <select value={it.category} onChange={e => setIssue(i, { category: e.target.value })}>
               {catOptions().filter(([k]) => k !== 'CHARITY').map(([k, v]) => <option key={k} value={k}>{v.icon} {v.label}</option>)}
             </select>}
-            {!charity && <small className="muted" style={{ display: 'block', margin: '-4px 0 8px' }}>{t('Choose what the issue is about. The office that handles it is chosen below.')}</small>}
+            {!charity && <small className="muted" style={{ display: 'block', margin: '-4px 0 8px' }}>{t('For example Human Resources for salary, transfer or employment; Finance and Budget for money matters.')}{' '}{
+              sub ? t('After saving, send it to one of your departments from the case page.')
+                : FLOW.seraFinal && !boss ? t('This issue goes to Sera Askiyajie, who chooses the department.')
+                : departments.length > 0 ? t('You can send it to a department below, or keep it with the desk for now.') : ''}</small>}
             <textarea data-pk={'issue' + i} rows={3} placeholder={charity ? t('What help does the person need?') : t('Describe the cause (optional)')} value={it.description} maxLength={4000} onChange={e => setIssue(i, { description: e.target.value })} />
-            {!sub && FLOW.seraFinal && !boss && !charity && <small className="muted" style={{ display: 'block', margin: '8px 0 0' }}>{t('This issue goes to Sera Askiyajie, who chooses the department.')}</small>}
             {!sub && (!FLOW.seraFinal || boss) && departments.length > 0 && (
               <div className="grid" style={{ marginTop: 8 }}>
                 <div><label>Send to a department now? (optional)</label>

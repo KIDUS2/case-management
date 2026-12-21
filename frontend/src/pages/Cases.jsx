@@ -492,7 +492,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         )}
         {i.courtAt && (
           <div className="courtbox">{t('In court since {d} ·', { d: fmtDate(i.courtAt) })}{' '}
-            {i.courtAckAt ? <b>{t('acknowledged by @{u}', { u: i.courtAckBy })}</b> : <b className="warn">waiting for the admin to acknowledge</b>}
+            {i.courtAckAt ? <b>{t('acknowledged by @{u}', { u: i.courtAckBy })}</b> : <b className="warn">{t('waiting for the administrator, Sera Askiyajie or Papas to acknowledge')}</b>}
             {!ro && isFull(me.role) && !i.courtAckAt && <> <button className="btn sm gold" style={{ margin: '0 0 0 8px' }} disabled={busy} onClick={() => run('acknowledge')}>Acknowledge</button></>}
           </div>
         )}
@@ -598,7 +598,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
             <textarea rows={2} autoFocus value={note} maxLength={4000} onChange={e => setNote(e.target.value)} placeholder="Court, case number, next hearing…" />
             <div className="iact"><button className="btn court sm" disabled={busy} onClick={() => run('court', { note })}>{busy ? 'Saving…' : 'Mark as in court'}</button>
               <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
-            <small>The admin is notified and must acknowledge it.</small>
+            <small>{t('The administrator, Sera Askiyajie and Papas are notified; one of them acknowledges it.')}</small>
           </div>
         )}
       </div>
@@ -956,7 +956,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
               {desk && <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setLetter(!c.letterIssued)}>{c.letterIssued ? 'Undo' : 'Mark as issued'}</button>}
               <small style={{ marginTop: 12 }}>{t('Registered {d} by @{u}', { d: fmtDate(c.createdAt), u: c.createdBy })}</small>
             </div>
-            {me.role !== 'SUBCITY' && <ChurchLoop c={c} me={me} setErr={setErr} onChanged={() => api('/cases/' + c.id).then(setC).catch(() => {})} />}
+            {<ChurchLoop c={c} me={me} setErr={setErr} onChanged={() => api('/cases/' + c.id).then(setC).catch(() => {})} />}
           </div>
           <div>
             <div className="card">
