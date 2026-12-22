@@ -350,6 +350,13 @@ public class CaseService {
     }
 
     /** 1 = next to be served in the department; 0 = not waiting in a queue. */
+    /** The codes (ABC-123) of up to 5 cases a department must serve before this issue; empty when it is its turn. */
+    private List<String> aheadCodes(CaseIssue i) {
+        if (i.getStatus() != IssueStatus.REFERRED || i.isHeld() || i.getDepartment() == null || i.getReferredAt() == null) return List.of();
+        return issueRepo.codesAhead(i.getDepartment().getId(), IssueStatus.REFERRED, i.getId(), i.getPriority(), i.getWeight(), i.getReferredAt(), PageRequest.of(0, 5))
+                .stream().map(com.churchdesk.util.EthCal::code).distinct().toList();
+    }
+
     private int queuePosition(CaseIssue i) {
         if (i.getStatus() != IssueStatus.REFERRED || i.isHeld() || i.getDepartment() == null || i.getReferredAt() == null) return 0;
         return 1 + (int) issueRepo.countAhead(i.getDepartment().getId(), IssueStatus.REFERRED, i.getId(), i.getPriority(), i.getWeight(), i.getReferredAt());
@@ -375,7 +382,7 @@ public class CaseService {
                 peopleIn(c, PartyRole.SUBJECT).stream().map(Person::getFullName).toList(),
                 who.isEmpty() ? "" : who.get(0).getChurch().getName(), i.getResolvedAt(), i.getResolvedBy(), i.getResolutionNote(),
                 i.getPriority(), Escalation.dueOn(i), Escalation.daysLate(i, today), i.getEscalationLevel(), queuePosition(i),
-                who.isEmpty() ? null : who.get(0).getChurch().getSubCity(), i.isHeld(), i.getHandlerLevel(), i.getWeight());
+                who.isEmpty() ? null : who.get(0).getChurch().getSubCity(), i.isHeld(), i.getHandlerLevel(), i.getWeight(), aheadCodes(i));
     }
 
     /** Issues a department passed up: Sera Askiyajie sees level 1, Papas level 2, the administrator both. */
@@ -588,7 +595,7 @@ public class CaseService {
                 i.getPriority(), Escalation.dueOn(i), Escalation.daysLate(i, Times.today()), i.getEscalationLevel(), queuePosition(i),
                 i.isHeld(), i.getHoldReason(), i.getHandlerLevel(), i.getWeight(),
                 resolver(i).map(AppUser::getFullName).orElse(null), resolver(i).map(u -> u.getRole().name()).orElse(null),
-                resolver(i).map(AppUser::isUnitHead).orElse(false))).toList();
+                resolver(i).map(AppUser::isUnitHead).orElse(false), aheadCodes(i))).toList();
         List<EventDto> events = eventRepo.findByCaseIdOrderByCreatedAtDescIdDesc(c.getId()).stream()
                 .map(e -> new EventDto(e.getId(), e.getIssueId(), e.getType(), e.getMessage(), e.getActor(), e.getCreatedAt())).toList();
         List<CaseFileDto> files = fileRepo.findByCaseIdOrderByUploadedAtDesc(c.getId()).stream()

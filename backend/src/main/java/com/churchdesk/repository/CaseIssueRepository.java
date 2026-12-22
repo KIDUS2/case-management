@@ -27,6 +27,13 @@ public interface CaseIssueRepository extends JpaRepository<CaseIssue, Long> {
     @Query("select i from CaseIssue i where i.department.id = :did and i.status in :statuses and i.referredAt >= :from and i.referredAt < :to order by case when i.held = true then 1 else 0 end, case when i.priority = 'URGENT' then 0 else 1 end, i.weight desc, i.referredAt asc, i.id asc")
     Page<CaseIssue> findQueueForDepartment(@Param("did") Long departmentId, @Param("statuses") Collection<IssueStatus> statuses, @Param("from") java.time.Instant from, @Param("to") java.time.Instant to, Pageable pageable);
 
+    /** The case codes of the referred issues of the same department that must be served before this one, first in line first. */
+    @Query("select c.code from CaseIssue i join i.churchCase c where i.department.id = :did and i.status = :ref and i.id <> :id and "
+            + "i.held = false and ((:mine = 'NORMAL' and i.priority = 'URGENT') or (i.priority = :mine and (i.weight > :w or (i.weight = :w and (i.referredAt < :at or (i.referredAt = :at and i.id < :id)))))) "
+            + "order by case when i.priority = 'URGENT' then 0 else 1 end, i.weight desc, i.referredAt asc, i.id asc")
+    List<String> codesAhead(@Param("did") Long departmentId, @Param("ref") IssueStatus referred, @Param("id") Long id,
+                            @Param("mine") String priority, @Param("w") int weight, @Param("at") java.time.Instant referredAt, Pageable pageable);
+
     /** How many referred issues of the same department must be served before this one. */
     @Query("select count(i) from CaseIssue i where i.department.id = :did and i.status = :ref and i.id <> :id and "
             + "i.held = false and ((:mine = 'NORMAL' and i.priority = 'URGENT') or (i.priority = :mine and (i.weight > :w or (i.weight = :w and (i.referredAt < :at or (i.referredAt = :at and i.id < :id))))))")

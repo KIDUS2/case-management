@@ -273,8 +273,12 @@ public class CaseFlowService {
         // departments serve in order; only the administrator or an officer may jump the queue (or mark an issue urgent)
         if (actor.getRole() == Role.DEPARTMENT && i.getDepartment() != null && i.getStatus() == IssueStatus.REFERRED && !i.isHeld()) {
             long ahead = issueRepo.countAhead(i.getDepartment().getId(), IssueStatus.REFERRED, i.getId(), i.getPriority(), i.getWeight(), i.getReferredAt());
-            if (ahead > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Serve the cases in order. " + ahead + (ahead == 1 ? " case is" : " cases are")
-                    + " ahead of this one in your queue. If this one cannot wait, ask the administrator to give it more weight or mark it urgent.");
+            if (ahead > 0) {
+                String codes = String.join(", ", issueRepo.codesAhead(i.getDepartment().getId(), IssueStatus.REFERRED, i.getId(), i.getPriority(), i.getWeight(), i.getReferredAt(),
+                        org.springframework.data.domain.PageRequest.of(0, 5)).stream().map(com.churchdesk.util.EthCal::code).distinct().toList());
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Serve the cases in order. " + (ahead == 1 ? "Finish case " + codes + " first." : "Finish these cases first: " + codes + (ahead > 5 ? " and " + (ahead - 5) + " more." : "."))
+                        + " If this one cannot wait, ask the administrator, Sera Askiyajie or Papas to mark it urgent.");
+            }
         }
         i.setStatus(IssueStatus.RESOLVED);
         i.setResolvedAt(Instant.now());

@@ -5,7 +5,7 @@ import { periodOf } from '../components/PeriodFilter.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload } from '../api.js'
 import { t } from '../i18n.js'
-import { FLOW } from '../ui.js'
+import { FLOW, aheadNote } from '../ui.js'
 import IssueFlags from '../components/IssueFlags.jsx'
 import { CATEGORY, ISSUE_STATUS, ago, dayDiff, fmtCode, fmtDay, initial, names } from '../ui.js'
 
@@ -127,7 +127,7 @@ export default function Inbox({ me, onOpen }) {
             )}
             <div className="iact">
               {it.status === 'REFERRED' && open !== it.issueId && !(me.role === 'OFFICER' && !(FLOW.perm.resolve || {})[me.role]) && (isDept && it.queuePosition > 1
-                ? <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>
+                ? <small className="muted">{aheadNote(it)}</small>
                 : <button className="btn ok sm" onClick={() => { setOpen(it.issueId); setNote(''); setPicked([]) }}>{it.handlerLevel === 2 || me.role === 'PAPAS' ? '' + t('Give the final decision') : '' + t('Finished')}</button>)}
               {it.status === 'REFERRED' && !it.held && (isDept ? it.handlerLevel === 0 : me.role === 'SERA_ASKIYAJIE') && <button className="btn ghost sm" onClick={() => { setAct({ id: it.issueId, kind: 'hold' }); setReason('') }}>{t('Set aside for now')}</button>}
               {it.held && (isDept || isBoss) && <button className="btn ghost sm" disabled={busy} onClick={() => putBack(it)}>▶ {t('Put back in line')}</button>}

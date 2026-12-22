@@ -1,5 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
-import { isFull, FLOW, receptionLocked } from '../ui.js'
+import { isFull, FLOW, receptionLocked, aheadNote } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
@@ -510,7 +510,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         )}
         <div className="iact">
           {canRefer && <button className="btn ghost sm" onClick={() => open('refer')}>{i.departmentId ? 'Send to another department' : 'Send to department'}</button>}
-          {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{t('Please finish the cases ahead of this one first. If one of them must wait, set it aside. Or ask the administrator to mark this one urgent.')}</small>}
+          {!done && !myTurn && me.role === 'DEPARTMENT' && i.departmentId === me.departmentId && <small className="muted">{aheadNote(i)}</small>}
           {canResolve && <button className="btn ok sm" onClick={() => open('resolve')}>{finalWord ? '' + t('Give the final decision') : '' + t('Mark as finished')}</button>}
           {canReopen && <button className="btn ghost sm" onClick={() => open('reopen')}>{t('Open this issue again')}</button>}
           {canForward && <button className="btn ghost sm" onClick={() => open('forward')}>{t('Send to another department')}</button>}

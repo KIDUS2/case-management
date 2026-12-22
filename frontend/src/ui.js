@@ -134,3 +134,14 @@ export const isFull = role => ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role
 
 /** True once any issue of the case has left the reception desk (sent on, passed up or finished); from then on reception only looks. */
 export const receptionLocked = (me, c) => me.role === 'RECEPTION' && (c.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)
+
+/** Tells a department which cases come before this one in its line, so it knows what to finish first. */
+export const aheadNote = i => {
+  const list = (i.aheadCodes || []).join(', ')
+  const more = (i.queuePosition || 1) - 1 - (i.aheadCodes || []).length
+  return (list
+    ? ((i.aheadCodes.length === 1 && more <= 0) ? t('Case {c} is ahead of this one in your line. Finish it first.', { c: list })
+      : t('These cases are ahead of this one in your line: {c}{m}. Finish them first.', { c: list, m: more > 0 ? t(' and {n} more', { n: more }) : '' }))
+    : t('Please finish the cases ahead of this one first.'))
+    + ' ' + t('If one of them must wait, set it aside. Or ask the administrator, Sera Askiyajie or Papas to mark this one urgent.')
+}
