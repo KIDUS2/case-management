@@ -472,6 +472,7 @@ const AM = {
   'ID card payment is not switched on': 'የመታወቂያ ካርድ ክፍያ አልበራም',
   'Case {c}': 'ጉዳይ {c}',
   'Suggest to Sera Askiyajie': 'ለሥራ አስኪያጁ ጠቁም',
+  'Set a new password for this person. They must choose their own at the next sign-in.': 'ለዚህ ሰው አዲስ የይለፍ ቃል ያስገቡ። በሚቀጥለው ሲገቡ የራሳቸውን መምረጥ አለባቸው።',
   'Work ready for your decision': 'ለውሳኔዎ የተዘጋጀ ሥራ',
   'Needs your final decision': 'የመጨረሻ ውሳኔዎን ይፈልጋል',
   'Verification code (hidden)': 'የማረጋገጫ ኮድ (የተደበቀ)',

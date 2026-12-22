@@ -49,6 +49,7 @@ export default function Announcements({ me }) {
   useEffect(load, [])
   useEffect(() => {
     setReach(null)
+    if (viewOnly) return   // only read what was sent: nothing to count
     if ((audience === 'CASE' || audience === 'CASES') && code.replace(/[^A-Za-z0-9]/g, '').length < 4) return
     const h = setTimeout(() => api(`/announcements/reach?audience=${audience}${audience === 'DATE' ? '&date=' + date : audience === 'ALL' ? '' : '&code=' + encodeURIComponent(code)}`).then(setReach).catch(() => {}), 300)
     return () => clearTimeout(h)

@@ -38,7 +38,7 @@ export default function Users({ me }) {
       if (r && r.id) setUsers(list => list.map(x => (x.id === r.id ? { ...x, ...r } : x))); else load()
     } catch (x) { setErr(x.message); load() }
   }
-  const reset = async u => { const p = await askText(t('New password for {n} (min 8 characters):', { n: u.fullName }), { title: 'Reset password', type: 'password', minLength: 8 }); if (p) patch(u, { password: p }) }
+  const reset = async u => { const p = await askText(t('New password for {n} (min 8 characters):', { n: u.fullName }), { title: t('Reset password'), type: 'password', minLength: 8 }); if (p) patch(u, { password: p }) }
   const setHead = async (u, head) => {
     setErr(''); setOk('')
     try { await api('/users/' + u.id + '/unit-head', { method: 'PUT', body: { head } }); load() } catch (x) { setErr(x.message) }
@@ -127,8 +127,8 @@ export default function Users({ me }) {
                 {departments.filter(d => d.active || d.id === u.departmentId).map(d => <option key={d.id} value={d.id}>{d.name}{d.subCity ? ' · ' + d.subCity : ''}</option>)}
               </select>
             )}
-            <button className="btn ghost sm" title="Edit details" onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>Details</button>
-            <button className="btn ghost sm" title="Reset password" onClick={() => reset(u)}></button>
+            <button className="btn ghost sm" title={t('Edit details')} onClick={() => setEdit({ id: u.id, fullName: u.fullName, jobTitle: u.jobTitle || '', phone: u.phone || '', email: u.email || '', canViewAll: u.canViewAll })}>{t('Details')}</button>
+            <button className="btn ghost sm" title={t('Set a new password for this person. They must choose their own at the next sign-in.')} onClick={() => reset(u)}>{t('Reset password')}</button>
             <button className={'btn ghost sm' + (u.active ? ' danger' : '')} disabled={u.username === me.username} onClick={() => patch(u, { active: !u.active })}>{u.active ? t('Stop service') : t('Restore service')}</button>
             <button className="btn ghost sm danger" disabled={u.username === me.username} title={t('Remove from the list. The records stay in the database.')} onClick={async () => { if (await askConfirm(t('Remove {n} from the list? They can no longer sign in. Their past work and records stay in the database.', { n: u.fullName }), { title: t('Delete user'), confirmText: t('Delete') })) { setErr(''); try { await api('/users/' + u.id, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } } }}>{t('Delete')}</button>
           </div>
