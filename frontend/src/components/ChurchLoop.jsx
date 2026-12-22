@@ -1,5 +1,5 @@
 import { previewFile, kindOf } from '../preview.js'
-import { isFull } from '../ui.js'
+import { isFull, receptionLocked } from '../ui.js'
 import Icon from './Icon.jsx'
 import { useEffect, useState } from 'react'
 import { api, upload, download } from '../api.js'
@@ -163,9 +163,10 @@ function Inquiry({ q, c, me, canReply, onDone, setErr }) {
 /** Department → church → administrator, with files at each step. */
 export default function ChurchLoop({ c, me, onChanged, setErr }) {
   const [list, setList] = useState(null)
-  const canAsk = ['ADMIN', 'OFFICER', 'RECEPTION', 'DEPARTMENT', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role)
+  const locked = receptionLocked(me, c)
+  const canAsk = ['ADMIN', 'OFFICER', 'RECEPTION', 'DEPARTMENT', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !locked
   // the diocese desk and the sub-city office record any reply; department staff record replies to the comments their own department sent
-  const canReply = q => ['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(me.role)
+  const canReply = q => (['ADMIN', 'OFFICER', 'RECEPTION', 'SERA_ASKIYAJIE', 'PAPAS', 'SUBCITY'].includes(me.role) && !locked)
     || (me.role === 'DEPARTMENT' && (q.askedBy === me.username || (me.departmentId != null && q.departmentId === me.departmentId)))
   const load = () => api(`/cases/${c.id}/inquiries`).then(setList).catch(x => setErr(x.message))
   useEffect(() => { load() }, [c.id]) // eslint-disable-line react-hooks/exhaustive-deps

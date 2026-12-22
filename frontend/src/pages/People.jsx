@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { ago, fmtCode, STATUS } from '../ui.js'
+import { ago, fmtCode, STATUS, titleName } from '../ui.js'
 
 const SIZE = 30
 
@@ -42,7 +42,7 @@ export default function People({ onOpen }) {
               <div key={p.id} style={{ borderTop: '1px solid var(--line)', padding: '10px 0' }}>
                 <div className="row" style={{ gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
                   <div className="avatar">{(p.fullName || '?')[0]}</div>
-                  <div className="grow" style={{ minWidth: 180 }}><b>{p.title ? p.title + ' ' : ''}{p.fullName}</b>
+                  <div className="grow" style={{ minWidth: 180 }}><b>{p.title ? (titleName(p.title) || p.title) + ' ' : ''}{p.fullName}</b>
                     <small style={{ display: 'block' }}>{p.church}{p.subCity ? ' · ' + p.subCity : ''}{p.phone ? ' · ' + p.phone : ''}{p.employeeId ? ' · ' + p.employeeId : ''}</small></div>
                   <button type="button" className="btn ghost sm" onClick={() => toggle(p)} aria-expanded={open === p.id}>{t('{n} case(s)', { n: p.cases })} {open === p.id ? '▴' : '▾'}</button>
                 </div>

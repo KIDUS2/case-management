@@ -131,3 +131,6 @@ export function applyOptions(o) {
 
 /** The administrator, Sera Askiyajie and Papas have full access. */
 export const isFull = role => ['ADMIN', 'SERA_ASKIYAJIE', 'PAPAS'].includes(role)
+
+/** True once any issue of the case has left the reception desk (sent on, passed up or finished); from then on reception only looks. */
+export const receptionLocked = (me, c) => me.role === 'RECEPTION' && (c.issues || []).some(i => i.status !== 'NEW' || i.handlerLevel > 0 || !!i.departmentId)

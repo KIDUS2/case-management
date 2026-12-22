@@ -99,7 +99,10 @@ public class AuditService {
     @Transactional(readOnly = true)
     public PageDto<AuditDto> search(String q, int page, int size) {
         String like = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
-        var r = repo.search(like, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
+        // case codes are shown as ABC-123 but some lines keep ABC123: find them written either way
+        String other = like.matches("[a-z0-9]{3}-[a-z0-9]{3}") ? like.replace("-", "")
+                : like.matches("[a-z0-9]{6}") ? like.substring(0, 3) + "-" + like.substring(3) : like;
+        var r = repo.search(like, other, PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 100)));
         return new PageDto<>(r.getContent().stream().map(a -> new AuditDto(a.getId(), a.getAt(), a.getUsername(), a.getAction(), a.getEntity(), a.getEntityId(), a.getDetail(), a.getIp())).toList(),
                 r.getTotalElements(), r.getNumber(), r.getSize());
     }

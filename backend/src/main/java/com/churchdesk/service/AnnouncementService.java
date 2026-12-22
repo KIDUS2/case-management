@@ -196,7 +196,7 @@ public class AnnouncementService {
         }
         String subject = !blank(in.subjectEn()).isEmpty() ? blank(in.subjectEn()) : blank(in.subjectAm());
         String who = switch (in.audience()) {
-            case "CASE" -> "Case " + list.get(0).getCode();
+            case "CASE" -> "Case " + com.churchdesk.util.EthCal.code(list.get(0).getCode());
             case "CASES" -> "Chosen cases (" + list.size() + ")";
             case "ALL" -> "Everyone with an open case";
             default -> "Appointments on " + in.date();

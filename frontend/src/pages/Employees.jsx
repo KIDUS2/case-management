@@ -51,7 +51,7 @@ function AuthImg({ path, alt, fallback, version }) {
   return src ? <img src={src} alt={alt} /> : fallback
 }
 
-function Docs({ e, setErr }) {
+function Docs({ e, setErr, canEdit }) {
   const [list, setList] = useState(null)
   const [title, setTitle] = useState('')
   const [kind, setKind] = useState(DOC_KINDS[0])
@@ -73,15 +73,15 @@ function Docs({ e, setErr }) {
         <div className="filerow" key={d.id}><span className="iicon"><Icon name="file" /></span>
           <div className="grow"><div className="fname">{d.title}</div><small>{d.kind ? d.kind + ' · ' : ''}{fmtSize(d.sizeBytes)} · @{d.uploadedBy}</small></div>
           {kindOf(d.originalName) !== 'none' && <button className="btn ghost sm" onClick={() => previewFile('/employee-files/' + d.id, d.originalName, d.size)}>{t('Preview')}</button>}<button className="btn x" title={t('Download')} onClick={() => downloadPath('/employee-files/' + d.id, d.originalName).catch(x => setErr(x.message))}><Icon name="download" /></button>
-          <button className="btn x" onClick={() => remove(d)}><Icon name="trash" /></button></div>
+          {canEdit && <button className="btn x" onClick={() => remove(d)}><Icon name="trash" /></button>}</div>
       ))}
       {list.length === 0 && <p className="muted">No documents yet.</p>}
-      <div className="grid" style={{ marginTop: 10 }}>
+      {canEdit && <><div className="grid" style={{ marginTop: 10 }}>
         <div><label>Document name (optional)</label><input value={title} onChange={x => setTitle(x.target.value)} maxLength={160} /></div>
         <div><label>Type</label><select value={kind} onChange={x => setKind(x.target.value)}>{DOC_KINDS.map(k => <option key={k}>{k}</option>)}</select></div>
       </div>
       <label className="drop">{busy ? 'Uploading…' : 'Add a document (PDF, image, Word, Excel · up to 10 MB)'}
-        <input type="file" disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label>
+        <input type="file" disabled={busy} accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx,.txt" onChange={add} /></label></>}
     </div>
   )
 }
@@ -391,7 +391,7 @@ function Profile({ me, churches, e0, canWrite, canDocs, onBack, onEdit, onChange
           <EducationCard e={e} canWrite={canWrite} setErr={setErr} />
           {canDocs && <LettersCard e={e} setErr={setErr} />}
           <ServiceCard e={e} churches={churches} canWrite={canWrite} setErr={setErr} onChanged={onChanged} />
-          {canDocs && <Docs e={e} setErr={setErr} />}
+          {canDocs && <Docs e={e} setErr={setErr} canEdit={['ADMIN', 'HR'].includes(me.role) || me.hrAccess || me.deptHr} />}
         </div>
       </div>
     </>

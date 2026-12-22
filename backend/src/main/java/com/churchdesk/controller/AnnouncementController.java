@@ -32,7 +32,7 @@ public class AnnouncementController {
     @DeleteMapping("/templates/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @PreAuthorize("hasAnyRole('ADMIN','SERA_ASKIYAJIE','PAPAS')")
     public void delete(@PathVariable Long id, Authentication auth) { service.deleteTemplate(id, current.get(auth)); }
 
-    @GetMapping("/reach")
+    @GetMapping("/reach") @PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SERA_ASKIYAJIE','PAPAS','ANNOUNCESEND','ANNOUNCE')")
     public AnnouncementDto.Reach reach(@RequestParam String audience, @RequestParam(required = false) LocalDate date, @RequestParam(required = false) String code) {
         return service.reach(audience, date, code);
     }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import DateInput from '../components/DateInput.jsx'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
-import { fmtDate, todayStr } from '../ui.js'
+import { fmtDate, fmtDayFull, todayStr } from '../ui.js'
 import { money, KIND, METHOD } from '../components/IdPayCard.jsx'
 import { printIdSlip } from '../idslip.js'
 
@@ -38,7 +38,7 @@ export default function Cashier({ me, enabled }) {
   if (enabled === false) return (
     <>
       <div className="head"><div><h1>{t('Cashier')}</h1></div></div>
-      <p className="empty">{t('ID card payment is not switched on')}</p>
+      <p className="empty">{t('ID card payment is switched off. Ask the administrator.')}</p>
     </>
   )
   return (
@@ -59,7 +59,7 @@ export default function Cashier({ me, enabled }) {
           <div className="ltr-row" key={b.id} style={{ display: 'block' }}>
             <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
               <div><b>{b.personName}</b> · {t(KIND[b.kind])} · <b>{money(b.amount)}</b>
-                <small className="muted" style={{ display: 'block' }}>{b.code}{b.employeeId ? ' · ID ' + b.employeeId : ''}{b.status === 'PAID' ? ' · ' + t(METHOD[b.method] || '') + ' ' + (b.reference || '') + ' · ' + fmtDate(b.paidOn) : ' · ' + fmtDate(b.requestedAt)}{b.issuedAt ? ' · ' + t('card issued') : ''}</small></div>
+                <small className="muted" style={{ display: 'block' }}>{b.code}{b.employeeId ? ' · ID ' + b.employeeId : ''}{b.status === 'PAID' ? ' · ' + t(METHOD[b.method] || '') + ' ' + (b.reference || '') + ' · ' + fmtDayFull(String(b.paidOn).slice(0, 10)) : ' · ' + fmtDate(b.requestedAt)}{b.issuedAt ? ' · ' + t('card issued') : ''}</small></div>
               {b.status === 'PENDING' && open !== b.id && <button className="btn sm" onClick={() => start(b)}>{t('Take the payment')}</button>}
               {b.status === 'PAID' && <button className="btn ghost sm" onClick={() => printIdSlip('receipt', b, person(b))}>{t('Print the receipt')}</button>}
             </div>

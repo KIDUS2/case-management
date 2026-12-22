@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import DateInput from '../components/DateInput.jsx'
-import { isFull, dashCode } from '../ui.js'
+import { isFull, dashCode, fmtDayFull } from '../ui.js'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
 import { ago, fmtDate } from '../ui.js'
@@ -10,6 +10,16 @@ const today = () => new Date().toISOString().slice(0, 10)
 const blank = { subjectAm: '', subjectEn: '', bodyAm: '', bodyEn: '' }
 
 /** Tell customers something that affects them, for example "your appointment is moved". Each person gets it in their own language. */
+/** The history line saying who an announcement went to, in the screen language, with the case code written as on the case page. */
+const audienceText = a => {
+  let m
+  if (!a) return ''
+  if ((m = /^Case ([A-Za-z0-9-]+)$/.exec(a))) return t('Case {c}', { c: dashCode(m[1].replace(/-/g, '')) })
+  if ((m = /^Chosen cases \((\d+)\)$/.exec(a))) return t('Chosen cases ({n})', { n: m[1] })
+  if ((m = /^Appointments on (\d{4}-\d{2}-\d{2})$/.exec(a))) return t('Appointments on {d}', { d: fmtDayFull(m[1]) })
+  return t(a)
+}
+
 export default function Announcements({ me }) {
   const [tpls, setTpls] = useState([])
   const [hist, setHist] = useState([])
@@ -156,7 +166,7 @@ export default function Announcements({ me }) {
       {hist.length === 0 ? <div className="card"><p className="muted">{t('Nothing has been sent yet.')}</p></div> : (
         <div className="card list">{hist.map(h => (
           <div className="row" key={h.id} style={{ justifyContent: 'space-between', padding: '8px 0', borderTop: '1px solid var(--line)' }}>
-            <div><b>{h.subject}</b><br /><small className="muted">{h.audience} · {t('Reached {a} of {b} cases.', { a: h.sentCount, b: h.casesCount })}</small></div>
+            <div><b>{h.subject}</b><br /><small className="muted">{audienceText(h.audience)} · {t('Reached {a} of {b} cases.', { a: h.sentCount, b: h.casesCount })}</small></div>
             <small className="muted">{h.sentBy} · {ago(h.createdAt)}</small>
           </div>))}</div>
       )}

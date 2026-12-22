@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '../api.js'
 import { t, getLang } from '../i18n.js'
-import { fmtDate } from '../ui.js'
+import { fmtDate, fmtDayFull } from '../ui.js'
 import { printIdSlip } from '../idslip.js'
 
 export const money = n => Number(n || 0).toLocaleString(getLang() === 'am' ? 'am-ET' : undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + t('Birr')
@@ -39,7 +39,7 @@ export default function IdPayCard({ e, state, settings, canWrite, reload, onIssu
           <p className="muted" style={{ margin: '6px 0' }}>{t('Give the printed bill to the person. They pay at the cashier window and bring back the receipt. The card can be issued once the cashier has recorded the payment.')}</p>
           {canWrite && <div className="iact"><button type="button" className="btn ghost sm" disabled={busy} onClick={() => run(() => api(`/idcard/bills/${open.id}/cancel`, { method: 'POST' }))}>{t('Cancel the bill')}</button></div>}
         </>}
-        {open.status === 'CHECKING' && <p className="muted" style={{ margin: '6px 0 0' }}>{t(METHOD[open.method])} · {open.reference} · {fmtDate(open.paidOn)}. {t('The office is checking the reference.')}</p>}
+        {open.status === 'CHECKING' && <p className="muted" style={{ margin: '6px 0 0' }}>{t(METHOD[open.method])} · {open.reference} · {open.paidOn ? fmtDayFull(String(open.paidOn).slice(0, 10)) : ''}. {t('The office is checking the reference.')}</p>}
       </div>}
 
       {ready && <div className="ltr-row" style={{ display: 'block' }}>

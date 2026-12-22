@@ -1,5 +1,5 @@
 import Skeleton, { Waiting } from '../components/Skeleton.jsx'
-import { isFull, FLOW } from '../ui.js'
+import { isFull, FLOW, receptionLocked } from '../ui.js'
 import Select from '../components/Select.jsx'
 import Icon from '../components/Icon.jsx'
 import Journey, { stageOf } from '../components/Journey.jsx'
@@ -17,6 +17,16 @@ import AppointmentPicker from '../components/AppointmentPicker.jsx'
 import { InvestigationCard, SubcityCard } from '../components/Collaboration.jsx'
 import { previewFile, kindOf } from '../preview.js'
 import { topicName, personName, REVIEW, STATUS, ISSUE_STATUS, CATEGORY, catOptions, WORKING, workingOptions, EVENT_ICON, fmtDate, fmtDay, fmtSize, ago, dayDiff, todayStr, addDays, initial, fmtCode, names, copyText, isStaff, isDiocese, fmtId } from '../ui.js'
+
+/** Who resolved an issue, named by the person's real role, so a department head's decision is not shown as Sera Askiyajie's. */
+const resolvedByText = i => {
+  const r = i.resolvedByRole
+  if (r === 'PAPAS') return ' by Papas (final decision)'
+  if (r === 'SERA_ASKIYAJIE') return ' by Sera Askiyajie'
+  if (r === 'ADMIN') return ' by the administrator'
+  if (r && i.resolvedByName) return ' by ' + i.resolvedByName + (i.departmentName ? (i.resolvedByHead ? ' (head of ' + i.departmentName + ')' : ' (' + i.departmentName + ')') : '')
+  return i.handlerLevel >= 2 ? ' by Papas (final decision)' : i.handlerLevel === 1 ? ' by Sera Askiyajie' : i.departmentName ? ' by ' + i.departmentName : ''
+}
 
 export default function Cases({ me, openId, setOpenId, goNew, fresh, initialQuery }) {
   if (openId) return <CaseDetail me={me} id={openId} fresh={fresh} onBack={() => setOpenId(null)} onOpen={setOpenId} />
@@ -268,7 +278,7 @@ function ReviewBanner({ c, me, onChange, setErr }) {
 }
 
 /** Who may fix a typing mistake: the administrator any time; officers and reception until the case is finished. */
-const canFixCase = (me, c) => (isFull(me.role) || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED'))
+const canFixCase = (me, c) => (isFull(me.role) || (['OFFICER', 'RECEPTION'].includes(me.role) && c.status !== 'RESOLVED' && !receptionLocked(me, c)))
 
 function FixPerson({ c, p, me, churches, onChange, onClose, setErr }) {
   const [f, setF] = useState({
@@ -390,6 +400,8 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canRefer = !ro && !recLocked && desk && !done && !held
   const myTurn = me.role !== 'DEPARTMENT' || i.held || i.queuePosition <= 1
   const ownDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId && i.handlerLevel === 0
+  // the desk's choice only goes to Sera Askiyajie as a suggestion while she decides every case (the server does the same)
+  const toSeraFirst = !atSub && ((FLOW.seraFinal && ['RECEPTION', 'OFFICER', 'ADMIN'].includes(me.role)) || (FLOW.receptionDirect === false && me.role === 'RECEPTION'))
   const finalSera = FLOW.seraFinal && !atSub   // Sera Askiyajie closes every case; departments only prepare the work
   const isMyDept = me.role === 'DEPARTMENT' && i.status === 'REFERRED' && i.departmentId === me.departmentId
   // the administrator decides in Settings whether a department or an officer may finish a case (Who sees what → Who can do what)
@@ -399,7 +411,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
   const canCourt = !ro && ['OFFICER', 'SERA_ASKIYAJIE', 'PAPAS'].includes(me.role) && !done && !held && i.status !== 'COURT'
   const canHold = !ro && !done && !held && i.status === 'REFERRED' && (canResolve || ownDept)
   const upTo = me.role === 'SERA_ASKIYAJIE' ? 2 : me.role === 'PAPAS' ? 0 : Math.min(i.handlerLevel + 1, 2)
-  const canPassUp = !finalSera && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
+  const canPassUp = !finalSera && !atSub && !ro && !done && !held && i.handlerLevel < 2 && (ownDept || (isDiocese(me.role) && me.role !== 'PAPAS' && upTo > i.handlerLevel))
   // while Sera Askiyajie decides every case, the department writes its result and sends it to her
   const canSubmit = !atSub && !ro && !done && isMyDept
   // a department may pass the issue on to another department (the administrator can switch this off in Settings)
@@ -480,7 +492,7 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
         {canFixCase(me, c) && !fixing && !(done && !isFull(me.role)) && me.role !== 'DEPARTMENT' && <button type="button" className="btn ghost sm" onClick={() => setFixing(true)}>{t('Correct')}</button>}
         {fixing && <FixIssue c={c} i={i} onChange={onChange} onClose={() => setFixing(false)} setErr={setErr} />}
         {i.held && !done && <div className="holdbox">{t('Set aside. Waiting for: {x}', { x: i.holdReason || '' })} <small>{t('The cases behind it can be served meanwhile.')}</small></div>}
-        {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: i.handlerLevel >= 2 ? ' by Papas (final decision)' : i.handlerLevel === 1 ? ' by Sera Askiyajie' : i.departmentName ? ' by ' + i.departmentName : '', who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
+        {done && <div className="resbox">{t('Resolved {when}{by} (@{who}){note}', { when: ago(i.resolvedAt), by: resolvedByText(i), who: i.resolvedBy, note: i.resolutionNote ? ' — ' + i.resolutionNote : '' })}</div>}
         {myFiles.length > 0 && (
           <div style={{ marginTop: 8 }}>
             {myFiles.map(f => (
@@ -577,9 +589,9 @@ function IssueCard({ i, k, c, me, departments, onChange, setErr }) {
             <AppointmentPicker value={ret} onChange={setRet} />
             <label>Note for the department (optional)</label>
             <textarea rows={2} value={note} maxLength={2000} onChange={e => setNote(e.target.value)} />
-            <div className="iact"><button className="btn sm" disabled={busy || !dept} onClick={() => run('refer', { departmentId: Number(dept), returnOn: ret || null, note })}>{busy ? 'Sending…' : 'Send now'}</button>
-              <button className="btn ghost sm" onClick={() => setPanel(null)}>Cancel</button></div>
-            <small>The department is notified straight away. The person gets an appointment spot on that day and a text message.</small>
+            <div className="iact"><button className="btn sm" disabled={busy || !dept} onClick={() => run('refer', { departmentId: Number(dept), returnOn: ret || null, note })}>{busy ? t('Sending…') : toSeraFirst ? t('Suggest to Sera Askiyajie') : t('Send now')}</button>
+              <button className="btn ghost sm" onClick={() => setPanel(null)}>{t('Cancel')}</button></div>
+            <small>{toSeraFirst ? t('Sera Askiyajie is told and chooses the department. The department you picked is sent as a suggestion.') : t('The department is notified straight away. The person gets an appointment spot on that day and a text message.')}</small>
           </div>
         )}
         {panel === 'resolve' && (
@@ -773,7 +785,7 @@ function RelatedCard({ c, onOpen, onChange, setErr }) {
 }
 
 /** Documents the case still needs from the person. The office writes them; after the person brings them and the files are added below, mark each as received. */
-function DocsNeeded({ c, setErr }) {
+function DocsNeeded({ c, setErr, canEdit = true }) {
   const [list, setList] = useState([])
   const [what, setWhat] = useState('')
   const load = () => api(`/cases/${c.id}/doc-requests`).then(setList).catch(() => {})
@@ -793,13 +805,13 @@ function DocsNeeded({ c, setErr }) {
         <div className="filerow" key={r.id}>
           <div className="grow"><div className="fname" style={r.receivedAt ? { textDecoration: 'line-through', opacity: .7 } : null}>{r.what}</div>
             <small>{r.receivedAt ? t('Received') + ' · @' + r.receivedBy + ' · ' + ago(r.receivedAt) : t('Asked') + ' · @' + r.requestedBy + ' · ' + ago(r.requestedAt)}</small></div>
-          {!r.receivedAt && <button className="btn ghost sm" onClick={() => got(r)}>{t('Mark received')}</button>}
-          {!r.receivedAt && <button className="btn x" onClick={() => drop(r)} aria-label={t('Remove')}><Icon name="trash" /></button>}
+          {canEdit && !r.receivedAt && <button className="btn ghost sm" onClick={() => got(r)}>{t('Mark received')}</button>}
+          {canEdit && !r.receivedAt && <button className="btn x" onClick={() => drop(r)} aria-label={t('Remove')}><Icon name="trash" /></button>}
         </div>))}
-      <form className="row" onSubmit={add} style={{ gap: 8, marginTop: 8 }}>
+      {canEdit && <form className="row" onSubmit={add} style={{ gap: 8, marginTop: 8 }}>
         <input style={{ flex: '1 1 220px' }} maxLength={500} placeholder={t('For example: copy of the ID card')} value={what} onChange={e => setWhat(e.target.value)} />
         <button className="btn sm" style={{ margin: 0 }} disabled={!what.trim()}>{t('Ask for it')}</button>
-      </form>
+      </form>}
     </div>
   )
 }
@@ -956,6 +968,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
               {desk && <button className="btn ghost sm" style={{ marginLeft: 8 }} onClick={() => setLetter(!c.letterIssued)}>{c.letterIssued ? 'Undo' : 'Mark as issued'}</button>}
               <small style={{ marginTop: 12 }}>{t('Registered {d} by @{u}', { d: fmtDate(c.createdAt), u: c.createdBy })}</small>
             </div>
+            {receptionLocked(me, c) && <p className="hint">{t('This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.')}</p>}
             {<ChurchLoop c={c} me={me} setErr={setErr} onChanged={() => api('/cases/' + c.id).then(setC).catch(() => {})} />}
           </div>
           <div>
@@ -996,7 +1009,7 @@ function CaseDetail({ me, id, fresh, onBack, onOpen }) {
 
       {tab === 'files' && (
         <div className="cols">
-          <div><DocsNeeded c={c} setErr={setErr} /><Files c={c} me={me} onChange={setC} setErr={setErr} /></div>
+          <div><DocsNeeded c={c} setErr={setErr} canEdit={!receptionLocked(me, c)} /><Files c={c} me={me} onChange={setC} setErr={setErr} /></div>
           <div>{me.role !== 'SUBCITY' && <RelatedCard c={c} onOpen={onOpen} onChange={setC} setErr={setErr} />}</div>
         </div>
       )}

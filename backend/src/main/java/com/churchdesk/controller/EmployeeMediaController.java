@@ -73,7 +73,7 @@ public class EmployeeMediaController {
 
     // ---- documents ----
 
-    @GetMapping("/employees/{id}/documents") @PreAuthorize(WRITE) @Transactional(readOnly = true)
+    @GetMapping("/employees/{id}/documents") @PreAuthorize(READ) @Transactional(readOnly = true)
     public List<DocDto> documents(@PathVariable Long id) {
         person(id);
         return docs.findByPersonIdOrderByUploadedAtDesc(id).stream().map(this::dto).toList();
@@ -98,7 +98,7 @@ public class EmployeeMediaController {
         return dto(docs.save(f));
     }
 
-    @GetMapping("/employee-files/{fileId}") @PreAuthorize(WRITE) @Transactional(readOnly = true)
+    @GetMapping("/employee-files/{fileId}") @PreAuthorize(READ) @Transactional(readOnly = true)
     public ResponseEntity<Resource> download(@PathVariable Long fileId) {
         EmployeeFile f = docs.findById(fileId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "File not found"));
         MediaType type;

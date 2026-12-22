@@ -88,6 +88,7 @@ public class CaseService {
     private final WeightService weights;
     private final AppointmentService appointments;
     private final SecureRandom random = new SecureRandom();
+    @org.springframework.beans.factory.annotation.Autowired private com.churchdesk.repository.UserRepository userRepo;
 
     public CaseService(ChurchCaseRepository cases, CasePartyRepository partyRepo, PersonRepository persons, ChurchRepository churches,
                        DepartmentRepository departments, CaseIssueRepository issueRepo, CaseEventRepository eventRepo,
@@ -585,7 +586,9 @@ public class CaseService {
                 i.getReferredAt(), i.getReturnOn(), i.getResolutionNote(), i.getResolvedBy(), i.getResolvedAt(),
                 i.getCourtAt(), i.getCourtAckBy(), i.getCourtAckAt(),
                 i.getPriority(), Escalation.dueOn(i), Escalation.daysLate(i, Times.today()), i.getEscalationLevel(), queuePosition(i),
-                i.isHeld(), i.getHoldReason(), i.getHandlerLevel(), i.getWeight())).toList();
+                i.isHeld(), i.getHoldReason(), i.getHandlerLevel(), i.getWeight(),
+                resolver(i).map(AppUser::getFullName).orElse(null), resolver(i).map(u -> u.getRole().name()).orElse(null),
+                resolver(i).map(AppUser::isUnitHead).orElse(false))).toList();
         List<EventDto> events = eventRepo.findByCaseIdOrderByCreatedAtDescIdDesc(c.getId()).stream()
                 .map(e -> new EventDto(e.getId(), e.getIssueId(), e.getType(), e.getMessage(), e.getActor(), e.getCreatedAt())).toList();
         List<CaseFileDto> files = fileRepo.findByCaseIdOrderByUploadedAtDesc(c.getId()).stream()
@@ -597,4 +600,9 @@ public class CaseService {
     }
 
     private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }
+
+    /** The staff member who resolved an issue, so the case page names who really decided it. */
+    private java.util.Optional<AppUser> resolver(CaseIssue i) {
+        return i.getResolvedBy() == null ? java.util.Optional.empty() : userRepo.findByUsername(i.getResolvedBy());
+    }
 }

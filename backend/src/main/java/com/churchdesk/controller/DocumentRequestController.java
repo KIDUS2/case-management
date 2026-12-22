@@ -12,7 +12,7 @@ import com.churchdesk.service.DocumentRequestService;
 
 @RestController
 @RequestMapping("/api/cases/{caseId}/doc-requests")
-@PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','SERA_ASKIYAJIE','PAPAS')")
+@PreAuthorize("hasAnyRole('ADMIN','OFFICER','RECEPTION','SUBCITY','DEPARTMENT','SERA_ASKIYAJIE','PAPAS')")
 public class DocumentRequestController {
     private final DocumentRequestService service;
     private final CurrentUser current;

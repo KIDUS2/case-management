@@ -470,6 +470,25 @@ const AM = {
   'After saving, send it to one of your departments from the case page.': 'ካስቀመጡ በኋላ ከጉዳዩ ገጽ ወደ አንዱ መምሪያዎ ይላኩት።',
   'You can send it to a department below, or keep it with the desk for now.': 'ከታች ወደ መምሪያ መላክ ወይም ለአሁን በጠረጴዛው ላይ ማቆየት ይችላሉ።',
   'ID card payment is not switched on': 'የመታወቂያ ካርድ ክፍያ አልበራም',
+  'Case {c}': 'ጉዳይ {c}',
+  'Suggest to Sera Askiyajie': 'ለሥራ አስኪያጁ ጠቁም',
+  'Work ready for your decision': 'ለውሳኔዎ የተዘጋጀ ሥራ',
+  'Needs your final decision': 'የመጨረሻ ውሳኔዎን ይፈልጋል',
+  'Verification code (hidden)': 'የማረጋገጫ ኮድ (የተደበቀ)',
+  'Wrong password. Account locked for 15 minutes': 'የተሳሳተ የይለፍ ቃል። መለያው ለ15 ደቂቃ ተቆልፏል',
+  'Your appointment has been moved': 'ቀጠሮዎ ተላልፏል',
+  'The office is closed': 'ቢሮው ዝግ ነው',
+  'Send each issue to a department of your sub-city. Send the case to the diocese only when it needs it.': 'እያንዳንዱን ጉዳይ ወደ ክፍለ ከተማዎ መምሪያ ይላኩ። ጉዳዩን ወደ ሀገረ ስብከቱ የሚልኩት ሲያስፈልግ ብቻ ነው።',
+  'This case is still with the sub-city. The sub-city office sends it to the diocese when it needs the diocese.': 'ይህ ጉዳይ አሁንም በክፍለ ከተማው ነው። ሀገረ ስብከቱ ሲያስፈልግ የክፍለ ከተማው ጽ/ቤት ወደ ሀገረ ስብከቱ ይልከዋል።',
+  'The department is notified straight away. The person gets an appointment spot on that day and a text message.': 'መምሪያው ወዲያውኑ ይነገረዋል። ሰውየው በዚያ ቀን የቀጠሮ ቦታና የጽሑፍ መልእክት ያገኛሉ።',
+  'Issues sent to {x}. Finishing one sends the result to Sera Askiyajie, who gives the decision.': 'ወደ {x} የተላኩ ጉዳዮች። አንዱን ሲጨርሱ ውጤቱ ውሳኔ ለሚሰጡት ለሥራ አስኪያጁ ይላካል።',
+  'Sera Askiyajie is told and chooses the department. The department you picked is sent as a suggestion.': 'ሥራ አስኪያጁ ይነገራቸዋል፤ መምሪያውንም እርሳቸው ይመርጣሉ። የመረጡት መምሪያ እንደ ጥቆማ ይላካል።',
+  'This case has left the reception desk. Only the department and Sera Askiyajie can change it now. You can still see its status.': 'ይህ ጉዳይ ከመቀበያው ጠረጴዛ ወጥቷል። አሁን ሊቀይሩት የሚችሉት መምሪያውና ሥራ አስኪያጁ ብቻ ናቸው። ሁኔታውን ግን ማየት ይችላሉ።',
+  'Forbidden': 'ይህን ማድረግ አልተፈቀደልዎትም',
+  'Chosen cases ({n})': 'የተመረጡ ጉዳዮች ({n})',
+  'Appointments on {d}': 'የ{d} ቀጠሮዎች',
+  'Everyone with an open case': 'ክፍት ጉዳይ ያላቸው ሁሉ',
+  'ID card payment is switched off. Ask the administrator.': 'የመታወቂያ ካርድ ክፍያ ጠፍቷል። አስተዳዳሪውን ይጠይቁ።',
   'The admin is notified and must acknowledge it.': 'አስተዳዳሪው ይነገረዋል፤ ማረጋገጥም አለበት።',
   'waiting for the administrator, Sera Askiyajie or Papas to acknowledge': 'አስተዳዳሪው፣ ሰራ አስኪያጅ ወይም ፓፓስ እንዲያረጋግጡ በመጠባበቅ ላይ',
   'The administrator, Sera Askiyajie and Papas are notified; one of them acknowledges it.': 'አስተዳዳሪው፣ ሰራ አስኪያጅ እና ፓፓስ ይነገራቸዋል፤ ከእነርሱ አንዱ ያረጋግጣል።',
@@ -796,6 +815,15 @@ const who = x => {
 }
 /** Department names are typed by the admin; the standard ones have an Amharic name. */
 const dn = n => String(n).split(', ').map(x => AM[x] || x).join('፣ ')
+/** "Meron Tadesse (head of X)" or "Meron Tadesse (X)" in Amharic. */
+const dnWho = n => {
+  if (AM[n]) return AM[n]
+  const m = /^(.+?) \((head of )?(.+)\)$/.exec(n)
+  if (!m) return dn(n)
+  if (m[3] === 'final decision') { const b = dn(m[1]); return b.includes('የመጨረሻ ውሳኔ') ? b : b + ' (የመጨረሻ ውሳኔ)' }
+  const d = AM[m[3]] || m[3]
+  return `${dn(m[1])} (${m[2] ? 'የ' + d.replace(/^የ/, '') + ' ኃላፊ' : d})`
+}
 
 /** Sentences with names and numbers. Each returns the Amharic text. */
 const PATTERNS = [
@@ -816,7 +844,7 @@ const PATTERNS = [
   [/^(\d+) cases are about this person$/, m => `${m[1]} ጉዳዮች ስለዚህ ሰው ናቸው`],
   [/^In (\d+) cases on record$/, m => `በመዝገብ ላይ በ${m[1]} ጉዳዮች ውስጥ አለ`],
   [/^Returns (.+?)( \(overdue\)| \(today\))?$/, m => `የሚመለሱት ${m[1]}${m[2] ? (m[2].includes('overdue') ? ' (ጊዜው አልፏል)' : ' (ዛሬ)') : ''}`],
-  [/^Resolved (.+?)(?: by (.+?))? \(@(.+?)\)(?: — (.*))?$/, m => `ተፈቷል ${m[1]}${m[2] ? ' በ' + dn(m[2].replace(/^ by /, '')) : ''} (@${m[3]})${m[4] ? ' — ' + m[4] : ''}`],
+  [/^Resolved (.+?)(?: by (.+?))? \(@(.+?)\)(?: — (.*))?$/, m => `ተፈቷል ${m[1]}${m[2] ? ' በ' + dnWho(m[2].replace(/^ by /, '')) : ''} (@${m[3]})${m[4] ? ' — ' + m[4] : ''}`],
   [/^Resolved (.+?) by @(\S+)(?: — (.*))?$/, m => `ተፈቷል ${m[1]} በ@${m[2]}${m[3] ? ' — ' + m[3] : ''}`],
   [/^In court since (.+?) ·$/, m => `ከ${m[1]} ጀምሮ በፍርድ ቤት ·`],
   [/^acknowledged by @(\S+)$/, m => `በ@${m[1]} ተረጋግጧል`],
@@ -830,6 +858,7 @@ const PATTERNS = [
   [/^Waiting \((\d+)\)$/, m => `በመጠባበቅ ላይ (${m[1]})`],
   [/^Unread \((\d+)\)$/, m => `ያልተነበቡ (${m[1]})`],
   [/^(.+) inbox$/, m => `${dn(m[1])} ገቢ ጉዳዮች`],
+  [/^Issues sent to (your department|this department)\. Finishing one sends the result to Sera Askiyajie, who gives the decision\.$/, m => `ወደ ${m[1] === 'your department' ? 'መምሪያዎ' : 'ይህ መምሪያ'} የተላኩ ጉዳዮች። አንዱን ሲጨርሱ ውጤቱ ውሳኔ ለሚሰጡት ለሥራ አስኪያጁ ይላካል።`],
   [/^Issues sent to (your department|this department)\. Finishing one tells the desk straight away\.$/, m => `ወደ ${m[1] === 'your department' ? 'መምሪያዎ' : 'ይህ መምሪያ'} የተላኩ ጉዳዮች። አንዱን ሲጨርሱ ወዲያውኑ ለጠረጴዛው ይነገራል።`],
   [/^Issues sent to (your department|this department)\. Resolving one tells the desk straight away\.$/, m => `ለ${m[1] === 'your department' ? 'መምሪያዎ' : 'ይህ መምሪያ'} የተላኩ ጉዳዮች። አንዱን ሲፈቱ ጠረጴዛው ወዲያውኑ ይነገረዋል።`],
   [/^Issue (\d+)$/, m => `ጉዳይ ${m[1]}`],
@@ -942,6 +971,12 @@ function byTemplate(str) {
 }
 // Notifications written by the server: "Urgent · case SUJ-UJ6", "The administrator marked this X issue urgent. Serve it first."
 PATTERNS.push(
+  [/^This issue passed its date (\d+) days? ago\. (The administrator|Your sub-city office) has been told\.$/, m => `ይህ ጉዳይ ቀኑን ካለፈ ${m[1]} ቀን ሆኖታል። ${m[2] === 'The administrator' ? 'አስተዳዳሪው' : 'የክፍለ ከተማዎ ጽ/ቤት'} ተነግሮታል።`],
+  [/^(.+?) is (\d+) days? late · case ([A-Z0-9-]{6,8})$/, m => `${dn(m[1])} ${m[2]} ቀን ዘግይቷል · ጉዳይ ${m[3]}`],
+  [/^(.+?) issue opened again · case ([A-Z0-9-]{6,8})$/, m => `የ${cat(m[1])} ጉዳይ እንደገና ተከፍቷል · ጉዳይ ${m[2]}`],
+  [/^Committee asked to look into case ([A-Z0-9-]{6,8})$/, m => `ኮሚቴ ጉዳይ ${m[1]}ን እንዲያጣራ ተጠይቋል`],
+  [/^Committee report for case ([A-Z0-9-]{6,8})$/, m => `የጉዳይ ${m[1]} የኮሚቴ ሪፖርት`],
+  [/^Wrong password \((\d+)\)$/, m => `የተሳሳተ የይለፍ ቃል (${m[1]})`],
   [/^(.+?) · case ([A-Z0-9-]{6,8})$/, m => { const p = AM[m[1]]; return p ? `${p} · ጉዳይ ${m[2]}` : undefined }],
   [/^(.+?) marked this (.+?) issue urgent\. Serve it first\.$/, m => `${AM[m[1]] || m[1]} ይህን የ${m[2]} ጉዳይ አስቸኳይ አድርጎታል። መጀመሪያ ያስተናግዱት።`],
   [/^Case ([A-Z0-9-]{6,8}) · (.+)$/, m => `ጉዳይ ${m[1]} · ${tr(m[2])}`],

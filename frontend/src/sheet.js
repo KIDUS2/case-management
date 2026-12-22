@@ -41,7 +41,7 @@ export async function readSheetFile(file) {
 
 /** Lets the person download an empty template to fill in. */
 export function downloadCsv(filename, header, example) {
-  const esc = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v
+  const esc = x => { const v = x == null ? '' : String(x); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v }
   const text = '﻿' + [header, example].filter(Boolean).map(r => r.map(esc).join(',')).join('\r\n') + '\r\n'
   const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a'); a.href = url; a.download = filename

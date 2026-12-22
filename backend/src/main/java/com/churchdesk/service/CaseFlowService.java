@@ -351,7 +351,9 @@ public class CaseFlowService {
         assertReviewed(c);
         CaseIssue i = issue(c, issueId);
         if (i.getStatus() == IssueStatus.RESOLVED) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "That issue is already resolved");
-        if (seraFinal() && c.getReviewStatus() != com.churchdesk.enums.ReviewStatus.AT_SUBCITY)
+        if (c.getReviewStatus() == com.churchdesk.enums.ReviewStatus.AT_SUBCITY)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This case is still with the sub-city. The sub-city office sends it to the diocese when it needs the diocese.");
+        if (seraFinal())
             throw new ResponseStatusException(HttpStatus.CONFLICT, actor.getRole() == Role.DEPARTMENT
                     ? "Please tell Sera Askiyajie directly. She decides every case for now."
                     : "Sera Askiyajie gives the final decision for now. Passing an issue to Papas is not switched on.");

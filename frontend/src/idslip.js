@@ -1,5 +1,5 @@
 import { getLang, t } from './i18n.js'
-import { fmtDate } from './ui.js'
+import { fmtDate, fmtDayFull } from './ui.js'
 
 const esc = x => String(x ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 const birr = n => Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + t('Birr')
@@ -43,7 +43,7 @@ export async function printIdSlip(mode, b, e, payTo) {
   <h1><span>${esc(receipt ? t('Payment receipt') : t('Bill for an ID card'))}</span><em>${esc(b.code)}</em></h1>
   <table>
   ${row(t('Name'), e.fullName)}${row(t('Employee ID'), e.employeeId)}${row(t('Church'), e.churchName)}${row(t('What is it for?'), t(KIND[b.kind]))}
-  ${receipt ? row(t('How was it paid?'), t(METHOD[b.method] || '')) + row(b.method === 'CASH' ? t('Receipt number') : t('Transaction reference'), b.reference) + row(t('Date paid'), fmtDate(b.paidOn)) + row(t('Name of the person who paid'), b.payerName) + row(t('Payment confirmed by'), b.confirmedBy)
+  ${receipt ? row(t('How was it paid?'), t(METHOD[b.method] || '')) + row(b.method === 'CASH' ? t('Receipt number') : t('Transaction reference'), b.reference) + row(t('Date paid'), b.paidOn ? fmtDayFull(String(b.paidOn).slice(0, 10)) : '') + row(t('Name of the person who paid'), b.payerName) + row(t('Payment confirmed by'), b.confirmedBy)
     : row(t('Date of the bill'), fmtDate(b.requestedAt)) + row(t('Bill made by'), b.requestedBy)}
   </table>
   <div class="amt">${esc(t('Amount'))}: <b>${esc(birr(b.amount))}</b></div>
