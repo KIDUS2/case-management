@@ -92,6 +92,17 @@ Cases reach the diocese on paper and by word of mouth. A person who comes to the
 - **Authentication:** the built-in login is used. Keycloak is planned for a later version.
 - **No accounts for the public:** a person who brings a case has no login. They use only the public status page and the messages they receive.
 
+### 1.10 Project Team and Responsibilities
+
+| Role | Who | Responsibility |
+| --- | --- | --- |
+| Developer | Kidus | Designs and builds the system, deploys it and fixes defects |
+| Provider | Hohite Birhan technical team | Provides the system to the diocese and owns the product |
+| Support | Wesen Yeleh and Natinal (support team) | Helps users, trains staff, takes problem reports and passes defects to the developer |
+| Manager | Surafel Gulet | Manages the project and the system, sets priorities and approves releases |
+
+Problems found by users go first to the support team. Defects that the support team cannot solve go to the developer, and the manager decides the order of work.
+
 ## 2. Overall Description
 
 ### 2.1 Product Perspective
