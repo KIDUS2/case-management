@@ -96,10 +96,10 @@ Cases reach the diocese on paper and by word of mouth. A person who comes to the
 
 | Role | Who | Responsibility |
 | --- | --- | --- |
-| Developer | Kidus | Designs and builds the system, deploys it and fixes defects |
-| Provider | Hohite Birhan technical team | Provides the system to the diocese and owns the product |
-| Support | Wesen Yeleh and Natinal (support team) | Helps users, trains staff, takes problem reports and passes defects to the developer |
+| Provider | Bole Hohite Birhan St. Mercy Cathedral Sunday School, in collaboration with the Addis Ababa Deacons' Management | Provides the system to the diocese and owns the product |
 | Manager | Surafel Gulet | Manages the project and the system, sets priorities and approves releases |
+| Developer | Kidus Tewahade | Designs and builds the system, deploys it and fixes defects |
+| Support | Wesenyeleh and Natinal (support team) | Helps users, trains staff, takes problem reports and passes defects to the developer |
 
 Problems found by users go first to the support team. Defects that the support team cannot solve go to the developer, and the manager decides the order of work.
 
